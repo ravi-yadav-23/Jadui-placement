@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Lightbulb } from 'lucide-react'
+import { Check, Lightbulb, Minus, Plus, Target, TrendingUp } from 'lucide-react'
 
 import { Badge, Button, Card, CardHeader, Field, Notice, Progress, Segmented, Spinner, Textarea } from '@/components/ui'
 import type { PlanDetail } from '@/lib/api/types'
@@ -17,7 +17,7 @@ function addDays(iso: string, days: number) {
 }
 
 /** The next seven days, one block per day. */
-export function WeekView() {
+export function WeekView({ readOnly = false }: { readOnly?: boolean }) {
   const today = isoDate()
   const end = addDays(today, 6)
   const tasks = usePlanTasks(today, end)
@@ -39,11 +39,71 @@ export function WeekView() {
               </h3>
               <span className="tabular text-xs text-fg-subtle">{items.length ? `${formatMinutes(done)} / ${formatMinutes(minutes)}` : 'Rest day'}</span>
             </div>
-            {items.length > 0 && <ul className="divide-y divide-border px-5">{items.map((t) => <TaskRow key={t.id} task={t} />)}</ul>}
+            {items.length > 0 && <ul className="divide-y divide-border px-5">{items.map((t) => <TaskRow key={t.id} task={t} readOnly={readOnly} />)}</ul>}
           </Card>
         )
       })}
     </div>
+  )
+}
+
+/** What the AI changed in the syllabus for you, each change with its reason. */
+export function TailoringCard({ plan }: { plan: PlanDetail }) {
+  const t = plan.tailoring
+  if (!t || t.status === 'unavailable') {
+    return (
+      <Notice tone="primary">Your plan comes straight from our interview syllabus. Personal tailoring wasn&apos;t available this time;
+        use <span className="font-medium">Edit answers</span> later to try again.</Notice>
+    )
+  }
+  if (t.status === 'pending') {
+    return (
+      <Card className="flex items-center gap-3 p-5" data-testid="tailoring-pending">
+        <Spinner className="py-0" />
+        <div>
+          <p className="text-sm font-medium">Tailoring your plan…</p>
+          <p className="text-xs text-fg-muted">Checking what interviews for your target ask right now and what your resume already shows. Your tasks update in a few seconds.</p>
+        </div>
+      </Card>
+    )
+  }
+  const groups = [
+    { title: 'More time on', hint: 'Asked often for your target', items: t.focus ?? [], icon: <Target className="h-4 w-4 text-primary" aria-hidden /> },
+    { title: 'Added to your plan', hint: 'In demand for your role', items: t.added ?? [], icon: <Plus className="h-4 w-4 text-success" aria-hidden /> },
+    { title: 'Quick review only', hint: 'Your resume shows you already use these', items: t.review ?? [], icon: <Check className="h-4 w-4 text-fg-muted" aria-hidden /> },
+    { title: 'Skipped', hint: 'Low value for your target', items: t.skipped ?? [], icon: <Minus className="h-4 w-4 text-fg-subtle" aria-hidden /> },
+  ].filter((g) => g.items.length)
+  return (
+    <Card data-testid="tailoring">
+      <CardHeader title="Tailored for you" description={t.searched
+        ? 'Picked from our interview syllabus, checked against current hiring with a web search.'
+        : 'Picked from our interview syllabus for your target, level and resume.'} />
+      <div className="space-y-5 p-5">
+        {!!t.demand?.length && (
+          <div>
+            <p className="mb-1.5 flex items-center gap-1.5 text-sm font-medium"><TrendingUp className="h-4 w-4 text-primary" aria-hidden /> What your target is asking for now</p>
+            <ul className="list-disc space-y-1 pl-5 text-sm text-fg-muted">{t.demand.map((d) => <li key={d}>{d}</li>)}</ul>
+          </div>
+        )}
+        <div className="grid gap-5 sm:grid-cols-2">
+          {groups.map((g) => (
+            <div key={g.title}>
+              <p className="flex items-center gap-1.5 text-sm font-medium">{g.icon} {g.title}</p>
+              <p className="mb-1.5 text-xs text-fg-subtle">{g.hint}</p>
+              <ul className="space-y-1.5">
+                {g.items.slice(0, 6).map((i) => (
+                  <li key={`${i.topic}-${i.title}`} className="text-sm">
+                    <span>{i.title}</span>
+                    {i.topic && <span className="block text-xs text-fg-muted">{i.topic}</span>}
+                    <span className="block text-xs text-fg-subtle">{i.reason}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    </Card>
   )
 }
 
@@ -52,6 +112,7 @@ export function RoadmapView({ plan }: { plan: PlanDetail }) {
   const today = isoDate()
   return (
     <div className="space-y-6">
+      <TailoringCard plan={plan} />
       {plan.summary && (
         <Card className="p-5">
           <div className="flex items-center gap-2">

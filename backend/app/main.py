@@ -8,6 +8,7 @@ from app.core.config import settings
 from app.core.errors import register_error_handlers
 from app.dashboard.api import router as dashboard_v2_router
 from app.interview.api import router as interview_v2_router
+from app.llm.client import configured_models
 from app.planner.api import router as planner_v2_router
 from app.resume.api import router as resume_v2_router
 
@@ -31,5 +32,6 @@ app.include_router(coach_v2_router, prefix="/api/v2")
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def health() -> dict:
+    """`llm` lists the models tried, in order. If Groq is missing here, its key was not loaded from backend/.env."""
+    return {"status": "ok", "llm": configured_models()}

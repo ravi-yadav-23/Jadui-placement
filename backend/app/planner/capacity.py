@@ -22,11 +22,11 @@ PRIORITY_RANK = {"nice": 0, "should": 1, "must": 2}
 PACKING_SLACK = 0.95
 
 
-def topic_demand(topic: PlanTopic) -> int:
+def topic_demand(topic: PlanTopic, review_count: int = len(REVIEW_OFFSETS)) -> int:
     """Minutes still needed: what's left to learn, plus the reviews still to come."""
     reviews = 0
     if topic.subject in REVIEWABLE and topic.source != "checkpoint":
-        reviews = (len(REVIEW_OFFSETS) - topic.review_stage) * REVIEW_MINUTES
+        reviews = max(review_count - topic.review_stage, 0) * REVIEW_MINUTES
     return max(topic.planned_minutes - topic.done_minutes, 0) + reviews
 
 
@@ -60,11 +60,12 @@ def final_window_days(total_days: int) -> int:
     return 0 if total_days < 14 else min(21, max(7, round(total_days * 0.15)))
 
 
-def fit(topics: list[PlanTopic], capacity: int, weights: dict[str, float]) -> tuple[list[PlanTopic], list[PlanTopic]]:
+def fit(topics: list[PlanTopic], capacity: int, weights: dict[str, float],
+        review_count: int = len(REVIEW_OFFSETS)) -> tuple[list[PlanTopic], list[PlanTopic]]:
     """Keep everything if it fits; otherwise cut extra-practice top-ups, then nice-to-have, then should-have topics
     (lowest-weight subject and latest topics first) until it does. Must-haves and checkpoints are never cut."""
     open_topics = [t for t in topics if t.status != "done"]
-    demand = sum(topic_demand(t) for t in open_topics)
+    demand = sum(topic_demand(t, review_count) for t in open_topics)
     candidates = sorted(
         (t for t in open_topics if t.priority != "must" and t.source != "checkpoint" and t.done_minutes == 0),
         key=lambda t: (not t.topic_id.endswith(".extra"), PRIORITY_RANK[t.priority], weights.get(t.subject, 0),
@@ -75,16 +76,16 @@ def fit(topics: list[PlanTopic], capacity: int, weights: dict[str, float]) -> tu
         if demand <= capacity:
             break
         cut.append(topic)
-        demand -= topic_demand(topic)
+        demand -= topic_demand(topic, review_count)
     cut_ids = {t.topic_id for t in cut}
     return [t for t in topics if t.topic_id not in cut_ids], cut
 
 
 def feasibility(topics: list[PlanTopic], cut: list[PlanTopic], learning_days: list[tuple[date, int]],
-                target: date, factor: float) -> Feasibility:
+                target: date, factor: float, review_count: int = len(REVIEW_OFFSETS)) -> Feasibility:
     capacity = usable_for_learning(learning_days)
-    kept_demand = sum(topic_demand(t) for t in topics if t.status != "done")
-    full_demand = kept_demand + sum(topic_demand(t) for t in cut)
+    kept_demand = sum(topic_demand(t, review_count) for t in topics if t.status != "done")
+    full_demand = kept_demand + sum(topic_demand(t, review_count) for t in cut)
     suggestion = None
     if full_demand > capacity:
         suggestion = _suggestion(full_demand - capacity, learning_days, target, factor)

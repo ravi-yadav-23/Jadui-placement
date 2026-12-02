@@ -30,8 +30,6 @@ def _preview(built: BuiltPlan) -> dict:
             "feasibility": built.feasibility, "roadmap": built.schedule.roadmap}
 
 
-def _detail(db: Database, user_id: str, plan: dict) -> dict:
-    return {**service.plan_view(db, user_id, plan), "checkin_due": service.checkin_due(db, user_id, plan)}
 
 
 @router.get("/planner/profile", response_model=ProfileResponse)
@@ -55,17 +53,17 @@ def preview(profile: PlannerProfile, user: CurrentUser = Depends(get_current_use
 @router.post("/plans", status_code=201, response_model=PlanDetail)
 def create_plan(profile: PlannerProfile, background: BackgroundTasks,
                 user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
-    plan = service.create_plan(db, user.id, profile)
-    background.add_task(service.write_plan_text, db, user.id, plan["id"])
-    return _detail(db, user.id, plan)
+    """Built by code from the syllabus, instantly. The AI tailoring runs right after, in the background; the
+    response's `tailoring.status` is "pending" until it lands (poll GET /plans/current)."""
+    service.create_plan(db, user.id, profile)
+    background.add_task(service.tailor_plan, db, user.id, service.current_plan(db, user.id)["id"])
+    return service.current_view(db, user.id)
 
 
 @router.get("/plans/current", response_model=PlanDetail)
 def current(user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
-    plan = service.current_plan(db, user.id)
-    if service.needs_refresh(db, user.id, plan):
-        plan = service.refresh(db, user.id, plan)
-    return _detail(db, user.id, plan)
+    """The plan with progress, this week's tasks (`upcoming_tasks`) and new gaps; re-planned first if needed."""
+    return service.current_view(db, user.id)
 
 
 @router.get("/plans/current/tasks", response_model=list[TaskOut])
@@ -77,13 +75,13 @@ def tasks(start: date | None = None, end: date | None = None,
 
 @router.post("/plans/current/replan", response_model=PlanDetail)
 def replan(user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
-    plan = service.refresh(db, user.id, service.current_plan(db, user.id))
-    return _detail(db, user.id, plan)
+    return service.current_view(db, user.id, force_refresh=True)
 
 
 @router.post("/plans/current/checkins", response_model=PlanDetail)
 def checkin(request: CheckinRequest, user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
-    return _detail(db, user.id, service.checkin(db, user.id, request))
+    service.checkin(db, user.id, request)
+    return service.current_view(db, user.id)
 
 
 @router.patch("/tasks/{task_id}", response_model=TaskOut)

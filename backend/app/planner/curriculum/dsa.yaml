@@ -1,163 +1,307 @@
-# DSA topics in learning order (each topic's prerequisites come earlier).
-# minutes  = the "learn" part (theory + worked examples)
-# problems = practice problems by target company type; each problem is ~35 min (scaled per user)
-# suggested = LeetCode problem names to start with. REVIEW: add/remove problems you prefer.
+# DSA, in learning order (a topic's prerequisites always come earlier).
+#
+# Each topic is split into SUBTOPICS: the things you actually study in a session. A subtopic has
+#   minutes - learning time from zero (theory + one worked example). The topic's learn time is their sum.
+#   depth   - core:  asked everywhere, including service-company OAs
+#             deep:  product companies and 2-3 years of experience
+#             extra: top product companies only
+# problems  = practice problems per target company type, ~35 min each (scaled per user)
+# suggested = LeetCode problems to start with, in order. REVIEW: swap in problems you prefer.
+# companies = only for these target company types (topic-level filter)
+#
+# The plan picks subtopics by depth from your target; the AI tailoring step may then FOCUS, SKIP (deep/extra
+# only) or mark as REVIEW ONLY the subtopics listed here. It can never add a subtopic that is not in this file.
 subject: dsa
 label: DSA
-resource: {title: "NeetCode roadmap (free videos per problem)", url: "https://neetcode.io/roadmap"}
+resource: {title: "Striver's A2Z DSA sheet (free articles + videos)", url: "https://takeuforward.org/strivers-a2z-dsa-course/strivers-a2z-dsa-course-sheet-2"}
 topics:
   - id: dsa.language
     title: "{language} for DSA: syntax, collections, input/output"
-    minutes: 240
     only_if: language_basics
     resource: {title: "Practice basic problems on HackerRank", url: "https://www.hackerrank.com/domains/algorithms"}
+    subtopics:
+      - {id: syntax, title: "Variables, loops, conditionals and functions", minutes: 45}
+      - {id: collections, title: "Built-in collections: list/array, map, set, stack, queue, heap", minutes: 75}
+      - {id: strings, title: "String handling and character arithmetic", minutes: 30}
+      - {id: io, title: "Fast input/output and reading test cases (OA format)", minutes: 30}
+      - {id: sorting_api, title: "Sorting with custom comparators", minutes: 30}
+      - {id: pitfalls, title: "Integer overflow, references vs copies, off-by-one", minutes: 30}
 
   - id: dsa.complexity
     title: Time and space complexity (Big-O)
-    minutes: 60
     problems: {service: 2, product: 2, top_product: 2}
     suggested: ["Contains Duplicate (compare an O(n²) and an O(n) solution)", "Two Sum"]
+    subtopics:
+      - {id: big_o, title: "Big-O, Big-Omega, Big-Theta and dropping constants", minutes: 15}
+      - {id: loops, title: "Counting the cost of nested loops and halving loops (log n)", minutes: 15}
+      - {id: recursion_cost, title: "Cost of recursive functions (recursion tree)", minutes: 15, depth: deep}
+      - {id: space, title: "Space complexity and the call stack", minutes: 10}
+      - {id: constraints, title: "Reading constraints: which complexity passes for n = 10^5", minutes: 10}
+      - {id: amortized, title: "Amortized cost (dynamic arrays)", minutes: 10, depth: extra}
 
   - id: dsa.arrays_hashing
-    title: Arrays and hashing
-    minutes: 60
+    title: Arrays, strings and hashing
     problems: {service: 6, product: 8, top_product: 10}
     prerequisites: [dsa.complexity]
-    aliases: [array, hashing, hash map]
+    aliases: [array, hashing, hash map, string]
     suggested: ["Two Sum", "Valid Anagram", "Group Anagrams", "Top K Frequent Elements",
-                "Product of Array Except Self", "Longest Consecutive Sequence"]
+                "Product of Array Except Self", "Longest Consecutive Sequence", "Encode and Decode Strings",
+                "Valid Sudoku", "Subarray Sum Equals K"]
+    subtopics:
+      - {id: traversal, title: "Array traversal, in-place updates, reversing and rotating", minutes: 15}
+      - {id: prefix, title: "Prefix sums and difference arrays", minutes: 15}
+      - {id: hashmap, title: "Hash maps and sets: counting, lookup, first-seen index", minutes: 20}
+      - {id: strings, title: "String building, character counts and anagrams", minutes: 15}
+      - {id: matrix, title: "2-D arrays: spiral, transpose, rotate", minutes: 15, depth: deep}
+      - {id: hashing_internals, title: "How a hash map works: hashing, collisions, load factor", minutes: 10, depth: deep}
+
+  - id: dsa.sorting
+    title: Sorting algorithms
+    problems: {service: 2, product: 2, top_product: 2}
+    prerequisites: [dsa.arrays_hashing]
+    aliases: [sorting, merge sort, quick sort]
+    suggested: ["Sort an Array (write merge sort)", "Sort Colors", "Merge Sorted Array", "Kth Largest Element in an Array"]
+    subtopics:
+      - {id: basic, title: "Bubble, selection and insertion sort (asked in service OAs)", minutes: 20}
+      - {id: merge, title: "Merge sort and counting inversions", minutes: 20}
+      - {id: quick, title: "Quick sort, partitioning and quickselect", minutes: 20, depth: deep}
+      - {id: stability, title: "Stable vs unstable sorts; which sort a library uses", minutes: 10}
+      - {id: counting, title: "Counting sort and bucket ideas", minutes: 10, depth: extra}
+
+  - id: dsa.math
+    title: Math for coding rounds
+    problems: {service: 3, product: 1, top_product: 1}
+    prerequisites: [dsa.complexity]
+    priority: should
+    aliases: [prime, gcd, modulo]
+    suggested: ["Count Primes", "Pow(x, n)", "Happy Number", "Plus One", "Reverse Integer"]
+    subtopics:
+      - {id: digits, title: "Digit manipulation: reverse, palindrome, Armstrong numbers", minutes: 15}
+      - {id: gcd, title: "GCD/LCM with Euclid's algorithm", minutes: 10}
+      - {id: primes, title: "Prime checks and the Sieve of Eratosthenes", minutes: 15}
+      - {id: modulo, title: "Modular arithmetic and fast power", minutes: 15, depth: deep}
 
   - id: dsa.two_pointers
     title: Two pointers
-    minutes: 45
     problems: {service: 3, product: 5, top_product: 6}
     prerequisites: [dsa.arrays_hashing]
     suggested: ["Valid Palindrome", "Two Sum II", "3Sum", "Container With Most Water", "Trapping Rain Water"]
+    subtopics:
+      - {id: opposite, title: "Pointers from both ends (sorted arrays, palindromes)", minutes: 15}
+      - {id: same_dir, title: "Fast/slow pointers in one direction (remove duplicates, move zeroes)", minutes: 15}
+      - {id: k_sum, title: "Sort + two pointers for 3Sum and k-sum", minutes: 15, depth: deep}
 
   - id: dsa.sliding_window
     title: Sliding window
-    minutes: 45
     problems: {service: 3, product: 5, top_product: 6}
     prerequisites: [dsa.two_pointers]
     suggested: ["Best Time to Buy and Sell Stock", "Longest Substring Without Repeating Characters",
-                "Longest Repeating Character Replacement", "Permutation in String", "Minimum Window Substring"]
+                "Longest Repeating Character Replacement", "Permutation in String", "Minimum Window Substring",
+                "Sliding Window Maximum"]
+    subtopics:
+      - {id: fixed, title: "Fixed-size window (max sum of k elements)", minutes: 15}
+      - {id: variable, title: "Variable-size window: grow right, shrink left", minutes: 20}
+      - {id: counts, title: "Windows with a frequency map (anagrams, at most k distinct)", minutes: 15, depth: deep}
+      - {id: deque, title: "Window maximum with a monotonic deque", minutes: 10, depth: extra}
 
   - id: dsa.stack
-    title: Stack and monotonic stack
-    minutes: 45
+    title: Stacks and queues
     problems: {service: 3, product: 5, top_product: 6}
     prerequisites: [dsa.arrays_hashing]
-    suggested: ["Valid Parentheses", "Min Stack", "Evaluate Reverse Polish Notation", "Daily Temperatures",
-                "Largest Rectangle in Histogram"]
+    aliases: [stack, queue]
+    suggested: ["Valid Parentheses", "Min Stack", "Implement Queue using Stacks", "Evaluate Reverse Polish Notation",
+                "Daily Temperatures", "Next Greater Element I", "Largest Rectangle in Histogram"]
+    subtopics:
+      - {id: basics, title: "Stack and queue operations; implementing one with the other", minutes: 15}
+      - {id: matching, title: "Bracket matching and expression evaluation", minutes: 15}
+      - {id: monotonic, title: "Monotonic stack: next greater / smaller element", minutes: 20, depth: deep}
+      - {id: histogram, title: "Largest rectangle and other monotonic-stack classics", minutes: 15, depth: extra}
 
   - id: dsa.binary_search
     title: Binary search
-    minutes: 60
     problems: {service: 3, product: 6, top_product: 7}
     prerequisites: [dsa.arrays_hashing]
-    suggested: ["Binary Search", "Search a 2D Matrix", "Koko Eating Bananas", "Find Minimum in Rotated Sorted Array",
-                "Search in Rotated Sorted Array", "Median of Two Sorted Arrays"]
+    suggested: ["Binary Search", "Search Insert Position", "Search a 2D Matrix", "Koko Eating Bananas",
+                "Find Minimum in Rotated Sorted Array", "Search in Rotated Sorted Array", "Median of Two Sorted Arrays"]
+    subtopics:
+      - {id: classic, title: "Classic binary search and avoiding infinite loops", minutes: 15}
+      - {id: bounds, title: "Lower and upper bound (first/last occurrence)", minutes: 15}
+      - {id: rotated, title: "Rotated sorted arrays", minutes: 15, depth: deep}
+      - {id: on_answer, title: "Binary search on the answer (minimum capacity, Koko)", minutes: 20, depth: deep}
+      - {id: two_arrays, title: "Partition-based search across two arrays", minutes: 15, depth: extra}
 
   - id: dsa.linked_list
     title: Linked list
-    minutes: 45
     problems: {service: 3, product: 5, top_product: 6}
     prerequisites: [dsa.two_pointers]
-    suggested: ["Reverse Linked List", "Merge Two Sorted Lists", "Linked List Cycle", "Reorder List",
-                "Remove Nth Node From End of List", "LRU Cache"]
+    aliases: [linked list]
+    suggested: ["Reverse Linked List", "Merge Two Sorted Lists", "Linked List Cycle", "Middle of the Linked List",
+                "Reorder List", "Remove Nth Node From End of List", "LRU Cache"]
+    subtopics:
+      - {id: basics, title: "Insert, delete and traverse; dummy head nodes", minutes: 15}
+      - {id: reverse, title: "Reversing a list (iterative and recursive)", minutes: 15}
+      - {id: fast_slow, title: "Fast and slow pointers: middle, cycle detection", minutes: 15}
+      - {id: merge, title: "Merging and splitting lists", minutes: 10, depth: deep}
+      - {id: lru, title: "Doubly linked list + hash map (LRU cache)", minutes: 15, depth: deep}
 
   - id: dsa.recursion
     title: Recursion
-    minutes: 60
     problems: {service: 3, product: 4, top_product: 4}
     prerequisites: [dsa.complexity]
     aliases: [recursion]
-    suggested: ["Pow(x, n)", "Subsets", "Generate Parentheses", "Sort an Array (write merge sort)"]
+    suggested: ["Fibonacci Number", "Pow(x, n)", "Subsets", "Generate Parentheses"]
+    subtopics:
+      - {id: base_case, title: "Base case, recursive case and trusting the recursion", minutes: 20}
+      - {id: call_stack, title: "Tracing the call stack on paper", minutes: 15}
+      - {id: subsets, title: "Pick / not-pick: generating subsets and sequences", minutes: 25}
+      - {id: divide, title: "Divide and conquer (merge sort, fast power)", minutes: 15, depth: deep}
 
   - id: dsa.trees
     title: Binary trees and BST
-    minutes: 90
     problems: {service: 5, product: 8, top_product: 10}
     prerequisites: [dsa.recursion]
     aliases: [tree, bst]
     suggested: ["Invert Binary Tree", "Maximum Depth of Binary Tree", "Diameter of Binary Tree",
                 "Binary Tree Level Order Traversal", "Validate Binary Search Tree", "Kth Smallest Element in a BST",
-                "Lowest Common Ancestor of a Binary Search Tree", "Serialize and Deserialize Binary Tree"]
+                "Lowest Common Ancestor of a Binary Search Tree", "Binary Tree Right Side View",
+                "Construct Binary Tree from Preorder and Inorder Traversal", "Serialize and Deserialize Binary Tree"]
+    subtopics:
+      - {id: traversals, title: "Preorder, inorder, postorder (recursive and iterative)", minutes: 25}
+      - {id: bfs, title: "Level-order traversal with a queue", minutes: 15}
+      - {id: height, title: "Height, diameter and balanced-tree checks", minutes: 15}
+      - {id: bst, title: "BST search, insert, delete and validation", minutes: 20}
+      - {id: views, title: "Left/right/top views and boundary traversal", minutes: 15, depth: deep}
+      - {id: lca, title: "Lowest common ancestor", minutes: 10, depth: deep}
+      - {id: construct, title: "Build a tree from traversals; serialize and deserialize", minutes: 15, depth: extra}
 
   - id: dsa.heaps
     title: Heaps and priority queues
-    minutes: 45
     problems: {service: 2, product: 4, top_product: 5}
     prerequisites: [dsa.trees]
     priority: should
     aliases: [heap, priority queue]
     suggested: ["Kth Largest Element in a Stream", "Last Stone Weight", "K Closest Points to Origin",
-                "Task Scheduler", "Find Median from Data Stream"]
+                "Merge k Sorted Lists", "Task Scheduler", "Find Median from Data Stream"]
+    subtopics:
+      - {id: basics, title: "Heap operations and the heap library in your language", minutes: 15}
+      - {id: top_k, title: "Top-k / k-th largest patterns", minutes: 15}
+      - {id: merge_k, title: "Merging k sorted lists", minutes: 10, depth: deep}
+      - {id: two_heaps, title: "Two heaps: running median", minutes: 15, depth: extra}
 
   - id: dsa.backtracking
     title: Backtracking
-    minutes: 60
     problems: {service: 2, product: 5, top_product: 6}
     prerequisites: [dsa.recursion]
     priority: should
-    suggested: ["Subsets II", "Combination Sum", "Permutations", "Word Search", "N-Queens"]
+    aliases: [backtracking]
+    suggested: ["Subsets II", "Combination Sum", "Permutations", "Word Search", "Palindrome Partitioning", "N-Queens"]
+    subtopics:
+      - {id: template, title: "Choose, explore, un-choose: the backtracking template", minutes: 20}
+      - {id: combinations, title: "Combinations and permutations with duplicates", minutes: 20}
+      - {id: grid, title: "Grid search (word search) and pruning", minutes: 15, depth: deep}
+      - {id: constraint, title: "Constraint problems: N-Queens, Sudoku", minutes: 15, depth: extra}
 
   - id: dsa.graphs
     title: "Graphs: BFS, DFS and topological sort"
-    minutes: 90
     problems: {service: 3, product: 7, top_product: 9}
     prerequisites: [dsa.trees]
     aliases: [graph, bfs, dfs]
-    suggested: ["Number of Islands", "Clone Graph", "Rotting Oranges", "Pacific Atlantic Water Flow",
+    suggested: ["Number of Islands", "Flood Fill", "Clone Graph", "Rotting Oranges", "Pacific Atlantic Water Flow",
                 "Course Schedule", "Course Schedule II", "Number of Connected Components in an Undirected Graph"]
+    subtopics:
+      - {id: represent, title: "Adjacency list vs matrix; building a graph from edges", minutes: 15}
+      - {id: bfs_dfs, title: "BFS and DFS, visited sets, connected components", minutes: 25}
+      - {id: grid, title: "Grids as graphs (islands, flood fill, multi-source BFS)", minutes: 20}
+      - {id: cycles, title: "Cycle detection in directed and undirected graphs", minutes: 15, depth: deep}
+      - {id: topo, title: "Topological sort (Kahn's algorithm and DFS)", minutes: 15, depth: deep}
+      - {id: bipartite, title: "Bipartite check", minutes: 10, depth: extra}
 
   - id: dsa.shortest_paths
     title: Shortest paths and union-find
-    minutes: 60
     problems: {service: 1, product: 3, top_product: 5}
     prerequisites: [dsa.graphs, dsa.heaps]
     priority: should
+    aliases: [dijkstra, union find, shortest path]
     suggested: ["Network Delay Time", "Redundant Connection", "Min Cost to Connect All Points",
-                "Cheapest Flights Within K Stops"]
+                "Cheapest Flights Within K Stops", "Number of Provinces"]
+    subtopics:
+      - {id: bfs_unweighted, title: "Shortest path in an unweighted graph with BFS", minutes: 10}
+      - {id: dijkstra, title: "Dijkstra's algorithm with a priority queue", minutes: 20, depth: deep}
+      - {id: union_find, title: "Union-find (DSU) with path compression", minutes: 20, depth: deep}
+      - {id: mst, title: "Minimum spanning tree (Kruskal, Prim)", minutes: 15, depth: extra}
+      - {id: bellman, title: "Bellman-Ford and Floyd-Warshall (when weights are negative)", minutes: 15, depth: extra}
 
   - id: dsa.greedy_intervals
     title: Greedy and intervals
-    minutes: 45
     problems: {service: 2, product: 4, top_product: 5}
-    prerequisites: [dsa.arrays_hashing]
+    prerequisites: [dsa.sorting]
     priority: should
-    suggested: ["Maximum Subarray", "Jump Game", "Merge Intervals", "Insert Interval", "Non-overlapping Intervals"]
+    aliases: [greedy, interval]
+    suggested: ["Maximum Subarray", "Jump Game", "Merge Intervals", "Insert Interval", "Non-overlapping Intervals",
+                "Gas Station"]
+    subtopics:
+      - {id: kadane, title: "Kadane's algorithm (maximum subarray)", minutes: 15}
+      - {id: greedy_choice, title: "When greedy works: sort, then take the best local choice", minutes: 20}
+      - {id: intervals, title: "Merging, inserting and counting overlapping intervals", minutes: 20}
+      - {id: proofs, title: "Exchange arguments: explaining why greedy is correct", minutes: 10, depth: extra}
 
   - id: dsa.dp_1d
     title: Dynamic programming (1-D)
-    minutes: 90
     problems: {service: 3, product: 6, top_product: 8}
     prerequisites: [dsa.recursion]
     aliases: [dynamic programming, dp]
-    suggested: ["Climbing Stairs", "House Robber", "Coin Change", "Longest Increasing Subsequence", "Word Break",
-                "Decode Ways"]
+    suggested: ["Climbing Stairs", "House Robber", "Min Cost Climbing Stairs", "Coin Change",
+                "Longest Increasing Subsequence", "Word Break", "Decode Ways"]
+    subtopics:
+      - {id: memo, title: "From recursion to memoization", minutes: 20}
+      - {id: tabulation, title: "Tabulation and space optimisation", minutes: 20}
+      - {id: patterns, title: "1-D patterns: climbing stairs, house robber, coin change", minutes: 25}
+      - {id: lis, title: "Longest increasing subsequence (O(n²) and O(n log n))", minutes: 15, depth: deep}
 
   - id: dsa.dp_2d
     title: Dynamic programming (2-D)
-    minutes: 90
     problems: {service: 2, product: 5, top_product: 7}
     prerequisites: [dsa.dp_1d]
     priority: should
-    suggested: ["Unique Paths", "Longest Common Subsequence", "Edit Distance", "Partition Equal Subset Sum",
-                "Best Time to Buy and Sell Stock with Cooldown"]
+    suggested: ["Unique Paths", "Longest Common Subsequence", "0/1 Knapsack (GfG)", "Edit Distance",
+                "Partition Equal Subset Sum", "Best Time to Buy and Sell Stock with Cooldown"]
+    subtopics:
+      - {id: grid, title: "Grid DP: unique paths, minimum path sum", minutes: 15}
+      - {id: strings, title: "Two-string DP: LCS, edit distance", minutes: 20}
+      - {id: knapsack, title: "0/1 knapsack and subset sum", minutes: 20}
+      - {id: stocks, title: "DP with states (buy/sell stock variants)", minutes: 15, depth: deep}
+      - {id: intervals, title: "Interval DP (matrix chain, burst balloons)", minutes: 15, depth: extra}
 
   - id: dsa.tries
     title: Tries
-    minutes: 30
     problems: {service: 1, product: 2, top_product: 3}
     prerequisites: [dsa.trees]
     priority: nice
+    aliases: [trie]
     suggested: ["Implement Trie (Prefix Tree)", "Design Add and Search Words Data Structure", "Word Search II"]
+    subtopics:
+      - {id: build, title: "Insert, search and prefix search", minutes: 20}
+      - {id: wildcard, title: "Tries with wildcard search and DFS", minutes: 10, depth: deep}
 
   - id: dsa.bits
     title: Bit manipulation
-    minutes: 30
     problems: {service: 1, product: 2, top_product: 3}
     prerequisites: [dsa.complexity]
     priority: nice
-    suggested: ["Single Number", "Number of 1 Bits", "Counting Bits", "Missing Number"]
+    aliases: [bit manipulation]
+    suggested: ["Single Number", "Number of 1 Bits", "Counting Bits", "Missing Number", "Power of Two"]
+    subtopics:
+      - {id: operators, title: "AND, OR, XOR, shifts; checking and setting a bit", minutes: 15}
+      - {id: tricks, title: "XOR tricks and counting set bits", minutes: 15}
+      - {id: masks, title: "Bitmasks to enumerate subsets", minutes: 10, depth: extra}
+
+  - id: dsa.advanced
+    title: "Advanced structures: segment tree and Fenwick tree"
+    problems: {service: 0, product: 0, top_product: 2}
+    prerequisites: [dsa.trees]
+    priority: nice
+    companies: [top_product]
+    suggested: ["Range Sum Query - Mutable", "Count of Smaller Numbers After Self"]
+    subtopics:
+      - {id: segment, title: "Segment tree: build, query, update", minutes: 30, depth: extra}
+      - {id: fenwick, title: "Fenwick tree (binary indexed tree)", minutes: 20, depth: extra}

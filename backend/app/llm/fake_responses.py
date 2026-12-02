@@ -188,18 +188,36 @@ def _fake_plan(prompt: str) -> dict:
     return {"questions": questions}
 
 
-def _fake_planner_summary(prompt: str) -> dict:
-    facts = json.loads(_quoted_block(prompt))
-    return {"overview": f"Your plan focuses on {', '.join(facts['subjects'][:3])}, in that order of weight.",
-            "phases": [{"name": p["name"], "text": f"In the {p['name'].lower()} phase you build steadily."}
-                       for p in facts["phases"]]}
-
-
-def _fake_planner_projects(prompt: str) -> dict:
-    candidate = json.loads(_quoted_block(prompt))
-    return {"projects": [{"title": "Placement Tracker API", "why": "Shows API design and data modelling.",
-                          "tech": candidate["allowed_tech"][:4],
-                          "milestones": ["Design the tables", "Build the API", "Add tests", "Deploy it"]}]}
+def _fake_planner_tailor(prompt: str) -> dict:
+    """Focuses the first subtopic, skips the first deep one, adds the first pool topic, and also returns
+    one invented id and one review pick without resume evidence, so tests can check that code drops them."""
+    data = json.loads(_quoted_block(prompt))
+    lines = prompt.split('"""')[3].strip().splitlines()          # the second quoted block: the catalog
+    subs, topic = [], ""
+    for line in lines:
+        parts = line.split(" ", 3)
+        if parts[0] == "T":
+            topic = parts[1]
+        elif parts[0] == "-":
+            subs.append({"id": f"{topic}/{parts[1]}", "depth": parts[2]})
+    deep = [s for s in subs if s["depth"] != "c"]
+    pool = [{"id": ln.split(" ", 2)[1]} for ln in lines if ln.startswith("P ")]
+    skills = data["resume_facts"].get("skills", [])
+    return {
+        "focus": [{"id": subs[0]["id"], "reason": "Asked in almost every first round."},
+                  {"id": "dsa.made_up/thing", "reason": "Invented."}] if subs else [],
+        "skip": [{"id": deep[0]["id"], "reason": "Rarely asked for this target."}] if deep else [],
+        "review_only": ([{"id": subs[1]["id"], "reason": "Already on the resume.", "evidence": skills[0]}]
+                        if skills and len(subs) > 1 else [])
+        + ([{"id": subs[2]["id"], "reason": "No proof.", "evidence": "Kubernetes wizardry"}] if len(subs) > 2 else []),
+        "add_topics": [{"id": pool[0]["id"], "reason": "Common in recent postings."}] if pool else [],
+        "demand_notes": ["Online coding tests come first, then a technical round.", "Has 3 rounds."],
+        "overview": f"Your plan focuses on {', '.join(data['subjects'][:3])}.",
+        "phases": [{"name": p, "text": f"In the {p.lower()} phase you build steadily."} for p in data["phases"]],
+        "projects": [{"title": "Placement Tracker API", "why": "Shows API design and data modelling.",
+                      "tech": data["allowed_tech"][:4],
+                      "milestones": ["Design the tables", "Build the API", "Add tests", "Deploy it"]}],
+    }
 
 
 def _fake_coach(prompt: str) -> dict:
@@ -217,8 +235,7 @@ def _fake_coach(prompt: str) -> dict:
 
 _HANDLERS = {
     "coach": _fake_coach,
-    "planner_summary": _fake_planner_summary,
-    "planner_projects": _fake_planner_projects,
+    "planner_tailor": _fake_planner_tailor,
     "interview_plan": _fake_plan,
     "resume_structure": _fake_structure,
     "resume_review": _fake_review,

@@ -339,7 +339,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create Plan */
+        /**
+         * Create Plan
+         * @description Built by code from the syllabus, instantly. The AI tailoring runs right after, in the background; the
+         *     response's `tailoring.status` is "pending" until it lands (poll GET /plans/current).
+         */
         post: operations["create_plan_api_v2_plans_post"];
         delete?: never;
         options?: never;
@@ -354,7 +358,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Current */
+        /**
+         * Current
+         * @description The plan with progress, this week's tasks (`upcoming_tasks`) and new gaps; re-planned first if needed.
+         */
         get: operations["current_api_v2_plans_current_get"];
         put?: never;
         post?: never;
@@ -1348,6 +1355,11 @@ export interface components {
              * @default false
              */
             checkin_due: boolean;
+            tailoring?: components["schemas"]["TailoringOut"] | null;
+            /** New Gaps */
+            new_gaps?: string[];
+            /** Upcoming Tasks */
+            upcoming_tasks?: components["schemas"]["TaskOut"][];
         };
         /** PlanPreview */
         PlanPreview: {
@@ -1460,6 +1472,20 @@ export interface components {
              */
             study_time: "morning" | "afternoon" | "evening" | "night";
             /**
+             * Session Minutes
+             * @default 60
+             * @enum {integer}
+             */
+            session_minutes: 30 | 45 | 60 | 90;
+            /**
+             * Learn By
+             * @default video
+             * @enum {string}
+             */
+            learn_by: "video" | "reading" | "doing";
+            /** Blockers */
+            blockers?: ("irregular_schedule" | "motivation" | "dont_know_what" | "stuck_on_problems" | "forgetting" | "distractions")[];
+            /**
              * Language
              * @default python
              * @enum {string}
@@ -1490,6 +1516,16 @@ export interface components {
              * @default false
              */
             projects_deployed: boolean;
+            /**
+             * Interview History
+             * @default none
+             * @enum {string}
+             */
+            interview_history: "none" | "oa_failed" | "interview_failed" | "offers";
+            /** Worries */
+            worries?: ("dsa" | "cs" | "design" | "aptitude" | "communication" | "projects")[];
+            /** Target Companies */
+            target_companies?: string[];
             /** Include Gaps */
             include_gaps?: string[];
         };
@@ -1842,6 +1878,41 @@ export interface components {
             keywords?: string[];
             /** Guard Notes */
             guard_notes?: string[];
+        };
+        /** TailoredItem */
+        TailoredItem: {
+            /** Title */
+            title: string;
+            /** Reason */
+            reason: string;
+            /** Topic */
+            topic?: string | null;
+        };
+        /**
+         * TailoringOut
+         * @description The "Tailored for you" card: every change the AI made to the syllabus, with its reason.
+         */
+        TailoringOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "done" | "unavailable";
+            /** Focus */
+            focus?: components["schemas"]["TailoredItem"][];
+            /** Skipped */
+            skipped?: components["schemas"]["TailoredItem"][];
+            /** Review */
+            review?: components["schemas"]["TailoredItem"][];
+            /** Added */
+            added?: components["schemas"]["TailoredItem"][];
+            /** Demand */
+            demand?: string[];
+            /**
+             * Searched
+             * @default false
+             */
+            searched: boolean;
         };
         /** TaskMove */
         TaskMove: {

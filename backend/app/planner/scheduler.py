@@ -1,11 +1,14 @@
 """The scheduler: turns topics + subject weights + your calendar into dated tasks (plan §5). Pure and deterministic.
 
 For each day, in order:
-  1. Spaced reviews that are due (+2, +7, +21 days after finishing a topic), 15 min each, at most 20% of the day.
+  1. Spaced reviews that are due (+2, +7, +21 days after finishing a topic; +1, +3, +7, +21 if you said you
+     forget what you study), 15 min each, at most 20% of the day.
   2. Learning sessions until the day is full. The next subject is the one furthest BEHIND its share
      ("deficit" = weight × minutes scheduled so far − minutes this subject got), so subjects interleave
      and the mix matches the weights. A topic only starts once its prerequisites are finished.
      Weekdays get short sessions; long subjects (projects, LLD, HLD) wait for weekends when possible.
+     A session is at most as long as you said you can focus (30-90 min); long subjects get up to twice that.
+     Each learning session lists the subtopics it covers, in syllabus order.
   3. In the final window (last ~15% of days): revision and mock interviews from FINAL_TASKS.
 
 Same input -> same output, so plans are testable and explainable. Nothing here calls an LLM.
@@ -20,6 +23,7 @@ from datetime import date, timedelta
 from app.planner.schemas import Phase, PlanTopic, Roadmap, WeekMilestone
 
 REVIEW_OFFSETS = (2, 7, 21)
+EXTRA_REVIEW_OFFSETS = (1, 3, 7, 21)    # "I forget what I study": one more early review
 REVIEW_MINUTES = 15
 MAX_REVIEW_SHARE = 0.2
 MIN_SESSION = 25
@@ -77,6 +81,13 @@ class Settings:
     minutes_per_problem: float
     level: str                       # entry | mid | senior
     reserved: dict[date, int] = field(default_factory=dict)   # minutes already taken by pinned tasks
+    session: int = DEFAULT_SESSION   # longest sitting you asked for
+    review_offsets: tuple[int, ...] = REVIEW_OFFSETS
+
+    def session_for(self, subject: str) -> int:
+        if subject in LONG_SESSION:
+            return min(LONG_SESSION[subject], max(self.session * 2, DEFAULT_SESSION))
+        return self.session
 
 
 def build_schedule(topics: list[PlanTopic], calendar: list[tuple[date, int]], final_days: int,
@@ -91,7 +102,7 @@ def build_schedule(topics: list[PlanTopic], calendar: list[tuple[date, int]], fi
             continue
         if topic.status == "done" or remaining <= 0:
             finished[topic.topic_id] = topic.learned_on or date.min   # done before this plan
-            reviews += _pending_reviews(topic)
+            reviews += _pending_reviews(topic, settings.review_offsets)
             continue
         queues[topic.subject].append(Unit(topic, remaining, max(topic.learn_minutes - topic.done_minutes, 0)))
 
@@ -127,7 +138,7 @@ def build_schedule(topics: list[PlanTopic], calendar: list[tuple[date, int]], fi
                 finished[unit.topic.topic_id] = day
                 if subject in REVIEWABLE:
                     reviews += [Review(day + timedelta(days=off), unit.topic.topic_id, subject, unit.topic.title, i + 1)
-                                for i, off in enumerate(REVIEW_OFFSETS)]
+                                for i, off in enumerate(settings.review_offsets)]
         all_learned = not any(queues.values())
         if (final_start and day >= final_start) or (all_learned and day != learning_end):
             final_counter = _fill_final_day(day, remaining, settings, final_counter, day_tasks)
@@ -141,11 +152,11 @@ def build_schedule(topics: list[PlanTopic], calendar: list[tuple[date, int]], fi
 
 # ---------- Reviews ----------
 
-def _pending_reviews(topic: PlanTopic) -> list[Review]:
+def _pending_reviews(topic: PlanTopic, offsets: tuple[int, ...] = REVIEW_OFFSETS) -> list[Review]:
     if topic.subject not in REVIEWABLE or not topic.learned_on:
         return []
-    return [Review(topic.learned_on + timedelta(days=REVIEW_OFFSETS[stage]), topic.topic_id, topic.subject,
-                   topic.title, stage + 1) for stage in range(topic.review_stage, len(REVIEW_OFFSETS))]
+    return [Review(topic.learned_on + timedelta(days=offsets[stage]), topic.topic_id, topic.subject,
+                   topic.title, stage + 1) for stage in range(topic.review_stage, len(offsets))]
 
 
 def _place_reviews(day: date, capacity: int, reviews: list[Review], out: list[TaskDraft]) -> int:
@@ -188,20 +199,23 @@ def _pick_subject(queues, day, finished, in_plan, allocated, weights, tried) -> 
 def _next_session(unit: Unit, room: int, settings: Settings):
     """(kind, subject, topic_id, title, minutes, details) for the unit's next session, or None if it doesn't fit."""
     topic = unit.topic
-    details = dict(topic.details)
+    details = {k: v for k, v in topic.details.items() if k not in ("subtopics", "suggested")}
     if topic.source == "checkpoint":
         if room < unit.remaining:
             return None
         return ("checkpoint", topic.subject, topic.topic_id, topic.title, unit.remaining, details)
 
     if topic.subject == "dsa" and unit.learn_left > 0:
-        size = min(unit.learn_left, DEFAULT_SESSION, room)
+        size = min(unit.learn_left, settings.session, room)
         if size < min(MIN_SESSION, unit.learn_left):
             return None
+        _cover(details, topic, topic.learn_minutes - unit.learn_left, size, topic.learn_minutes)
+        part = f" (part {unit.sessions + 1})" if topic.learn_minutes > settings.session else ""
         unit.learn_left -= size
-        return ("learn", "dsa", topic.topic_id, f"Learn: {topic.title}", size, details)
+        return ("learn", "dsa", topic.topic_id, f"Learn: {topic.title}{part}", size, details)
 
-    size = min(unit.remaining, LONG_SESSION.get(topic.subject, DEFAULT_SESSION), room)
+    longest = settings.session_for(topic.subject)
+    size = min(unit.remaining, longest, room)
     if size < _min(unit):
         return None
     if topic.subject == "dsa":
@@ -215,9 +229,30 @@ def _next_session(unit: Unit, room: int, settings: Settings):
     kind = {"projects": "project", "lld": "practice", "aptitude": "practice"}.get(topic.subject, "learn")
     if topic.details.get("interview"):
         kind = "mock"
-    part = f" (part {unit.sessions + 1})" if topic.planned_minutes > LONG_SESSION.get(topic.subject, DEFAULT_SESSION) \
-        else ""
+    part = f" (part {unit.sessions + 1})" if topic.planned_minutes > longest else ""
+    _cover(details, topic, topic.planned_minutes - unit.remaining, size, topic.planned_minutes)
     return (kind, topic.subject, topic.topic_id, topic.title + part, size, details)
+
+
+def _cover(details: dict, topic: PlanTopic, start: int, size: int, span: int) -> None:
+    """Which subtopics this session covers. Subtopics are laid end to end over the topic's minutes; a session
+    covers each subtopic whose middle falls inside it (or, for a short session, the one it starts in).
+    Works after a re-plan too, because `start` comes from the minutes already done."""
+    subtopics = topic.details.get("subtopics") or []
+    total = sum(s["minutes"] for s in subtopics)
+    if not subtopics or span <= 0 or total <= 0:
+        return
+    scale = span / total
+    covered, at, current = [], 0.0, None
+    for sub in subtopics:
+        length = sub["minutes"] * scale
+        if start <= at + length / 2 < start + size:
+            covered.append(sub)
+        if at <= start < at + length:
+            current = sub
+        at += length
+    covered = covered or [current or subtopics[-1]]
+    details["covers"] = [{"title": s["title"], **({"flag": s["flag"]} if s.get("flag") else {})} for s in covered]
 
 
 def _min(unit: Unit) -> int:
@@ -246,7 +281,7 @@ def _fill_final_day(day: date, room: int, settings: Settings, counter: int, out:
         if room < MIN_SESSION:
             break
         kind, subject, title, minutes, details = templates[counter % len(templates)]
-        size = min(minutes, room)
+        size = min(minutes, room, minutes if kind == "mock" else settings.session_for(subject))
         out.append(TaskDraft(day, 0, kind, subject, None, title, size, dict(details)))
         room -= size
         counter += 1

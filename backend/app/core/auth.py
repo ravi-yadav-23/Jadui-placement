@@ -19,6 +19,7 @@ from app.core.config import settings
 from app.core.errors import AppError
 
 _bearer = HTTPBearer(auto_error=False)
+CLOCK_SKEW_SECONDS = 60
 
 
 @dataclass(frozen=True)
@@ -43,7 +44,9 @@ def decode_token(token: str) -> dict:
             key = settings.SUPABASE_JWT_SECRET
         else:
             key = _jwks_client().get_signing_key_from_jwt(token).key
-        return jwt.decode(token, key, algorithms=[alg], audience="authenticated")
+        # leeway: a PC clock a few seconds behind Supabase's would otherwise reject a token just issued
+        # ("not yet valid (iat)") or just expired. One minute is the usual allowance.
+        return jwt.decode(token, key, algorithms=[alg], audience="authenticated", leeway=CLOCK_SKEW_SECONDS)
     except jwt.ExpiredSignatureError as exc:
         raise AppError("token_expired", "Session expired, please sign in again", 401) from exc
     except jwt.PyJWTError as exc:

@@ -1,19 +1,37 @@
 # System design: LLD (low-level design / machine coding) and HLD (high-level design).
-# `levels` decides who gets a topic: entry candidates only get the first LLD topics; HLD starts at mid level.
+# `levels` decides who gets a topic. Freshers: OOP-based LLD, plus one light HLD topic when aiming at product
+# companies (many now ask "how would you design X" casually). 1-3 years: HLD rounds start around 2 years.
+# Design-problem topics use `minutes` directly (one sitting each), the rest are split into subtopics.
 subjects:
   - subject: lld
     label: Low-level design (LLD)
     resource: {title: "Awesome Low-Level Design (problems + solutions)", url: "https://github.com/ashishps1/awesome-low-level-design"}
     topics:
-      - {id: lld.modelling, title: "Modelling classes from requirements (UML, relationships)", minutes: 90,
-         prerequisites: [oop.patterns], aliases: [low level design, lld, uml, machine coding]}
+      - id: lld.modelling
+        title: "Modelling classes from requirements"
+        prerequisites: [oop.patterns]
+        aliases: [low level design, lld, uml, machine coding, class diagram]
+        subtopics:
+          - {id: requirements, title: "Clarifying requirements and listing use cases", minutes: 20}
+          - {id: nouns_verbs, title: "Finding entities, responsibilities and relationships", minutes: 25}
+          - {id: uml, title: "Class diagrams and sequence diagrams (just enough UML)", minutes: 25}
+          - {id: interview_flow, title: "The 60-90 minute machine-coding round: how to pace it", minutes: 20}
       - {id: lld.parking_lot, title: "Machine coding: parking lot", minutes: 120, prerequisites: [lld.modelling]}
-      - {id: lld.lru_cache, title: "Machine coding: LRU cache", minutes: 120, prerequisites: [lld.modelling]}
+      - {id: lld.lru_cache, title: "Machine coding: LRU cache", minutes: 90, prerequisites: [lld.modelling]}
+      - {id: lld.tic_tac_toe, title: "Machine coding: tic-tac-toe / snake and ladder", minutes: 90,
+         prerequisites: [lld.modelling], priority: should}
       - {id: lld.splitwise, title: "Machine coding: Splitwise", minutes: 120, levels: [mid, senior],
          prerequisites: [lld.parking_lot]}
-      - {id: lld.concurrency, title: "Concurrency for LLD: locks, thread-safe classes, producer-consumer",
-         minutes: 120, levels: [mid, senior], aliases: [concurren, thread-safe, multithread]}
-      - {id: lld.rate_limiter, title: "Machine coding: rate limiter", minutes: 120, levels: [mid, senior],
+      - id: lld.concurrency
+        title: "Concurrency for LLD"
+        levels: [mid, senior]
+        aliases: [concurren, thread-safe, multithread]
+        subtopics:
+          - {id: locks, title: "Locks, synchronized blocks and atomic variables", minutes: 30}
+          - {id: thread_safe, title: "Making a class thread-safe", minutes: 30}
+          - {id: producer_consumer, title: "Producer-consumer with a blocking queue", minutes: 30}
+          - {id: executors, title: "Thread pools and executors", minutes: 30, depth: deep}
+      - {id: lld.rate_limiter, title: "Machine coding: rate limiter (token bucket)", minutes: 120, levels: [mid, senior],
          prerequisites: [lld.concurrency]}
       - {id: lld.task_scheduler, title: "Machine coding: in-memory task scheduler", minutes: 150,
          levels: [mid, senior], priority: should, prerequisites: [lld.concurrency]}
@@ -24,29 +42,94 @@ subjects:
     label: High-level design (HLD)
     resource: {title: "System Design Primer", url: "https://github.com/donnemartin/system-design-primer"}
     topics:
-      - {id: hld.basics, title: "System design basics: requirements, estimates, APIs", minutes: 120,
-         levels: [mid, senior], aliases: [system design, hld, high level design, scalab]}
-      - {id: hld.load_balancing, title: Load balancers and horizontal scaling, minutes: 90, levels: [mid, senior],
-         prerequisites: [hld.basics]}
-      - {id: hld.caching, title: "Caching: strategies, eviction, CDN", minutes: 90, levels: [mid, senior],
-         prerequisites: [hld.basics], aliases: [caching, redis, cdn]}
-      - {id: hld.databases, title: "Databases at scale: replication, sharding, SQL vs NoSQL", minutes: 120,
-         levels: [mid, senior], prerequisites: [hld.basics], aliases: [sharding, replication]}
-      - {id: hld.queues, title: Message queues and async processing, minutes: 90, levels: [mid, senior],
-         prerequisites: [hld.basics], aliases: [kafka, rabbitmq, message queue]}
-      - {id: hld.consistency, title: "Consistency, CAP and idempotency", minutes: 90, levels: [mid, senior],
-         prerequisites: [hld.databases], aliases: [consistency, idempot]}
+      - id: hld.fresher_basics
+        title: "System design basics for freshers"
+        levels: [entry]
+        companies: [product, top_product]
+        aliases: [system design, scalab]
+        subtopics:
+          - {id: client_server, title: "Client-server, APIs and where the database sits", minutes: 20}
+          - {id: scaling, title: "Vertical vs horizontal scaling; load balancers", minutes: 20}
+          - {id: caching, title: "Caching in one picture (Redis, CDN)", minutes: 20}
+          - {id: sql_nosql, title: "Choosing SQL or NoSQL for your project", minutes: 15}
+          - {id: own_project, title: "Explaining your own project's architecture and trade-offs", minutes: 30}
+      - id: hld.basics
+        title: "System design basics: requirements, estimates, APIs"
+        levels: [mid, senior]
+        aliases: [system design, hld, high level design, scalab]
+        subtopics:
+          - {id: framework, title: "The interview framework: requirements, estimates, API, data, design, deep dive", minutes: 30}
+          - {id: estimates, title: "Back-of-the-envelope estimates (QPS, storage, bandwidth)", minutes: 30}
+          - {id: api, title: "API design: REST, pagination, idempotency keys", minutes: 30}
+          - {id: data_model, title: "Data modelling for a design question", minutes: 30}
+      - id: hld.load_balancing
+        title: Load balancers and horizontal scaling
+        levels: [mid, senior]
+        prerequisites: [hld.basics]
+        subtopics:
+          - {id: stateless, title: "Stateless services and session storage", minutes: 20}
+          - {id: algorithms, title: "Load-balancing algorithms and health checks", minutes: 20}
+          - {id: consistent_hashing, title: "Consistent hashing", minutes: 30}
+          - {id: autoscaling, title: "Autoscaling and rate limiting at the edge", minutes: 20, depth: deep}
+      - id: hld.caching
+        title: "Caching: strategies, eviction, CDN"
+        levels: [mid, senior]
+        prerequisites: [hld.basics]
+        aliases: [caching, redis, cdn]
+        subtopics:
+          - {id: patterns, title: "Cache-aside, write-through, write-back", minutes: 30}
+          - {id: eviction, title: "Eviction (LRU, LFU) and TTLs", minutes: 15}
+          - {id: invalidation, title: "Invalidation and the thundering-herd problem", minutes: 25}
+          - {id: cdn, title: "CDNs and edge caching", minutes: 20}
+      - id: hld.databases
+        title: "Databases at scale: replication, sharding, SQL vs NoSQL"
+        levels: [mid, senior]
+        prerequisites: [hld.basics]
+        aliases: [sharding, replication, partition]
+        subtopics:
+          - {id: replication, title: "Leader-follower replication and read replicas", minutes: 30}
+          - {id: sharding, title: "Sharding / partitioning and choosing a shard key", minutes: 30}
+          - {id: choose, title: "Choosing a database for a use case", minutes: 30}
+          - {id: indexes_at_scale, title: "Indexes, hot keys and denormalised read models", minutes: 30, depth: deep}
+      - id: hld.queues
+        title: Message queues and async processing
+        levels: [mid, senior]
+        prerequisites: [hld.basics]
+        aliases: [kafka, rabbitmq, message queue, event-driven]
+        subtopics:
+          - {id: why_async, title: "Why queues: decoupling, buffering, retries", minutes: 20}
+          - {id: kafka_vs_rabbit, title: "Log-based (Kafka) vs broker queues (RabbitMQ/SQS)", minutes: 30}
+          - {id: delivery, title: "At-least-once delivery, dead-letter queues, ordering", minutes: 25}
+          - {id: patterns, title: "Event-driven patterns: outbox, pub/sub, fan-out", minutes: 25, depth: deep}
+      - id: hld.consistency
+        title: "Consistency, CAP and idempotency"
+        levels: [mid, senior]
+        prerequisites: [hld.databases]
+        aliases: [consistency, idempot]
+        subtopics:
+          - {id: cap_pacelc, title: "CAP and PACELC in plain words", minutes: 25}
+          - {id: models, title: "Strong vs eventual consistency; read-your-writes", minutes: 25}
+          - {id: idempotency, title: "Idempotency keys and exactly-once illusions", minutes: 20}
+          - {id: distributed_tx, title: "Distributed transactions: two-phase commit vs sagas", minutes: 20, depth: deep}
       - {id: hld.url_shortener, title: "Design: URL shortener", minutes: 120, levels: [mid, senior],
          prerequisites: [hld.caching, hld.databases]}
       - {id: hld.rate_limiter, title: "Design: distributed rate limiter", minutes: 120, levels: [mid, senior],
          priority: should, prerequisites: [hld.caching]}
-      - {id: hld.chat, title: "Design: chat system", minutes: 150, levels: [mid, senior],
+      - {id: hld.chat, title: "Design: chat system (WhatsApp)", minutes: 150, levels: [mid, senior],
          prerequisites: [hld.queues, hld.databases]}
-      - {id: hld.news_feed, title: "Design: news feed", minutes: 150, levels: [mid, senior], priority: should,
-         prerequisites: [hld.caching, hld.queues]}
       - {id: hld.notifications, title: "Design: notification system", minutes: 120, levels: [mid, senior],
-         priority: nice, prerequisites: [hld.queues]}
-      - {id: hld.reliability, title: "Reliability: replication, failover, failure modes, observability",
-         minutes: 120, levels: [senior], prerequisites: [hld.consistency]}
-      - {id: hld.tradeoff_drills, title: Estimation and trade-off drills, minutes: 90, levels: [senior],
-         prerequisites: [hld.url_shortener]}
+         priority: should, prerequisites: [hld.queues]}
+      - {id: hld.news_feed, title: "Design: news feed", minutes: 150, levels: [mid, senior], priority: nice,
+         prerequisites: [hld.caching, hld.queues]}
+      - {id: hld.file_storage, title: "Design: file storage and sharing (Google Drive)", minutes: 150,
+         levels: [mid, senior], priority: nice, prerequisites: [hld.databases]}
+      - id: hld.reliability
+        title: "Reliability and observability"
+        levels: [mid, senior]
+        priority: should
+        prerequisites: [hld.consistency]
+        aliases: [observability, monitoring, failover]
+        subtopics:
+          - {id: failure_modes, title: "Failure modes, retries with backoff, circuit breakers", minutes: 30}
+          - {id: observability, title: "Logs, metrics and traces", minutes: 20}
+          - {id: failover, title: "Failover and multi-region basics", minutes: 25, depth: extra}

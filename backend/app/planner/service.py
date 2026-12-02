@@ -1,25 +1,40 @@
-"""Orchestration for the planner: profile, plans, tasks, re-planning, check-ins (plan §6).
+"""Orchestration for the planner: profile, plans, tailoring, tasks, re-planning, check-ins (plan §6).
 
-The core idea is ONE re-plan function, `refresh()`:
+Creating a plan is instant and needs no LLM: code builds it from the syllabus. Right after, ONE background
+LLM call tailors it (tailor.py) and the plan is rebuilt with those choices; the page polls until it's done.
+
+The core idea for keeping a plan current is ONE re-plan function, `refresh()`:
   mark tasks from earlier days that were never done as missed (kept as history, so check-ins can count them),
   delete every unfinished task from today on, re-run the scheduler from today with the real progress
   (missed work is still "remaining" on its topic, so it comes back), and store the next 14 days of tasks.
 It runs when you open the planner and tasks were missed, when fewer than 7 days of tasks are left, once a week,
 after a check-in, and on "Re-plan". Pinned (moved) tasks are kept and their time is reserved.
+
+Speed: every database call is a network round trip, so reads that don't depend on each other run in parallel
+(`parallel`) and writes are batched (`save_rows`, `update_many`, `insert_many`). Opening the planner is
+2 round trips, or about 5 when it has to re-plan.
 """
 
 from __future__ import annotations
 
 import logging
 from collections import defaultdict
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from app.core.config import settings
-from app.core.db import Database, utc_now
+from app.core.db import Database, parallel, utc_now
 from app.core.errors import AppError
 from app.llm.client import get_llm
+from app.planner import tailor as tailoring_step
 from app.planner import text
-from app.planner.builder import DEFAULT_FACTOR, BuiltPlan, allocation, build_plan, schedule_topics
+from app.planner.builder import (
+    DEFAULT_FACTOR,
+    BuiltPlan,
+    allocation,
+    build_plan,
+    schedule_topics,
+    start_factor,
+)
 from app.planner.capacity import day_minutes
 from app.planner.curriculum import CURRICULUM_VERSION, load_curriculum
 from app.planner.schemas import (
@@ -28,6 +43,7 @@ from app.planner.schemas import (
     PlanTopic,
     ProfileResponse,
     ProfileSuggestions,
+    Tailoring,
     TaskUpdate,
 )
 from app.planner.selection import CS_SUBJECTS, minutes_per_problem
@@ -37,6 +53,9 @@ log = logging.getLogger(__name__)
 CS_GAP_LABELS = {"os": "OS", "dbms": "DBMS", "cn": "Computer Networks", "oop": "OOP"}  # interview gap prefixes
 RELEARN_MINUTES = 90
 MIN_FACTOR, MAX_FACTOR = 0.4, DEFAULT_FACTOR
+TAILORING_WAIT = timedelta(minutes=3)     # after this, a plan without tailoring shows "unavailable"
+INTERVIEW_COLUMNS = "status,report,completed_at,created_at"
+GAP_COLUMNS = "id,skill,source,source_id,resolved_at,created_at"
 
 
 def today() -> date:
@@ -47,9 +66,14 @@ def today() -> date:
 # ---------- Profile ----------
 
 def get_profile(db: Database, user_id: str) -> ProfileResponse:
-    row = db.find_one("planner_profiles", user_id)
+    row, resumes, gaps, interviews = parallel(
+        lambda: db.find_one("planner_profiles", user_id),
+        lambda: latest_resume(db, user_id),
+        lambda: open_gaps(db, user_id),
+        lambda: db.list("interviews", user_id, columns=INTERVIEW_COLUMNS, limit=30),
+    )
     return ProfileResponse(profile=PlannerProfile.model_validate(row["answers"]) if row else None,
-                           suggestions=suggestions(db, user_id))
+                           suggestions=suggestions(resumes, gaps, interviews))
 
 
 def save_profile(db: Database, user_id: str, profile: PlannerProfile) -> PlannerProfile:
@@ -62,31 +86,34 @@ def save_profile(db: Database, user_id: str, profile: PlannerProfile) -> Planner
     return profile
 
 
-def suggestions(db: Database, user_id: str) -> ProfileSuggestions:
+def latest_resume(db: Database, user_id: str) -> dict | None:
+    """Your newest processed resume (title + structured profile), or None."""
+    return next((r for r in db.list("resumes", user_id, columns="id,title,status,profile,created_at", limit=10)
+                 if r["status"] == "ready" and r.get("profile")), None)
+
+
+def suggestions(resume: dict | None, gaps: list[dict], interviews: list[dict]) -> ProfileSuggestions:
     """What the other pillars already know, offered as pre-filled answers."""
     out = ProfileSuggestions()
-    resume = next((r for r in db.list("resumes", user_id, columns="id,title,status,profile,created_at", limit=10)
-                   if r["status"] == "ready" and r.get("profile")), None)
     if resume:
         profile = resume["profile"]
         out.resume_title = resume["title"]
         out.projects = min(len(profile.get("projects") or []), 3)
         out.stack = (profile.get("skills") or [])[:12]
-    out.gaps = list(dict.fromkeys(g["skill"] for g in open_gaps(db, user_id)))[:12]
-    out.interview_topics = interview_topic_scores(db, user_id)
+    out.gaps = list(dict.fromkeys(g["skill"] for g in gaps))[:12]
+    out.interview_topics = topic_scores(interviews)
     out.ratings = {t: (3 if s >= 75 else 2 if s >= 60 else 1) for t, s in out.interview_topics.items()}
     return out
 
 
 def open_gaps(db: Database, user_id: str) -> list[dict]:
-    return [g for g in db.list("skill_gaps", user_id, columns="id,skill,source,source_id,resolved_at,created_at",
-                               limit=300) if not g.get("resolved_at")]
+    return [g for g in db.list("skill_gaps", user_id, columns=GAP_COLUMNS, limit=300) if not g.get("resolved_at")]
 
 
-def interview_topic_scores(db: Database, user_id: str, after: str | None = None) -> dict[str, int]:
+def topic_scores(interviews: list[dict], after: str | None = None) -> dict[str, int]:
     """Average score per CS topic over completed mock interviews (optionally only those after a time)."""
     scores: dict[str, list[int]] = defaultdict(list)
-    for row in db.list("interviews", user_id, columns="status,report,completed_at,created_at", limit=30):
+    for row in interviews:
         too_old = after and (row.get("completed_at") or "") <= after
         if row["status"] != "completed" or not row.get("report") or too_old:
             continue
@@ -96,10 +123,14 @@ def interview_topic_scores(db: Database, user_id: str, after: str | None = None)
     return {t: round(sum(v) / len(v)) for t, v in scores.items()}
 
 
-def _gap_inputs(db: Database, user_id: str, include: list[str]) -> list[tuple[str, str]]:
+def interview_topic_scores(db: Database, user_id: str, after: str | None = None) -> dict[str, int]:
+    return topic_scores(db.list("interviews", user_id, columns=INTERVIEW_COLUMNS, limit=30), after)
+
+
+def _gap_inputs(gaps: list[dict], include: list[str]) -> list[tuple[str, str]]:
     wanted = set(include)
     seen: dict[str, str] = {}
-    for gap in open_gaps(db, user_id):
+    for gap in gaps:
         if gap["skill"] in wanted and gap["skill"] not in seen:
             seen[gap["skill"]] = "interview" if gap["source"] == "interview" else gap["source"]
     return list(seen.items())
@@ -112,18 +143,23 @@ def _check_dates(profile: PlannerProfile) -> None:
         raise AppError("bad_target_date", "Choose a target date between one week and two years from today.", 422)
 
 
+def _inputs(db: Database, user_id: str, profile: PlannerProfile) -> tuple[list[tuple[str, str]], dict[str, int]]:
+    gaps, scores = parallel(lambda: open_gaps(db, user_id), lambda: interview_topic_scores(db, user_id))
+    return _gap_inputs(gaps, profile.include_gaps), scores
+
+
 def preview(db: Database, user_id: str, profile: PlannerProfile) -> BuiltPlan:
     _check_dates(profile)
-    return build_plan(profile, today(), _gap_inputs(db, user_id, profile.include_gaps),
-                      interview_topic_scores(db, user_id))
+    gaps, scores = _inputs(db, user_id, profile)
+    return build_plan(profile, today(), gaps, scores)
 
 
 def create_plan(db: Database, user_id: str, profile: PlannerProfile) -> dict:
     built = preview(db, user_id, profile)
     save_profile(db, user_id, profile)
-    for old in db.list("plans", user_id, columns="id,status,created_at", limit=20):
-        if old["status"] == "active":
-            db.update("plans", user_id, old["id"], {"status": "archived"})
+    old = [p["id"] for p in db.list("plans", user_id, columns="id,status,created_at", limit=20)
+           if p["status"] == "active"]
+    db.update_many("plans", user_id, old, {"status": "archived"})
 
     labels = {s: sub.label for s, sub in load_curriculum().items()}
     facts = text.summary_facts(profile, list(built.weights), labels,
@@ -137,42 +173,67 @@ def create_plan(db: Database, user_id: str, profile: PlannerProfile) -> dict:
         "allocation": [a.model_dump() for a in built.allocation],
         "roadmap": built.schedule.roadmap.model_dump(mode="json"),
         "feasibility": built.feasibility.model_dump(),
-        "capacity_factor": DEFAULT_FACTOR,
+        "capacity_factor": start_factor(profile),
         "summary": text.template_summary(facts).model_dump(),
         "curriculum_version": CURRICULUM_VERSION,
         "refreshed_on": today().isoformat(),
     })
-    db.insert_many("plan_topics", user_id, [{**t.model_dump(mode="json"), "plan_id": plan["id"]} for t in built.topics])
-    _store_horizon(db, user_id, plan["id"], built, kept_per_day={})
+    _store_plan(db, user_id, plan["id"], built)
     return plan
 
 
-def write_plan_text(db: Database, user_id: str, plan_id: str) -> None:
-    """Background job: AI roadmap explanation + project ideas. Keeps the template text if anything fails."""
+def _store_plan(db: Database, user_id: str, plan_id: str, built: BuiltPlan) -> None:
+    rows = [{**t.model_dump(mode="json"), "plan_id": plan_id} for t in built.topics]
+    parallel(lambda: db.insert_many("plan_topics", user_id, rows),
+             lambda: _store_horizon(db, user_id, plan_id, built, kept_per_day={}))
+
+
+def tailor_plan(db: Database, user_id: str, plan_id: str) -> None:
+    """Background job right after a plan is created: one LLM call tailors the syllabus to you (focus, skip,
+    review-only, up to three in-demand additions) and writes the explanation and project ideas; then the plan
+    is rebuilt with those choices. Never raises: without the LLM the plan simply stays as code built it."""
     plan = db.get("plans", user_id, plan_id)
+    if plan is None:
+        return
     profile = PlannerProfile.model_validate(plan["profile_snapshot"])
-    labels = {s: sub.label for s, sub in load_curriculum().items()}
-    weights = plan["settings"]["weights"]
-    facts = text.summary_facts(profile, list(weights), labels,
-                               [{"name": p["name"]} for p in plan["roadmap"]["phases"]], plan["feasibility"]["cut"])
     try:
-        llm = get_llm(db, user_id)
-        update = {"summary": text.ai_summary(llm, facts, set(weights)).model_dump()}
-    except Exception as exc:  # noqa: BLE001 - template stays; the plan works without the LLM
-        log.warning("planner summary fell back to template: %s", exc)
-        update, llm = {}, None
-    if "projects" in weights and llm is not None:
-        try:
-            resume = next((r for r in db.list("resumes", user_id, columns="status,profile,created_at", limit=10)
-                           if r["status"] == "ready" and r.get("profile")), None)
-            resume_projects = [p["title"] for p in (resume or {}).get("profile", {}).get("projects", [])]
-            resume_skills = (resume or {}).get("profile", {}).get("skills", [])[:15]
-            candidate = text.project_inputs(profile, resume_projects, resume_skills, profile.include_gaps[:6])
-            update["projects"] = [p.model_dump() for p in text.ai_projects(llm, candidate)]
-        except Exception as exc:  # noqa: BLE001
-            log.warning("planner project ideas failed: %s", exc)
-    if update:
-        db.update("plans", user_id, plan_id, update)
+        resume, gaps_rows, interviews, topic_rows, task_rows = parallel(
+            lambda: latest_resume(db, user_id), lambda: open_gaps(db, user_id),
+            lambda: db.list("interviews", user_id, columns=INTERVIEW_COLUMNS, limit=30),
+            lambda: db.list("plan_topics", user_id, limit=500, plan_id=plan_id),
+            lambda: db.list("plan_tasks", user_id, limit=3000, plan_id=plan_id),
+        )
+        topics = [PlanTopic.model_validate(r) for r in topic_rows]
+        phases = [p["name"] for p in plan["roadmap"]["phases"]]
+        start, target = _d(plan["start_date"]), _d(plan["target_date"])
+        weeks = ((target - start).days + 1) / 7
+        tailoring, words = tailoring_step.tailor(
+            get_llm(db, user_id), profile, [t for t in topics if t.status != "cut"],
+            tailoring_step.resume_facts((resume or {}).get("profile")), phases, weeks, plan["feasibility"]["cut"])
+    except Exception as exc:  # noqa: BLE001 - the plan works without the LLM
+        log.warning("planner tailoring failed: %s", exc)
+        db.update("plans", user_id, plan_id, {"settings": {**plan["settings"], "tailoring_status": "unavailable"}})
+        return
+
+    update: dict = {"settings": {**plan["settings"], "tailoring": tailoring.model_dump(), "tailoring_status": "done"}}
+    if words.summary:
+        update["summary"] = words.summary.model_dump()
+    if words.projects:
+        update["projects"] = [p.model_dump() for p in words.projects]
+
+    task_rows = db.list("plan_tasks", user_id, limit=3000, plan_id=plan_id)   # fresh: you may have ticked one
+    if any(t["status"] != "todo" for t in task_rows):
+        db.update("plans", user_id, plan_id, update)   # already started: keep the topics, only add the words
+        return
+    built = build_plan(profile, start, _gap_inputs(gaps_rows, profile.include_gaps), topic_scores(interviews),
+                       float(plan["capacity_factor"]), tailoring)
+    parallel(lambda: db.delete_many("plan_tasks", user_id, [t["id"] for t in task_rows]),
+             lambda: db.delete_many("plan_topics", user_id, [t["id"] for t in topic_rows]))
+    _store_plan(db, user_id, plan_id, built)
+    update |= {"allocation": [a.model_dump() for a in built.allocation],
+               "roadmap": built.schedule.roadmap.model_dump(mode="json"),
+               "feasibility": built.feasibility.model_dump()}
+    db.update("plans", user_id, plan_id, update)
 
 
 # ---------- Read ----------
@@ -185,13 +246,19 @@ def current_plan(db: Database, user_id: str) -> dict:
 
 
 def load_topics(db: Database, user_id: str, plan_id: str) -> list[PlanTopic]:
-    rows = db.list("plan_topics", user_id, limit=500, plan_id=plan_id)
+    return _topics(db.list("plan_topics", user_id, limit=500, plan_id=plan_id))
+
+
+def _topics(rows: list[dict]) -> list[PlanTopic]:
     return [PlanTopic.model_validate(r) for r in sorted(rows, key=lambda r: (r["subject"], r["position"]))]
 
 
 def plan_tasks(db: Database, user_id: str, plan_id: str, start: date | None = None,
                end: date | None = None) -> list[dict]:
-    rows = db.list("plan_tasks", user_id, limit=3000, plan_id=plan_id)
+    return _window(db.list("plan_tasks", user_id, limit=3000, plan_id=plan_id), start, end)
+
+
+def _window(rows: list[dict], start: date | None = None, end: date | None = None) -> list[dict]:
     rows = [r for r in rows if (start is None or _d(r["date"]) >= start) and (end is None or _d(r["date"]) <= end)]
     return sorted(rows, key=lambda r: (str(r["date"]), r["position"]))
 
@@ -200,14 +267,33 @@ def _d(value) -> date:
     return value if isinstance(value, date) else date.fromisoformat(str(value)[:10])
 
 
-def plan_view(db: Database, user_id: str, plan: dict) -> dict:
-    """Plan row + live progress, in the PlanDetail shape."""
-    topics = load_topics(db, user_id, plan["id"])
+def current_view(db: Database, user_id: str, force_refresh: bool = False) -> dict:
+    """GET /plans/current and POST /replan: the plan with progress, this week's tasks and what's new elsewhere,
+    re-planned first when needed. Reads run in parallel."""
+    plan = current_plan(db, user_id)
+    tasks, topic_rows, checkins, gaps = parallel(
+        lambda: db.list("plan_tasks", user_id, limit=3000, plan_id=plan["id"]),
+        lambda: db.list("plan_topics", user_id, limit=500, plan_id=plan["id"]),
+        lambda: db.list("plan_checkins", user_id, limit=1, plan_id=plan["id"]),
+        lambda: open_gaps(db, user_id),
+    )
+    if force_refresh or needs_refresh(plan, tasks):
+        plan = refresh(db, user_id, plan, tasks, topic_rows)
+        tasks, topic_rows = parallel(lambda: db.list("plan_tasks", user_id, limit=3000, plan_id=plan["id"]),
+                                     lambda: db.list("plan_topics", user_id, limit=500, plan_id=plan["id"]))
+    return plan_view(plan, _topics(topic_rows), tasks, checkins, gaps)
+
+
+def plan_view(plan: dict, topics: list[PlanTopic], tasks: list[dict], checkins: list[dict],
+              gaps: list[dict]) -> dict:
+    """Plan row + live progress, in the PlanDetail shape. No database calls."""
     weights = plan["settings"]["weights"]
     start, target = _d(plan["start_date"]), _d(plan["target_date"])
     profile = PlannerProfile.model_validate(plan["profile_snapshot"])
     days = max((target - start).days + 1, 1)
     usable = sum(int(day_minutes(profile, start + timedelta(i)) * plan["capacity_factor"]) for i in range(days))
+    now = today()
+    known = {g.lower() for g in profile.include_gaps}
     return {
         **plan,
         "capacity_factor": float(plan["capacity_factor"]),
@@ -216,34 +302,66 @@ def plan_view(db: Database, user_id: str, plan: dict) -> dict:
         "allocation": [a.model_dump() for a in allocation(topics, weights)],
         "topics": [t.model_dump() for t in topics],
         "study_time": profile.study_time,
+        "checkin_due": checkin_due(plan, checkins),
+        "tailoring": tailoring_view(plan),
+        "new_gaps": list(dict.fromkeys(g["skill"] for g in gaps if g["created_at"] > plan["created_at"]
+                                       and g["skill"].lower() not in known and _is_topic_gap(g)))[:6],
+        "upcoming_tasks": _window(tasks, now - timedelta(days=1), now + timedelta(days=7)),
     }
+
+
+def _is_topic_gap(gap: dict) -> bool:
+    """Skills from a JD match, and interview topics like "OS: Deadlocks". Interview delivery feedback ("Clear,
+    structured answers") is practised in mock interviews, not added as study topics."""
+    return gap["source"] != "interview" or ":" in gap["skill"]
+
+
+def tailoring_view(plan: dict) -> dict:
+    status_ = plan["settings"].get("tailoring_status")
+    saved = plan["settings"].get("tailoring")
+    if saved:
+        return {"status": "done", **tailoring_step.describe(Tailoring.model_validate(saved))}
+    created = datetime.fromisoformat(str(plan["created_at"]).replace("Z", "+00:00"))
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=UTC)
+    waiting = status_ != "unavailable" and datetime.now(UTC) - created < TAILORING_WAIT
+    return {"status": "pending" if waiting else "unavailable"}
 
 
 # ---------- Re-plan ----------
 
-def needs_refresh(db: Database, user_id: str, plan: dict) -> bool:
+def needs_refresh(plan: dict, tasks: list[dict]) -> bool:
     now = today()
     if now > _d(plan["target_date"]):
         return False
-    tasks = plan_tasks(db, user_id, plan["id"])
     missed = any(t["status"] == "todo" and _d(t["date"]) < now for t in tasks)
     last = max((_d(t["date"]) for t in tasks), default=now - timedelta(days=1))
     stale = not plan.get("refreshed_on") or _d(plan["refreshed_on"]) <= now - timedelta(days=7)
     return missed or last < now + timedelta(days=7) or stale
 
 
-def refresh(db: Database, user_id: str, plan: dict) -> dict:
+def refresh(db: Database, user_id: str, plan: dict, tasks: list[dict] | None = None,
+            topic_rows: list[dict] | None = None) -> dict:
     now = today()
     if now > _d(plan["target_date"]):
         return plan
-    _ingest_interviews(db, user_id, plan)
-    tasks = plan_tasks(db, user_id, plan["id"])
-    for missed in (t for t in tasks if t["status"] == "todo" and _d(t["date"]) < now):
-        db.update("plan_tasks", user_id, missed["id"], {"status": "skipped", "details": {**missed["details"],
-                                                                                          "missed": True}})
+    loaded = parallel(
+        (lambda: tasks) if tasks is not None else (lambda: db.list("plan_tasks", user_id, limit=3000,
+                                                                   plan_id=plan["id"])),
+        (lambda: topic_rows) if topic_rows is not None else (lambda: db.list("plan_topics", user_id, limit=500,
+                                                                             plan_id=plan["id"])),
+        lambda: db.list("interviews", user_id, columns=INTERVIEW_COLUMNS, limit=30),
+        lambda: open_gaps(db, user_id),
+    )
+    tasks, topic_rows, interviews, gaps = loaded
+    topic_rows = [*topic_rows, *_ingest_interviews(db, user_id, plan, topic_rows, interviews, gaps)]
+
+    missed = [{**t, "status": "skipped", "details": {**t["details"], "missed": True}}
+              for t in tasks if t["status"] == "todo" and _d(t["date"]) < now]
     pinned = [t for t in tasks if t["status"] == "todo" and _d(t["date"]) >= now and t["details"].get("pinned")]
-    stale = [t for t in tasks if t["status"] == "todo" and _d(t["date"]) >= now and t not in pinned]
-    db.delete_many("plan_tasks", user_id, [t["id"] for t in stale])
+    stale = [t["id"] for t in tasks if t["status"] == "todo" and _d(t["date"]) >= now and t not in pinned]
+    parallel(lambda: db.save_rows("plan_tasks", user_id, missed),
+             lambda: db.delete_many("plan_tasks", user_id, stale))
 
     reserved: dict[date, int] = defaultdict(int)
     pinned_minutes: dict[str, int] = defaultdict(int)
@@ -251,7 +369,7 @@ def refresh(db: Database, user_id: str, plan: dict) -> dict:
         reserved[_d(t["date"])] += t["minutes"]
         if t["topic_id"] and t["kind"] != "review":
             pinned_minutes[t["topic_id"]] += t["minutes"]
-    topics = load_topics(db, user_id, plan["id"])
+    topics = _topics(topic_rows)
     for_scheduling = [t.model_copy(update={"done_minutes": t.done_minutes + pinned_minutes[t.topic_id]})
                       for t in topics]
 
@@ -259,20 +377,21 @@ def refresh(db: Database, user_id: str, plan: dict) -> dict:
     built = schedule_topics(profile, for_scheduling, plan["settings"]["weights"], now, _d(plan["target_date"]),
                             float(plan["capacity_factor"]), plan["settings"]["minutes_per_problem"], dict(reserved))
     status_by_id = {t.topic_id: t.status for t in built.topics}
-    for topic_row in db.list("plan_topics", user_id, limit=500, plan_id=plan["id"]):
-        new = status_by_id.get(topic_row["topic_id"])
-        if topic_row["status"] in ("planned", "cut") and new in ("planned", "cut") and new != topic_row["status"]:
-            db.update("plan_topics", user_id, topic_row["id"], {"status": new})
+    changed = []
+    for row in topic_rows:
+        new = status_by_id.get(row["topic_id"])
+        if row["status"] in ("planned", "cut") and new in ("planned", "cut") and new != row["status"]:
+            changed.append({**row, "status": new})
 
     kept = defaultdict(int)
     for t in pinned:
         kept[_d(t["date"])] += 1
-    _store_horizon(db, user_id, plan["id"], built, kept)
-    return db.update("plans", user_id, plan["id"], {
-        "roadmap": built.schedule.roadmap.model_dump(mode="json"),
-        "feasibility": built.feasibility.model_dump(),
-        "refreshed_on": now.isoformat(),
-    })
+    update = {"roadmap": built.schedule.roadmap.model_dump(mode="json"),
+              "feasibility": built.feasibility.model_dump(), "refreshed_on": now.isoformat()}
+    _, _, updated = parallel(lambda: db.save_rows("plan_topics", user_id, changed),
+                             lambda: _store_horizon(db, user_id, plan["id"], built, kept),
+                             lambda: db.update("plans", user_id, plan["id"], update))
+    return updated or {**plan, **update}
 
 
 def _store_horizon(db: Database, user_id: str, plan_id: str, built: BuiltPlan, kept_per_day: dict) -> None:
@@ -284,14 +403,17 @@ def _store_horizon(db: Database, user_id: str, plan_id: str, built: BuiltPlan, k
     } for t in built.schedule.tasks if t.date < end])
 
 
-def _ingest_interviews(db: Database, user_id: str, plan: dict) -> None:
-    """Mock interviews done since the plan started: weak CS topics get a re-learn topic; strong ones close gaps."""
-    scores = interview_topic_scores(db, user_id, after=plan["created_at"])
-    existing = {r["topic_id"] for r in db.list("plan_topics", user_id, limit=500, plan_id=plan["id"])}
+def _ingest_interviews(db: Database, user_id: str, plan: dict, topic_rows: list[dict], interviews: list[dict],
+                       gaps: list[dict]) -> list[dict]:
+    """Mock interviews done since the plan started: weak CS topics get a re-learn topic; strong ones close gaps.
+    Returns the new topic rows."""
+    scores = topic_scores(interviews, after=plan["created_at"])
+    existing = {r["topic_id"] for r in topic_rows}
     labels = {s: sub.label for s, sub in load_curriculum().items()}
+    new_rows, resolved = [], []
     for subject, score in scores.items():
         if score < 60 and f"{subject}.relearn" not in existing and any(t.startswith(f"{subject}.") for t in existing):
-            db.insert("plan_topics", user_id, PlanTopic(
+            new_rows.append(PlanTopic(
                 topic_id=f"{subject}.relearn", subject=subject, priority="must", source="interview_gap", position=200,
                 title=f"Re-learn weak {labels[subject]} topics from your mock interview",
                 planned_minutes=RELEARN_MINUTES,
@@ -299,9 +421,12 @@ def _ingest_interviews(db: Database, user_id: str, plan: dict) -> None:
             ).model_dump(mode="json") | {"plan_id": plan["id"]})
         if score >= 75:
             prefix = f"{CS_GAP_LABELS[subject]}:"
-            for gap in open_gaps(db, user_id):
-                if gap["source"] == "interview" and gap["skill"].startswith(prefix):
-                    db.update("skill_gaps", user_id, gap["id"], {"resolved_at": utc_now()})
+            resolved += [g["id"] for g in gaps if g["source"] == "interview" and g["skill"].startswith(prefix)]
+    if not new_rows and not resolved:
+        return []
+    inserted = [db.insert("plan_topics", user_id, row) for row in new_rows]
+    db.update_many("skill_gaps", user_id, resolved, {"resolved_at": utc_now()})
+    return inserted
 
 
 # ---------- Tasks ----------
@@ -335,6 +460,23 @@ def update_task(db: Database, user_id: str, task_id: str, change: TaskUpdate) ->
                 "learned_on": (topic["learned_on"] or today().isoformat()) if finished else None,
             })
     return db.update("plan_tasks", user_id, task_id, {"status": new, "done_at": utc_now() if new == "done" else None})
+
+
+def complete_mock_task(db: Database, user_id: str, track: str, topics: list[str]) -> None:
+    """A mock interview was finished: tick the matching planner task (checkpoint / mock), so you don't have to.
+    Matches the earliest open task, from a week back to tomorrow, that opens the same kind of interview."""
+    plan = db.find_one("plans", user_id, status="active")
+    if plan is None:
+        return
+    now = today()
+    for task in plan_tasks(db, user_id, plan["id"], now - timedelta(days=7), now + timedelta(days=1)):
+        wanted = task["details"].get("interview")
+        if task["status"] != "todo" or not wanted or wanted.get("track") != track:
+            continue
+        if wanted.get("topics") and not set(wanted["topics"]) & set(topics or []):
+            continue
+        update_task(db, user_id, task["id"], TaskUpdate(status="done"))
+        return
 
 
 def move_task(db: Database, user_id: str, task_id: str, day: date) -> dict:
@@ -394,9 +536,9 @@ def last_checkin_week(db: Database, user_id: str, plan_id: str) -> str | None:
     return rows[0]["week_start"] if rows else None
 
 
-def checkin_due(db: Database, user_id: str, plan: dict) -> bool:
-    """A check-in is offered from the second week on, once per week."""
+def checkin_due(plan: dict, checkins: list[dict]) -> bool:
+    """A check-in is offered from the second week on, once per week. `checkins` = the newest one, if any."""
     now = today()
     last_monday = (now - timedelta(days=now.weekday() + 7)).isoformat()
     started = _d(plan["start_date"]) <= now - timedelta(days=now.weekday() + 7)
-    return started and last_checkin_week(db, user_id, plan["id"]) != last_monday
+    return started and (checkins[0]["week_start"] if checkins else None) != last_monday

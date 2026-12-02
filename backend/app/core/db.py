@@ -10,7 +10,10 @@ Two implementations share the same methods:
 
 from __future__ import annotations
 
+import threading
 import uuid
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Any, Protocol
@@ -22,6 +25,17 @@ def utc_now() -> str:
     return datetime.now(UTC).isoformat()
 
 
+_pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="db")
+
+
+def parallel(*calls: Callable[[], Any]) -> list[Any]:
+    """Run independent reads at the same time. Every Supabase call is a network round trip (~0.2-1 s), so a page
+    that needs five lists waits for one round trip instead of five. Results come back in the order given."""
+    if len(calls) <= 1:
+        return [c() for c in calls]
+    return [f.result() for f in [_pool.submit(c) for c in calls]]
+
+
 class Database(Protocol):
     def insert(self, table: str, user_id: str, row: dict) -> dict: ...
     def get(self, table: str, user_id: str, row_id: str) -> dict | None: ...
@@ -31,6 +45,8 @@ class Database(Protocol):
     def delete(self, table: str, user_id: str, row_id: str) -> None: ...
     def insert_many(self, table: str, user_id: str, rows: list[dict]) -> None: ...
     def delete_many(self, table: str, user_id: str, row_ids: list[str]) -> None: ...
+    def update_many(self, table: str, user_id: str, row_ids: list[str], fields: dict) -> None: ...
+    def save_rows(self, table: str, user_id: str, rows: list[dict]) -> None: ...
     def delete_all(self, table: str, user_id: str) -> None: ...
     def count_since(self, table: str, user_id: str, since_iso: str) -> int: ...
     def upsert_many(self, table: str, rows: list[dict], on_conflict: str) -> None: ...
@@ -47,6 +63,7 @@ class SupabaseDatabase:
 
         self.client = create_client(settings.SUPABASE_URL, settings.SUPABASE_SERVICE_ROLE_KEY)
         self.bucket = settings.RESUME_STORAGE_BUCKET
+        _ = self.client.postgrest   # created lazily by supabase-py: build it now, before threads share it
 
     def _scoped(self, table: str, user_id: str, columns: str = "*"):
         return self.client.table(table).select(columns).eq("user_id", user_id)
@@ -98,6 +115,17 @@ class SupabaseDatabase:
         if row_ids:
             self.client.table(table).delete().eq("user_id", user_id).in_("id", row_ids).execute()
 
+    def update_many(self, table, user_id, row_ids, fields):
+        """The same change on many rows, in one request."""
+        if row_ids:
+            self.client.table(table).update(fields).eq("user_id", user_id).in_("id", row_ids).execute()
+
+    def save_rows(self, table, user_id, rows):
+        """Write back full rows that were read earlier (each with its own changes), in one request.
+        Rows must be complete: an upsert checks every NOT NULL column."""
+        if rows:
+            self.client.table(table).upsert([{**row, "user_id": user_id} for row in rows], on_conflict="id").execute()
+
     def delete_all(self, table, user_id):
         self.client.table(table).delete().eq("user_id", user_id).execute()
 
@@ -126,6 +154,7 @@ class InMemoryDatabase:
         self.tables: dict[str, dict[str, dict]] = {}
         self.files: dict[str, bytes] = {}
         self.logs: dict[str, list[dict]] = {}
+        self._lock = threading.RLock()
 
     def _table(self, table: str) -> dict[str, dict]:
         return self.tables.setdefault(table, {})
@@ -172,6 +201,17 @@ class InMemoryDatabase:
     def delete_many(self, table, user_id, row_ids):
         for row_id in row_ids:
             self.delete(table, user_id, row_id)
+
+    def update_many(self, table, user_id, row_ids, fields):
+        for row_id in row_ids:
+            self.update(table, user_id, row_id, dict(fields))
+
+    def save_rows(self, table, user_id, rows):
+        with self._lock:
+            for row in rows:
+                existing = self._table(table).get(row["id"])
+                if existing and existing["user_id"] == user_id:
+                    existing.update({**row, "user_id": user_id})
 
     def delete_all(self, table, user_id):
         rows = self._table(table)

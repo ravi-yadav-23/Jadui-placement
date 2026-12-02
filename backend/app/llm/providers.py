@@ -30,21 +30,28 @@ class LLMProviderError(Exception):
 class GeminiProvider:
     name = "gemini"
 
-    def __init__(self, api_key: str, model: str, timeout_s: float):
+    def __init__(self, api_key: str, model: str, timeout_s: float, thinking_level: str | None = "low"):
         from google import genai
         from google.genai import types
 
         self._types = types
         self.model = model
+        # thinking_level exists on Gemini 3+ models only; older models would reject it.
+        self.thinking_level = thinking_level if model.startswith("gemini-3") else None
         self._client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=int(timeout_s * 1000)))
 
-    def generate_json(self, prompt: str, schema: type[BaseModel], temperature: float, prompt_name: str) -> LLMResult:
+    def generate_json(self, prompt: str, schema: type[BaseModel], temperature: float, prompt_name: str,
+                      search: bool = False) -> LLMResult:
         from google.genai import errors
 
-        config = self._types.GenerateContentConfig(
+        types = self._types
+        config = types.GenerateContentConfig(
             temperature=temperature,
             response_mime_type="application/json",
             response_json_schema=schema.model_json_schema(),
+            thinking_config=types.ThinkingConfig(thinking_level=self.thinking_level) if self.thinking_level else None,
+            # Gemini 3 can ground a structured answer in Google Search results (used by the planner only).
+            tools=[types.Tool(google_search=types.GoogleSearch())] if search else None,
         )
         try:
             resp = self._client.models.generate_content(model=self.model, contents=prompt, config=config)
@@ -76,12 +83,17 @@ class GroqProvider:
         self.model = model
         self._client = openai.OpenAI(base_url="https://api.groq.com/openai/v1", api_key=api_key, timeout=timeout_s)
 
-    def generate_json(self, prompt: str, schema: type[BaseModel], temperature: float, prompt_name: str) -> LLMResult:
+    def generate_json(self, prompt: str, schema: type[BaseModel], temperature: float, prompt_name: str,
+                      search: bool = False) -> LLMResult:   # no web search on Groq: answers from the prompt only
         try:
             resp = self._client.chat.completions.create(
                 model=self.model,
                 temperature=temperature,
                 messages=[{"role": "user", "content": prompt}],
+                # gpt-oss reasons before answering; "low" keeps it fast and inside Groq's tokens-per-minute limit
+                # (the limit counts the prompt plus the most the answer may use).
+                reasoning_effort="low",
+                max_completion_tokens=4000,
                 response_format={
                     "type": "json_schema",
                     "json_schema": {"name": schema.__name__, "schema": schema.model_json_schema()},
@@ -115,7 +127,8 @@ class FakeProvider:
         self.responder = responder
         self.calls: list[str] = []  # prompt names, so tests can assert what was called
 
-    def generate_json(self, prompt: str, schema: type[BaseModel], temperature: float, prompt_name: str) -> LLMResult:
+    def generate_json(self, prompt: str, schema: type[BaseModel], temperature: float, prompt_name: str,
+                      search: bool = False) -> LLMResult:
         self.calls.append(prompt_name)
         payload = self.responder(prompt_name, prompt)
         text = payload if isinstance(payload, str) else json.dumps(payload)

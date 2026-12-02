@@ -5,7 +5,7 @@ test('questionnaire -> preview -> plan -> tick a task -> today dashboard', async
   await page.goto('/dashboard/planner/setup')   // (a re-run may already have a plan; setup works either way)
 
   await expect(page.getByRole('heading', { name: 'About you' })).toBeVisible()
-  for (let step = 0; step < 5; step++) await page.getByTestId('wizard-next').click()
+  for (let step = 0; step < 6; step++) await page.getByTestId('wizard-next').click()
   const preview = page.getByTestId('plan-preview')
   await expect(preview).toBeVisible()
   await expect(preview).toContainText('Where your time goes')
@@ -13,6 +13,8 @@ test('questionnaire -> preview -> plan -> tick a task -> today dashboard', async
 
   await page.getByTestId('create-plan').click()
   await expect(page).toHaveURL(/\/dashboard\/planner$/)
+  // The AI tailoring runs right after the plan is created; tasks can be ticked once it lands.
+  await expect(page.getByTestId('tailoring-pending')).toBeHidden({ timeout: 15_000 })
   const today = page.getByTestId('today-block')
   await expect(today.getByTestId('task-row').first()).toBeVisible()
 
@@ -27,7 +29,9 @@ test('questionnaire -> preview -> plan -> tick a task -> today dashboard', async
 
   await page.getByRole('link', { name: 'Today' }).click()
   await expect(page.getByTestId('readiness')).toBeVisible()
-  await expect(page.getByTestId('setup-checklist')).toContainText('Create your study plan')
+  // The checklist hides once every setup step is done (the resume and interview specs may finish first).
+  const checklist = page.getByTestId('setup-checklist')
+  if (await checklist.count()) await expect(checklist).toContainText('Create your study plan')
 })
 
 test('coach answers from the plan and its action button works', async ({ page }) => {

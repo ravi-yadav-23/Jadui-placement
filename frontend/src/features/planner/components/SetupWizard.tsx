@@ -2,22 +2,34 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, Check, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Plus, Sparkles, Trash2, X } from 'lucide-react'
 
 import { Badge, Button, Card, Checkbox, ChoiceCard, Field, Input, Notice, Progress, Segmented, Select, Spinner } from '@/components/ui'
 import type { PlannerProfile, PlanPreview, ProfileSuggestions } from '@/lib/api/types'
 import { cn, formatDay, formatMinutes, isoDate } from '@/lib/utils'
 import { useCreatePlan, usePlannerProfile, usePreviewPlan } from '../hooks'
-import { COMPANIES, LANGUAGES, RATING_LABELS, RATING_SUBJECTS, ROLES, subjectLabel } from '../labels'
+import { BLOCKERS, COMPANIES, HISTORY, LANGUAGES, RATING_LABELS, RATING_SUBJECTS, ROLES, subjectLabel, WORRIES } from '../labels'
 
 type Form = PlannerProfile
-const STEPS = ['About you', 'Your target', 'Your time', 'Your skills', 'What we know', 'Preview'] as const
+const STEPS = ['About you', 'Your goal', 'Your week', 'How you study', 'Where you stand', 'What we already know', 'Preview'] as const
+
+/** What the coach "says" at the top of each step: one line on why we ask. */
+const INTROS = [
+  "Hi! I'll build a day-by-day plan around your life, not a generic list. First, where are you right now?",
+  'Where do you want to get to? Your target decides how deep each subject goes.',
+  "Let's be honest about time. I plan with a bit less than you say, because life happens.",
+  "Everyone studies differently. These answers change how your days are shaped, not what you're tested on.",
+  "Where are you starting from? Topics you know get less time; what worries you gets more.",
+  'This comes from your resume and mock interviews. I only use what you actually wrote or scored.',
+  "Here's your plan. After you create it, I'll tailor the topics to your target and resume.",
+] as const
 
 const DEFAULTS: Form = {
   status: 'student', degree: 'btech', year: 3, goal: 'placement', company_types: ['product'], target_role: 'sde',
   target_level: 'entry', weekday_hours: 2, weekend_hours: 4, rest_day: 'none', busy: [], study_time: 'evening',
-  language: 'python', language_comfort: 2, ratings: {}, problems_solved: '0', projects: 0, projects_deployed: false,
-  include_gaps: [], stack: [],
+  session_minutes: 60, learn_by: 'video', blockers: [], language: 'python', language_comfort: 2, ratings: {},
+  problems_solved: '0', projects: 0, projects_deployed: false, interview_history: 'none', worries: [],
+  target_companies: [], include_gaps: [], stack: [],
 }
 
 /** The questionnaire. Every question changes the plan (see docs/plans/2026-11-25-task-planner-plan.md §4). */
@@ -32,7 +44,7 @@ export function SetupWizard() {
   useEffect(() => {
     if (!saved.data || form) return
     const s = saved.data.suggestions
-    setForm(saved.data.profile ?? {
+    setForm(saved.data.profile ? { ...DEFAULTS, ...saved.data.profile } : {
       ...DEFAULTS,
       projects: s.projects ?? 0,
       stack: (s.stack ?? []).slice(0, 10),
@@ -47,23 +59,32 @@ export function SetupWizard() {
   const next = () => {
     if (step === STEPS.length - 2) preview.mutate(form)
     setStep(step + 1)
+    window.scrollTo({ top: 0 })
   }
 
   return (
     <div className="mx-auto max-w-2xl">
-      <div className="mb-6">
+      <div className="mb-5">
         <p className="text-sm text-fg-muted">Step {step + 1} of {STEPS.length}</p>
         <h1 className="mt-1 text-2xl">{STEPS[step]}</h1>
         <Progress value={step + 1} max={STEPS.length} className="mt-3" label="Setup progress" />
+      </div>
+
+      <div className="mb-4 flex items-start gap-3">
+        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary" aria-hidden>
+          <Sparkles className="h-3.5 w-3.5" />
+        </span>
+        <p className="rounded-lg rounded-tl-sm bg-subtle px-3.5 py-2.5 text-sm">{INTROS[step]}</p>
       </div>
 
       <Card className="p-5 sm:p-6">
         {step === 0 && <AboutYou form={form} set={set} />}
         {step === 1 && <Target form={form} set={set} />}
         {step === 2 && <Time form={form} set={set} />}
-        {step === 3 && <Skills form={form} set={set} />}
-        {step === 4 && <Known form={form} set={set} suggestions={saved.data!.suggestions} />}
-        {step === 5 && <PreviewStep preview={preview.data} loading={preview.isPending} error={preview.error?.message} />}
+        {step === 3 && <Study form={form} set={set} />}
+        {step === 4 && <Skills form={form} set={set} />}
+        {step === 5 && <Known form={form} set={set} suggestions={saved.data!.suggestions} />}
+        {step === 6 && <PreviewStep preview={preview.data} loading={preview.isPending} error={preview.error?.message} />}
       </Card>
 
       {create.error && <Notice className="mt-4">{create.error.message}</Notice>}
@@ -89,7 +110,7 @@ export function SetupWizard() {
 
 function validate(step: number, f: Form): string | null {
   if (step === 0 && f.status === 'student' && (!f.year || !f.goal)) return 'Choose your year and goal'
-  if (step === 0 && f.status === 'professional' && (f.experience_years === null || f.experience_years === undefined)) return 'Enter your years of experience'
+  if (step === 0 && f.status === 'professional' && (f.experience_years === null || f.experience_years === undefined)) return 'Choose your experience'
   if (step === 1 && !f.company_types?.length) return 'Choose at least one company type'
   if (step === 2 && f.weekday_hours * 5 + f.weekend_hours * 2 < 1) return 'Plan at least one hour per week'
   return null
@@ -109,13 +130,18 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
   )
 }
 
+function toggle<T>(list: T[], item: T, max = 99): T[] {
+  return list.includes(item) ? list.filter((x) => x !== item) : [...list, item].slice(-max)
+}
+
 function AboutYou({ form, set }: StepProps) {
+  const experience = form.experience_years ?? null
   return (
     <>
       <Section title="Where are you right now?">
         <div className="grid gap-2 sm:grid-cols-3">
           {([['student', 'College student', 'Still studying'], ['graduate', 'Graduate', 'Looking for a first job'],
-            ['professional', 'Working professional', 'Have work experience']] as const).map(([value, title, hint]) => (
+            ['professional', 'Working, 0-3 years', 'Want to switch or grow']] as const).map(([value, title, hint]) => (
             <ChoiceCard key={value} selected={form.status === value} onClick={() => set({ status: value })} title={title} description={hint} />
           ))}
         </div>
@@ -130,7 +156,7 @@ function AboutYou({ form, set }: StepProps) {
       )}
       {form.status === 'student' && (
         <>
-          <Section title="Year of study" hint="Earlier years get a longer, lighter plan focused on foundations.">
+          <Section title="Which year are you in?" hint="Earlier years get a longer, lighter plan focused on foundations.">
             <Segmented value={form.year ?? 3} onChange={(year) => set({ year })} label="Year of study"
               options={[1, 2, 3, 4, 5].map((y) => ({ value: y, label: `${y}${['st', 'nd', 'rd', 'th', 'th'][y - 1]} year` }))} />
           </Section>
@@ -141,17 +167,18 @@ function AboutYou({ form, set }: StepProps) {
         </>
       )}
       {form.status !== 'professional' && (
-        <Section title="Graduation (month and year)" hint="Optional.">
+        <Section title="When do you graduate?" hint="Optional (month and year).">
           <Input type="month" className="max-w-xs" value={form.graduation ?? ''} onChange={(e) => set({ graduation: e.target.value || null })} aria-label="Graduation month" />
         </Section>
       )}
       {form.status === 'professional' && (
         <>
-          <Section title="Years of experience">
-            <Input type="number" min={0} max={15} step={0.5} className="max-w-[120px]" value={form.experience_years ?? ''}
-              onChange={(e) => set({ experience_years: e.target.value === '' ? null : Number(e.target.value) })} aria-label="Years of experience" />
+          <Section title="How long have you been working?" hint="We focus on the first three years for now.">
+            <Segmented value={experience ?? -1} label="Years of experience"
+              onChange={(v) => set({ experience_years: v, target_level: v >= 2 ? 'mid' : 'entry' })}
+              options={[{ value: 0.5, label: 'Under 1 year' }, { value: 1, label: '1-2 years' }, { value: 2, label: '2-3 years' }, { value: 3, label: '3 years' }]} />
           </Section>
-          <Section title="Current role and stack" hint="Stack as a comma-separated list, e.g. Java, Spring Boot, MySQL.">
+          <Section title="Your current role and stack" hint="Stack as a comma-separated list, e.g. Java, Spring Boot, MySQL.">
             <div className="grid gap-2 sm:grid-cols-2">
               <Input placeholder="e.g. Backend Engineer" value={form.current_role ?? ''} onChange={(e) => set({ current_role: e.target.value || null })} aria-label="Current role" />
               <Input placeholder="Your stack" value={(form.stack ?? []).join(', ')} aria-label="Stack"
@@ -166,10 +193,16 @@ function AboutYou({ form, set }: StepProps) {
 
 function Target({ form, set }: StepProps) {
   const types = form.company_types ?? []
-  const toggle = (c: keyof typeof COMPANIES) => set({ company_types: types.includes(c) ? types.filter((x) => x !== c) : [...types, c] })
+  const [company, setCompany] = useState('')
+  const companies = form.target_companies ?? []
+  const addCompany = () => {
+    const name = company.trim()
+    if (name && !companies.includes(name)) set({ target_companies: [...companies, name].slice(0, 6) })
+    setCompany('')
+  }
   return (
     <>
-      <Section title="Target role">
+      <Section title="Which role are you aiming for?">
         <div className="grid gap-2 sm:grid-cols-3">
           {(Object.keys(ROLES) as (keyof typeof ROLES)[]).map((r) => (
             <ChoiceCard key={r} selected={form.target_role === r} onClick={() => set({ target_role: r })} title={ROLES[r].label} description={ROLES[r].hint} />
@@ -177,19 +210,36 @@ function Target({ form, set }: StepProps) {
         </div>
       </Section>
       {form.status === 'professional' ? (
-        <Section title="Level you're preparing for" hint="Decides how much low-level and high-level system design you get.">
-          <Segmented value={form.target_level ?? 'entry'} onChange={(target_level) => set({ target_level })} label="Target level" options={[
-            { value: 'entry', label: 'Entry (0-1 yr)' }, { value: 'mid', label: 'Mid (1-3 yrs)' }, { value: 'senior', label: 'Senior (3-5 yrs)' }]} />
+        <Section title="Which interviews are you preparing for?" hint="Design rounds usually start around two years of experience.">
+          <Segmented value={form.target_level === 'mid' ? 'mid' : 'entry'} onChange={(target_level) => set({ target_level })} label="Target level" options={[
+            { value: 'entry', label: 'SDE-1: coding + fundamentals' }, { value: 'mid', label: 'SDE-1/2: coding + design rounds' }]} />
         </Section>
       ) : <p className="mt-6 text-sm text-fg-muted">Students and graduates prepare for entry-level roles.</p>}
-      <Section title="Which companies?" hint="Pick all that apply. Service companies add aptitude; top product companies raise DSA difficulty.">
+      <Section title="Which kind of companies?" hint="Pick all that apply. Service companies add aptitude; product companies go deeper in each subject.">
         <div className="grid gap-2 sm:grid-cols-3">
           {(Object.keys(COMPANIES) as (keyof typeof COMPANIES)[]).map((c) => (
-            <ChoiceCard key={c} selected={types.includes(c)} onClick={() => toggle(c)} title={COMPANIES[c].label} description={COMPANIES[c].hint} />
+            <ChoiceCard key={c} selected={types.includes(c)} onClick={() => set({ company_types: toggle(types, c) })} title={COMPANIES[c].label} description={COMPANIES[c].hint} />
           ))}
         </div>
       </Section>
-      <Section title="Target date" hint="Your placement drive or interview date. Leave empty and we'll suggest one from your year.">
+      <Section title="Any dream companies?" hint="Optional, up to six. Used to tailor which subtopics get more time.">
+        <div className="flex gap-2">
+          <Input className="max-w-xs" placeholder="e.g. Razorpay" value={company} maxLength={40} aria-label="Company name"
+            onChange={(e) => setCompany(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCompany() } }} />
+          <Button variant="secondary" size="sm" onClick={addCompany} disabled={!company.trim() || companies.length >= 6}><Plus className="h-3.5 w-3.5" /> Add</Button>
+        </div>
+        {companies.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {companies.map((c) => (
+              <button key={c} type="button" onClick={() => set({ target_companies: companies.filter((x) => x !== c) })}
+                className="inline-flex items-center gap-1 rounded-full bg-subtle px-2.5 py-1 text-xs hover:bg-border" aria-label={`Remove ${c}`}>
+                {c} <X className="h-3 w-3" aria-hidden />
+              </button>
+            ))}
+          </div>
+        )}
+      </Section>
+      <Section title="When are your interviews?" hint="Your placement drive or interview date. Leave it empty and we'll suggest one from your year.">
         <Input type="date" className="max-w-xs" min={isoDate(new Date(Date.now() + 7 * 864e5))} value={form.target_date ?? ''}
           onChange={(e) => set({ target_date: e.target.value || null })} aria-label="Target date" />
       </Section>
@@ -203,7 +253,7 @@ function Time({ form, set }: StepProps) {
   const week = form.weekday_hours * 5 + form.weekend_hours * 2
   return (
     <>
-      <Section title="Hours you can study" hint="Be honest: the plan uses 85% of this and adjusts after weekly check-ins.">
+      <Section title="How many hours can you really study?" hint="Count the time you'd actually sit down, not the ideal. Weekly check-ins adjust this later.">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Each weekday (Mon-Fri)" htmlFor="weekday">
             <Input id="weekday" type="number" min={0} max={8} step={0.5} value={form.weekday_hours} onChange={(e) => set({ weekday_hours: Number(e.target.value) })} />
@@ -214,13 +264,13 @@ function Time({ form, set }: StepProps) {
         </div>
         <p className="text-sm text-fg-muted">That&apos;s <span className="tabular font-medium text-fg">{week} hours</span> a week.</p>
       </Section>
-      <Section title="Rest day">
+      <Section title="A day off each week?">
         <Select value={form.rest_day ?? 'none'} onChange={(e) => set({ rest_day: e.target.value as Form['rest_day'] })} className="max-w-xs" aria-label="Rest day">
           <option value="none">No rest day</option>
           {['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => <option key={d} value={d}>{d[0].toUpperCase() + d.slice(1)}day</option>)}
         </Select>
       </Section>
-      <Section title="Busy dates" hint="Exams, travel, festivals: no tasks are planned on these days.">
+      <Section title="Busy dates coming up?" hint="Exams, travel, festivals: nothing is planned on these days.">
         <ul className="space-y-2">
           {busy.map((b, i) => (
             <li key={i} className="flex flex-wrap items-center gap-2">
@@ -246,11 +296,39 @@ function Time({ form, set }: StepProps) {
   )
 }
 
-function Skills({ form, set }: StepProps) {
-  const ratings = (form.ratings ?? {}) as Record<string, number>
+function Study({ form, set }: StepProps) {
+  const blockers = form.blockers ?? []
   return (
     <>
-      <Section title="Language for DSA">
+      <Section title="How long can you focus before you need a break?" hint="No session in your plan will be longer than this (projects and design get up to twice as long).">
+        <Segmented value={form.session_minutes ?? 60} onChange={(session_minutes) => set({ session_minutes })} label="Session length" options={[
+          { value: 30, label: '30 min' }, { value: 45, label: '45 min' }, { value: 60, label: '1 hour' }, { value: 90, label: '1.5 hours' }]} />
+      </Section>
+      <Section title="When you learn something new, what do you open first?" hint="We put that kind of resource first on every task, and always add the other one.">
+        <div className="grid gap-2 sm:grid-cols-3">
+          {([['video', 'A video', 'Watch it explained'], ['reading', 'An article', 'Read notes at my pace'], ['doing', 'A problem', 'Try first, read when stuck']] as const).map(([value, title, hint]) => (
+            <ChoiceCard key={value} selected={form.learn_by === value} onClick={() => set({ learn_by: value })} title={title} description={hint} />
+          ))}
+        </div>
+      </Section>
+      <Section title="What usually gets in the way?" hint="Pick any. Each one changes how your plan is built.">
+        <div className="grid gap-2 sm:grid-cols-2">
+          {(Object.keys(BLOCKERS) as (keyof typeof BLOCKERS)[]).map((b) => (
+            <ChoiceCard key={b} selected={blockers.includes(b)} onClick={() => set({ blockers: toggle(blockers, b) })}
+              title={BLOCKERS[b].label} description={BLOCKERS[b].effect} />
+          ))}
+        </div>
+      </Section>
+    </>
+  )
+}
+
+function Skills({ form, set }: StepProps) {
+  const ratings = (form.ratings ?? {}) as Record<string, number>
+  const worries = form.worries ?? []
+  return (
+    <>
+      <Section title="Which language will you code interviews in?">
         <div className="flex flex-wrap items-center gap-3">
           <Select value={form.language ?? 'python'} onChange={(e) => set({ language: e.target.value as Form['language'] })} className="w-40" aria-label="Language">
             {Object.entries(LANGUAGES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -269,6 +347,23 @@ function Skills({ form, set }: StepProps) {
                 onChange={(v) => set({ ratings: { ...ratings, [key]: v } as Form['ratings'] })}
                 options={RATING_LABELS.map((l, i) => ({ value: i, label: l }))} />
             </div>
+          ))}
+        </div>
+      </Section>
+      <Section title="Which part worries you most?" hint="Pick up to two. They get a bigger share of your time.">
+        <div className="flex flex-wrap gap-2">
+          {(Object.keys(WORRIES) as (keyof typeof WORRIES)[]).map((w) => (
+            <button key={w} type="button" aria-pressed={worries.includes(w)} onClick={() => set({ worries: toggle(worries, w, 2) })}
+              className={cn('rounded-full border px-3 py-1.5 text-sm transition-colors', worries.includes(w) ? 'border-primary bg-primary-soft text-primary-soft-fg' : 'border-border hover:border-border-strong')}>
+              {WORRIES[w]}
+            </button>
+          ))}
+        </div>
+      </Section>
+      <Section title="Have you interviewed before? How did it go?">
+        <div className="grid gap-2 sm:grid-cols-2">
+          {(Object.keys(HISTORY) as (keyof typeof HISTORY)[]).map((h) => (
+            <ChoiceCard key={h} selected={form.interview_history === h} onClick={() => set({ interview_history: h })} title={HISTORY[h].label} description={HISTORY[h].effect} />
           ))}
         </div>
       </Section>
@@ -295,7 +390,7 @@ function Known({ form, set, suggestions: raw }: StepProps & { suggestions: Profi
     <>
       {nothing && <p className="text-sm text-fg-muted">Nothing yet. Once you upload a resume or take a mock interview, your gaps and scores show up here and shape the plan. You can continue.</p>}
       {suggestions.resume_title && (
-        <Section title="From your resume" hint={suggestions.resume_title}>
+        <Section title="From your resume" hint={`${suggestions.resume_title}: the tailoring step marks topics you already use as "quick review". It never assumes skills you didn't write.`}>
           <p className="text-sm text-fg-muted">{suggestions.projects ?? 0} project(s) found{suggestions.stack.length ? `; skills: ${suggestions.stack.join(', ')}` : ''}.</p>
         </Section>
       )}
@@ -357,7 +452,7 @@ function PreviewStep({ preview, loading, error }: { preview?: PlanPreview; loadi
         <p className="mb-2 text-sm font-medium">Phases</p>
         <ol className="space-y-1 text-sm">
           {preview.roadmap.phases.map((p) => (
-            <li key={p.name} className={cn('flex justify-between gap-3')}><span>{p.name}</span><span className="text-fg-subtle">{formatDay(p.start)} – {formatDay(p.end)}</span></li>
+            <li key={p.name} className="flex justify-between gap-3"><span>{p.name}</span><span className="text-fg-subtle">{formatDay(p.start)} – {formatDay(p.end)}</span></li>
           ))}
         </ol>
       </div>

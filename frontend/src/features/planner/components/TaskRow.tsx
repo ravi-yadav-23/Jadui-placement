@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { CalendarClock, ChevronDown, ExternalLink, Mic, SkipForward, Undo2 } from 'lucide-react'
+import { BookOpen, CalendarClock, ChevronDown, ExternalLink, Mic, PlayCircle, SkipForward, Undo2 } from 'lucide-react'
 
 import { Badge, Button, Dialog, Field, Input, Notice } from '@/components/ui'
 import type { PlanTask } from '@/lib/api/types'
@@ -10,9 +10,12 @@ import { cn, formatMinutes, isoDate } from '@/lib/utils'
 import { useMoveTask, useUpdateTask } from '../hooks'
 import { KINDS, subjectLabel } from '../labels'
 
+type Resource = { title: string; url: string; kind?: 'video' | 'written' }
 type Details = {
-  problems?: string[]; resource?: { title: string; url: string }; how?: string; missed?: boolean; pinned?: boolean
+  problems?: string[]; resource?: Resource; resources?: Resource[]; how?: string; missed?: boolean; pinned?: boolean
   interview?: { track: string; topics?: string[] }
+  covers?: { title: string; flag?: 'focus' | 'review' }[]
+  added_because?: string
 }
 
 export function interviewHref(interview: { track: string; topics?: string[] }) {
@@ -36,7 +39,8 @@ export function TaskRow({ task, readOnly = false }: { task: PlanTask; readOnly?:
   const details = task.details as Details
   const done = status === 'done'
   const skipped = status === 'skipped'
-  const hasDetails = Boolean(details.problems?.length || details.resource || details.how || details.interview)
+  const hasDetails = Boolean(details.problems?.length || details.resource || details.how || details.interview
+    || details.covers?.length)
 
   return (
     <li className="group" data-testid="task-row">
@@ -61,6 +65,11 @@ export function TaskRow({ task, readOnly = false }: { task: PlanTask; readOnly?:
             {skipped && !details.missed && <Badge>Skipped</Badge>}
             {details.pinned && <Badge>Moved</Badge>}
           </div>
+          {!!details.covers?.length && !open && (
+            <p className={cn('mt-1 line-clamp-1 text-xs text-fg-muted', (done || skipped) && 'text-fg-subtle')}>
+              Covers: {details.covers.map((c) => c.title).join(' · ')}
+            </p>
+          )}
           {open && <TaskDetails details={details} />}
         </div>
         {!readOnly && status === 'todo' && (
@@ -79,8 +88,27 @@ export function TaskRow({ task, readOnly = false }: { task: PlanTask; readOnly?:
 }
 
 function TaskDetails({ details }: { details: Details }) {
+  const resources = details.resources?.length ? details.resources : details.resource ? [details.resource] : []
   return (
     <div className="mt-2 space-y-2 rounded-md bg-subtle px-3 py-2.5 text-sm">
+      {!!details.covers?.length && (
+        <div>
+          <p className="text-xs font-medium text-fg-muted">In this session</p>
+          <ul className="mt-1 space-y-1">
+            {details.covers.map((c) => (
+              <li key={c.title} className="flex items-start gap-2">
+                <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-fg-subtle" aria-hidden />
+                <span className="min-w-0">
+                  {c.title}
+                  {c.flag === 'focus' && <Badge tone="primary" className="ml-1.5">Focus</Badge>}
+                  {c.flag === 'review' && <Badge className="ml-1.5">Quick review: on your resume</Badge>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {details.added_because && <p className="text-fg-muted"><span className="font-medium text-fg">Why this is here: </span>{details.added_because}</p>}
       {details.how && <p className="text-fg-muted">{details.how}</p>}
       {!!details.problems?.length && (
         <div>
@@ -103,12 +131,13 @@ function TaskDetails({ details }: { details: Details }) {
             <Mic className="h-3.5 w-3.5" aria-hidden /> Start the mock interview
           </Link>
         )}
-        {details.resource && (
-          <a href={details.resource.url} target={details.resource.url.startsWith('/') ? undefined : '_blank'} rel="noreferrer"
-            className="inline-flex items-center gap-1 text-fg-muted hover:text-fg hover:underline">
-            {details.resource.title} <ExternalLink className="h-3 w-3" aria-hidden />
+        {resources.map((r, i) => (
+          <a key={r.url} href={r.url} target={r.url.startsWith('/') ? undefined : '_blank'} rel="noreferrer"
+            className={cn('inline-flex items-center gap-1 hover:underline', i === 0 ? 'font-medium text-primary' : 'text-fg-muted hover:text-fg')}>
+            {r.kind === 'video' ? <PlayCircle className="h-3.5 w-3.5" aria-hidden /> : <BookOpen className="h-3.5 w-3.5" aria-hidden />}
+            {r.title} <ExternalLink className="h-3 w-3" aria-hidden />
           </a>
-        )}
+        ))}
       </div>
     </div>
   )

@@ -231,6 +231,12 @@ def complete(db: Database, user_id: str, interview_id: str) -> None:
         {"user_id": user_id, "skill": skill, "severity": severity, "source": "interview", "source_id": interview_id}
         for skill, severity in gaps
     ], on_conflict="user_id,skill,source,source_id")
+    try:   # the planner's matching mock/checkpoint task is ticked for you
+        from app.planner.service import complete_mock_task  # local import: the planner reads interviews too
+
+        complete_mock_task(db, user_id, row["track"], (row.get("settings") or {}).get("topics") or [])
+    except Exception:  # noqa: BLE001 - the interview result must never depend on the planner
+        log.exception("could not tick the planner task for interview %s", interview_id)
 
 
 def delete_interview(db: Database, user_id: str, interview_id: str) -> None:

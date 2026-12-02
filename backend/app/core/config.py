@@ -19,9 +19,17 @@ class Settings(BaseSettings):
     LLM_PROVIDER: Literal["gemini", "fake"] = "gemini"
     # Model names change often: check https://ai.google.dev/gemini-api/docs/deprecations and set in .env.
     # (gemini-2.0-flash was shut down on 2026-06-01.)
+    # Tried in order: primary Gemini -> secondary Gemini (a different capacity pool, so a "503 high demand" on
+    # one rarely hits the other) -> Groq. Set LLM_SECONDARY_MODEL="" to skip it.
     LLM_PRIMARY_MODEL: str = "gemini-3.8-flash"
+    LLM_SECONDARY_MODEL: str = "gemini-3.5-flash-lite"
     LLM_FALLBACK_MODEL: str = "openai/gpt-oss-120b"  # Groq, strict structured outputs
-    LLM_TIMEOUT_SECONDS: float = 45.0
+    LLM_TIMEOUT_SECONDS: float = 30.0
+    # Gemini 3 thinks at "high" by default: slow and billed as output tokens. Our tasks are extraction and
+    # rubric scoring, where "low" gives the same answers much faster and cheaper.
+    LLM_THINKING_LEVEL: Literal["minimal", "low", "medium", "high"] = "low"
+    # After a timeout / 429 / 503 a model is skipped for this long, so every request doesn't wait on it again.
+    LLM_COOLDOWN_SECONDS: int = 120
 
     # --- Resume v2 limits ---
     RESUME_MAX_BYTES: int = 5 * 1024 * 1024
@@ -36,6 +44,8 @@ class Settings(BaseSettings):
     # --- Planner v2 ---
     PLANNER_BUFFER: float = 0.15        # plan with 85% of the hours you state (planning fallacy)
     PLANNER_HORIZON_DAYS: int = 14      # dated tasks are kept this far ahead; the rest is weekly milestones
+    # Let Gemini check current hiring demand with Google Search while tailoring a plan (one call per plan).
+    PLANNER_WEB_SEARCH: bool = True
 
     # --- Coach ---
     COACH_DAILY_MESSAGES: int = 60

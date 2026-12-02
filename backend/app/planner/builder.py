@@ -21,11 +21,27 @@ from app.planner.capacity import (
     usable_for_learning,
 )
 from app.planner.curriculum import load_curriculum
-from app.planner.scheduler import Schedule, Settings, build_schedule
-from app.planner.schemas import Feasibility, PlannerProfile, PlanTopic, SubjectAllocation
+from app.planner.scheduler import EXTRA_REVIEW_OFFSETS, REVIEW_OFFSETS, Schedule, Settings, build_schedule
+from app.planner.schemas import Feasibility, PlannerProfile, PlanTopic, SubjectAllocation, Tailoring
 from app.planner.selection import LANGUAGES, minutes_per_problem, select_topics, subject_weights
 
 DEFAULT_FACTOR = 1 - settings.PLANNER_BUFFER  # plan with 85% of the stated hours (15% buffer)
+IRREGULAR_FACTOR = DEFAULT_FACTOR - 0.1       # "my schedule is unpredictable": a 25% buffer
+MOTIVATION_SESSION = 45                       # "I lose motivation": no session longer than this
+
+
+def start_factor(profile: PlannerProfile) -> float:
+    return IRREGULAR_FACTOR if "irregular_schedule" in profile.blockers else DEFAULT_FACTOR
+
+
+def session_length(profile: PlannerProfile) -> int:
+    if "motivation" in profile.blockers:
+        return min(profile.session_minutes, MOTIVATION_SESSION)
+    return profile.session_minutes
+
+
+def review_offsets(profile: PlannerProfile) -> tuple[int, ...]:
+    return EXTRA_REVIEW_OFFSETS if "forgetting" in profile.blockers else REVIEW_OFFSETS
 MIN_TOP_UP = 60
 # Spare time goes to more practice in subjects that can absorb it, up to each subject's share (plan §5.2).
 TOP_UPS = {
@@ -50,25 +66,28 @@ class BuiltPlan:
 
 
 def build_plan(profile: PlannerProfile, start: date, gaps: list[tuple[str, str]],
-               interview_scores: dict[str, int], factor: float = DEFAULT_FACTOR) -> BuiltPlan:
+               interview_scores: dict[str, int], factor: float | None = None,
+               tailoring: Tailoring | None = None) -> BuiltPlan:
+    factor = factor or start_factor(profile)
     target = profile.target_date or default_target(profile, start)
     weights = subject_weights(profile)
-    topics = select_topics(profile, gaps, interview_scores)
+    topics = select_topics(profile, gaps, interview_scores, tailoring)
     calendar = build_calendar(profile, start, target, factor)
     final_days = final_window_days(len(calendar))
     capacity = usable_for_learning(calendar[:-final_days] if final_days else calendar)
-    topics += top_ups(topics, weights, capacity)
+    topics += top_ups(topics, weights, capacity, len(review_offsets(profile)))
     return schedule_topics(profile, topics, weights, start, target, factor, minutes_per_problem(profile))
 
 
-def top_ups(topics: list[PlanTopic], weights: dict[str, float], capacity: int) -> list[PlanTopic]:
+def top_ups(topics: list[PlanTopic], weights: dict[str, float], capacity: int,
+            review_count: int = len(REVIEW_OFFSETS)) -> list[PlanTopic]:
     """Hand out only the SPARE time (capacity - demand) as "extra practice" topics, split between practice-heavy
     subjects by how far each is below its share. Nice-to-have, so it is the first thing cut later."""
-    spare = capacity - sum(topic_demand(t) for t in topics)
+    spare = capacity - sum(topic_demand(t, review_count) for t in topics)
     below = {}
     for subject in TOP_UPS:
         if subject in weights:
-            have = sum(topic_demand(t) for t in topics if t.subject == subject)
+            have = sum(topic_demand(t, review_count) for t in topics if t.subject == subject)
             below[subject] = max(int(weights[subject] * capacity) - have, 0)
     total_below = sum(below.values())
     if spare <= 0 or not total_below:
@@ -94,13 +113,15 @@ def schedule_topics(profile: PlannerProfile, topics: list[PlanTopic], weights: d
     final_days = final_window_days(len(calendar))
     learning = calendar[:-final_days] if final_days else calendar
     reserved_total = sum((reserved or {}).values())
-    kept, cut = fit(topics, usable_for_learning(learning) - reserved_total, weights)
+    offsets = review_offsets(profile)
+    kept, cut = fit(topics, usable_for_learning(learning) - reserved_total, weights, len(offsets))
     for topic in cut:
         topic.status = "cut"
-    feasible = feasibility(kept, cut, learning, target, factor)
+    feasible = feasibility(kept, cut, learning, target, factor, len(offsets))
 
     settings = Settings(weights=weights, language=LANGUAGES[profile.language], minutes_per_problem=per_problem,
-                        level=profile.level, reserved=reserved or {})
+                        level=profile.level, reserved=reserved or {}, session=session_length(profile),
+                        review_offsets=offsets)
     schedule = build_schedule(topics, calendar, final_days, settings)
     must_left = [t for t in topics if t.topic_id in schedule.unscheduled and t.priority == "must"]
     feasible.on_track = not must_left

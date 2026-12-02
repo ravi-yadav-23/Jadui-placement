@@ -1,11 +1,22 @@
-# Projects, aptitude, interview practice and role add-ons.
+# Projects, aptitude, interview practice and role skills.
+#
+# pool: true = an optional topic, NOT in a plan by default. The AI tailoring step may add up to three pool topics
+# when current hiring for the candidate's role asks for them (that is the only way new topics enter a plan,
+# and only from this file). These are the "rising" skills in 2025-26 entry-level postings: CI/CD, cloud,
+# containers, AI-assisted development, LLM features, security basics.
 subjects:
   - subject: projects
     label: Projects
     resource: {title: "Your resume screener: check the bullets when you finish", url: "/dashboard/resume"}
     topics:
-      # "build": for students with fewer than 2 deployed projects. "deepen": improve your best existing project.
-      - {id: project.scope, title: "Scope a project: problem, users, features, tech", minutes: 90, track: build}
+      # "build": fewer than 2 deployed projects. "deepen": improve the best project you already have.
+      - id: project.scope
+        title: "Scope a project: problem, users, features, tech"
+        track: build
+        subtopics:
+          - {id: problem, title: "Pick a real problem and a user (not a tutorial clone)", minutes: 30}
+          - {id: features, title: "List must-have features and cut the rest", minutes: 30}
+          - {id: stack, title: "Choose the stack and sketch the data model", minutes: 30}
       - {id: project.core, title: Build the core feature, minutes: 360, track: build, prerequisites: [project.scope]}
       - {id: project.second, title: "Build a second feature (auth, search or payments)", minutes: 240, track: build,
          priority: should, prerequisites: [project.core]}
@@ -27,26 +38,88 @@ subjects:
   - subject: aptitude
     label: Aptitude
     resource: {title: "IndiaBIX aptitude practice", url: "https://www.indiabix.com/"}
+    # Service-company tests (TCS NQT foundation: numerical, reasoning, verbal; Infosys, Accenture, Capgemini,
+    # Wipro add pseudo-code/output questions). No negative marking in most, so speed matters most.
     topics:
-      - {id: apt.quant, title: "Quantitative aptitude: percentages, ratios, time and work, speed", minutes: 300}
-      - {id: apt.logical, title: "Logical reasoning: series, puzzles, arrangements", minutes: 240}
-      - {id: apt.verbal, title: "Verbal ability: reading comprehension, grammar", minutes: 180}
+      - id: apt.quant
+        title: "Quantitative aptitude"
+        aliases: [quantitative, aptitude]
+        subtopics:
+          - {id: numbers, title: "Number system, divisibility, HCF and LCM", minutes: 40}
+          - {id: percent, title: "Percentages, profit and loss, discounts", minutes: 40}
+          - {id: ratio, title: "Ratio, proportion, partnership, ages", minutes: 30}
+          - {id: averages, title: "Averages, mixtures and alligation", minutes: 30}
+          - {id: interest, title: "Simple and compound interest", minutes: 25}
+          - {id: time_work, title: "Time and work, pipes and cisterns", minutes: 35}
+          - {id: tsd, title: "Time, speed, distance; trains and boats", minutes: 40}
+          - {id: pnc, title: "Permutations, combinations and probability", minutes: 45}
+          - {id: geometry, title: "Mensuration basics (areas and volumes)", minutes: 25, depth: deep}
+          - {id: clocks, title: "Clocks and calendars", minutes: 20, depth: deep}
+      - id: apt.logical
+        title: "Logical reasoning"
+        aliases: [logical reasoning, reasoning, puzzle]
+        subtopics:
+          - {id: series, title: "Number and letter series", minutes: 25}
+          - {id: coding, title: "Coding-decoding", minutes: 20}
+          - {id: relations, title: "Blood relations and direction sense", minutes: 25}
+          - {id: arrangement, title: "Seating arrangement (linear and circular)", minutes: 35}
+          - {id: syllogism, title: "Syllogisms and Venn diagrams", minutes: 25}
+          - {id: puzzles, title: "Puzzles and data sufficiency", minutes: 35}
+          - {id: statements, title: "Statements, assumptions and conclusions", minutes: 20, depth: deep}
+      - id: apt.verbal
+        title: "Verbal ability"
+        aliases: [verbal, english, reading comprehension]
+        subtopics:
+          - {id: rc, title: "Reading comprehension (timed)", minutes: 35}
+          - {id: grammar, title: "Error spotting and sentence correction", minutes: 30}
+          - {id: completion, title: "Sentence completion and fill in the blanks", minutes: 20}
+          - {id: para, title: "Para jumbles", minutes: 25}
+          - {id: vocab, title: "Synonyms, antonyms and word usage", minutes: 20, depth: deep}
+      - id: apt.di
+        title: "Data interpretation"
+        priority: should
+        prerequisites: [apt.quant]
+        subtopics:
+          - {id: tables, title: "Tables and bar charts", minutes: 30}
+          - {id: pie_line, title: "Pie and line charts; percentage-change tricks", minutes: 30}
+      - id: apt.pseudocode
+        title: "Pseudo-code and code-output MCQs"
+        aliases: [pseudo code, pseudocode, output question]
+        subtopics:
+          - {id: tracing, title: "Tracing loops and recursion by hand", minutes: 30}
+          - {id: operators, title: "Operators, precedence and integer division traps", minutes: 20}
+          - {id: c_basics, title: "C/C++ output questions: pointers, static, increment operators", minutes: 30}
       - {id: apt.timed, title: Timed mock aptitude tests, minutes: 180, prerequisites: [apt.quant, apt.logical]}
 
   - subject: practice
     label: Interview practice
     resource: {title: "Mock interviews in this app", url: "/dashboard/interview"}
     topics:
-      - {id: practice.intro, title: "Prepare your intro and two project stories (STAR)", minutes: 90,
-         aliases: [your own contribution, clear, structured, introducing yourself]}
-      - {id: practice.hr, title: "Prepare six STAR stories: conflict, failure, deadline, leadership", minutes: 120,
-         aliases: [star, behavioral, measurable impact, lessons learned]}
+      - id: practice.intro
+        title: "Prepare your introduction and two project stories"
+        aliases: [your own contribution, clear, structured, introducing yourself, tell me about yourself]
+        subtopics:
+          - {id: intro, title: "A 60-second introduction: who you are, what you built, what you want", minutes: 30}
+          - {id: project_story, title: "Two project stories: problem, your part, hard decision, result", minutes: 45}
+          - {id: why_company, title: "\"Why this company?\" and \"Why should we hire you?\"", minutes: 15}
+      - id: practice.hr
+        title: "Behavioural stories in the STAR format"
+        aliases: [star, behavioral, measurable impact, lessons learned]
+        subtopics:
+          - {id: star, title: "The STAR format with one worked example", minutes: 20}
+          - {id: stories, title: "Six stories: conflict, failure, deadline, leadership, learning fast, feedback", minutes: 70}
+          - {id: questions_to_ask, title: "Questions to ask the interviewer; salary and relocation answers", minutes: 20}
       - {id: practice.mock_resume, title: "Mock interview: resume deep-dive", minutes: 45,
          prerequisites: [practice.intro], interview: {track: resume}}
       - {id: practice.mock_hr, title: "Mock interview: HR / behavioral", minutes: 45, prerequisites: [practice.hr],
          interview: {track: behavioral}}
-      - {id: practice.leadership, title: "Leadership and impact stories: ownership, mentoring, disagreement",
-         minutes: 120, levels: [mid, senior]}
+      - id: practice.leadership
+        title: "Impact stories for experienced hires"
+        levels: [mid, senior]
+        subtopics:
+          - {id: ownership, title: "Ownership: a feature you drove end to end", minutes: 40}
+          - {id: disagreement, title: "Disagreeing with a senior and what happened", minutes: 40}
+          - {id: incident, title: "A production issue you handled", minutes: 40}
       - {id: practice.mock_system_design, title: "Mock: explain a system design out loud in 45 minutes", minutes: 60,
          levels: [mid, senior], prerequisites: [hld.url_shortener], aliases: [trade-off]}
       - {id: practice.mock_mixed, title: "Mock interview: mixed campus round", minutes: 45,
@@ -56,25 +129,166 @@ subjects:
     label: Role skills
     resource: {title: "roadmap.sh role roadmaps", url: "https://roadmap.sh/"}
     topics:
-      - {id: role.js, title: "JavaScript in depth: closures, promises, the event loop", minutes: 180,
-         roles: [frontend, fullstack], aliases: [javascript, typescript],
-         resource: {title: "javascript.info", url: "https://javascript.info/"}}
-      - {id: role.react, title: "React: components, state, hooks, data fetching", minutes: 180,
-         roles: [frontend, fullstack], prerequisites: [role.js], aliases: [react, next.js],
-         resource: {title: "react.dev: Learn", url: "https://react.dev/learn"}}
-      - {id: role.browser, title: How browsers render pages; web performance, minutes: 90, roles: [frontend],
-         aliases: [browser, web performance]}
-      - {id: role.api_design, title: "REST API design: resources, status codes, pagination, versioning",
-         minutes: 120, roles: [sde, backend, fullstack], aliases: [rest api, api design, fastapi, express]}
-      - {id: role.auth, title: "Authentication: sessions, JWT, OAuth", minutes: 90, roles: [backend, fullstack],
-         aliases: [authentication, jwt, oauth]}
-      - {id: role.docker, title: "Docker basics: images, containers, compose", minutes: 90,
-         roles: [sde, backend, fullstack], aliases: [docker, container],
-         resource: {title: "Docker: Get started", url: "https://docs.docker.com/get-started/"}}
-      - {id: role.stats, title: "Statistics for data roles: distributions, hypothesis tests", minutes: 180,
-         roles: [data], aliases: [statistic]}
-      - {id: role.ml_basics, title: "ML basics: regression, classification, evaluation", minutes: 240, roles: [data],
-         aliases: [machine learning], resource: {title: "Google ML Crash Course",
-         url: "https://developers.google.com/machine-learning/crash-course"}}
-      - {id: role.sql_analytics, title: "SQL for analytics: window functions, CTEs", minutes: 120, roles: [data],
-         prerequisites: [dbms.sql], aliases: [window function, analytics]}
+      - id: role.git
+        title: "Git and GitHub workflow"
+        priority: should
+        aliases: [git, github, version control]
+        resource: {title: "Pro Git (free book)", url: "https://git-scm.com/book/en/v2"}
+        subtopics:
+          - {id: basics, title: "Commit, branch, merge and rebase", minutes: 30}
+          - {id: pr, title: "Pull requests and code review etiquette", minutes: 20}
+          - {id: conflicts, title: "Resolving merge conflicts; undoing mistakes", minutes: 20, depth: deep}
+      - id: role.js
+        title: "JavaScript in depth"
+        roles: [frontend, fullstack]
+        aliases: [javascript, typescript]
+        resource: {title: "javascript.info", url: "https://javascript.info/"}
+        subtopics:
+          - {id: scope, title: "Scope, hoisting, closures and this", minutes: 45}
+          - {id: async, title: "Promises, async/await and the event loop", minutes: 50}
+          - {id: prototypes, title: "Prototypes and classes", minutes: 25, depth: deep}
+          - {id: typescript, title: "TypeScript essentials: types, interfaces, generics", minutes: 45}
+      - id: role.react
+        title: "React"
+        roles: [frontend, fullstack]
+        prerequisites: [role.js]
+        aliases: [react, next.js]
+        resource: {title: "react.dev: Learn", url: "https://react.dev/learn"}
+        subtopics:
+          - {id: components, title: "Components, props and state", minutes: 40}
+          - {id: hooks, title: "Hooks: useState, useEffect, useMemo, custom hooks", minutes: 50}
+          - {id: data, title: "Data fetching, loading and error states", minutes: 30}
+          - {id: rendering, title: "Re-renders, keys and performance", minutes: 30, depth: deep}
+          - {id: nextjs, title: "Next.js routing and server rendering basics", minutes: 30, depth: deep}
+      - id: role.browser
+        title: "How browsers render pages; web performance"
+        roles: [frontend]
+        aliases: [browser, web performance, core web vitals]
+        subtopics:
+          - {id: critical_path, title: "DOM, CSSOM and the critical rendering path", minutes: 30}
+          - {id: vitals, title: "Core Web Vitals and how to improve them", minutes: 30}
+          - {id: css_layout, title: "CSS layout: flexbox and grid", minutes: 30}
+      - id: role.api_design
+        title: "REST API design"
+        roles: [sde, backend, fullstack]
+        aliases: [rest api, api design, fastapi, express, spring boot]
+        subtopics:
+          - {id: resources, title: "Resources, methods and status codes", minutes: 30}
+          - {id: pagination, title: "Pagination, filtering and versioning", minutes: 25}
+          - {id: validation, title: "Validation and error responses", minutes: 20}
+          - {id: idempotency, title: "Idempotency and retries", minutes: 20, depth: deep}
+      - id: role.auth
+        title: "Authentication and authorization"
+        roles: [backend, fullstack]
+        aliases: [authentication, jwt, oauth]
+        subtopics:
+          - {id: sessions_jwt, title: "Sessions vs JWT", minutes: 30}
+          - {id: passwords, title: "Password hashing and storing secrets", minutes: 20}
+          - {id: oauth, title: "OAuth 2.0 and \"Sign in with Google\"", minutes: 30, depth: deep}
+      - id: role.docker
+        title: "Docker basics"
+        roles: [sde, backend, fullstack, data]
+        priority: should
+        aliases: [docker, container]
+        resource: {title: "Docker: Get started", url: "https://docs.docker.com/get-started/"}
+        subtopics:
+          - {id: images, title: "Images, containers and the Dockerfile", minutes: 40}
+          - {id: compose, title: "docker compose for an app + database", minutes: 30}
+          - {id: volumes, title: "Volumes, networking and environment variables", minutes: 20, depth: deep}
+      - id: role.testing
+        title: "Writing tests"
+        roles: [sde, backend, frontend, fullstack]
+        priority: should
+        aliases: [unit test, testing, pytest, jest, junit]
+        subtopics:
+          - {id: unit, title: "Unit tests and what to test", minutes: 30}
+          - {id: mocks, title: "Mocks, fixtures and test doubles", minutes: 25}
+          - {id: integration, title: "Integration and end-to-end tests", minutes: 25, depth: deep}
+      - id: role.stats
+        title: "Statistics for data roles"
+        roles: [data]
+        aliases: [statistic, probability]
+        subtopics:
+          - {id: descriptive, title: "Mean, median, variance and distributions", minutes: 45}
+          - {id: inference, title: "Sampling, confidence intervals, hypothesis tests", minutes: 60}
+          - {id: ab, title: "A/B testing", minutes: 45, depth: deep}
+      - id: role.ml_basics
+        title: "Machine learning basics"
+        roles: [data]
+        aliases: [machine learning]
+        resource: {title: "Google ML Crash Course", url: "https://developers.google.com/machine-learning/crash-course"}
+        subtopics:
+          - {id: supervised, title: "Regression and classification", minutes: 60}
+          - {id: evaluation, title: "Train/test split, overfitting, metrics (precision, recall, ROC)", minutes: 60}
+          - {id: trees, title: "Decision trees, random forests and gradient boosting", minutes: 60, depth: deep}
+          - {id: features, title: "Feature engineering and data leakage", minutes: 40, depth: deep}
+      - id: role.sql_analytics
+        title: "SQL for analytics"
+        roles: [data]
+        prerequisites: [dbms.sql]
+        aliases: [window function, analytics, cte]
+        subtopics:
+          - {id: ctes, title: "CTEs and multi-step queries", minutes: 40}
+          - {id: windows, title: "Window functions for cohorts and running metrics", minutes: 50}
+          - {id: pandas, title: "The same analysis in pandas", minutes: 40, depth: deep}
+
+      # ---------- Pool: added only when the tailoring step finds current demand for it ----------
+      - id: role.ci_cd
+        title: "CI/CD pipelines"
+        pool: true
+        priority: should
+        aliases: [ci/cd, github actions, jenkins, pipeline]
+        resource: {title: "GitHub Actions: quickstart", url: "https://docs.github.com/en/actions/quickstart"}
+        subtopics:
+          - {id: pipeline, title: "Build, test and deploy stages", minutes: 30}
+          - {id: actions, title: "A GitHub Actions workflow for your project", minutes: 40}
+      - id: role.cloud
+        title: "Cloud basics (AWS, GCP or Azure)"
+        pool: true
+        priority: should
+        aliases: [aws, gcp, azure, cloud]
+        resource: {title: "AWS Cloud Practitioner Essentials (free)", url: "https://aws.amazon.com/training/digital/aws-cloud-practitioner-essentials/"}
+        subtopics:
+          - {id: core_services, title: "Compute, storage, databases: the core services", minutes: 45}
+          - {id: deploy, title: "Deploy your project to a cloud service", minutes: 60}
+          - {id: iam_cost, title: "IAM basics and keeping costs near zero", minutes: 25}
+      - id: role.kubernetes
+        title: "Kubernetes basics"
+        pool: true
+        priority: nice
+        levels: [mid, senior]
+        roles: [sde, backend, fullstack]
+        aliases: [kubernetes, k8s]
+        subtopics:
+          - {id: objects, title: "Pods, deployments and services", minutes: 45}
+          - {id: config, title: "ConfigMaps, secrets and health checks", minutes: 30}
+      - id: role.ai_assisted
+        title: "Working with AI coding assistants"
+        pool: true
+        priority: should
+        aliases: [copilot, ai tools, cursor, ai-assisted]
+        subtopics:
+          - {id: prompting, title: "Prompting for code: context, constraints and tests first", minutes: 25}
+          - {id: review, title: "Reviewing AI-generated code: correctness, security, edge cases", minutes: 35}
+          - {id: limits, title: "When not to trust it; explaining code you didn't type", minutes: 20}
+      - id: role.llm_apps
+        title: "Building features with LLM APIs"
+        pool: true
+        priority: should
+        roles: [sde, backend, fullstack, data]
+        aliases: [llm, genai, generative ai, rag, langchain, openai, gemini]
+        subtopics:
+          - {id: api, title: "Calling an LLM API; tokens, cost and latency", minutes: 30}
+          - {id: structured, title: "Prompts, structured output and validation", minutes: 30}
+          - {id: rag, title: "Retrieval-augmented generation (RAG) and embeddings", minutes: 45}
+          - {id: evals, title: "Evaluating and guarding LLM output", minutes: 30, depth: deep}
+      - id: role.security
+        title: "Web security basics"
+        pool: true
+        priority: should
+        roles: [sde, backend, frontend, fullstack]
+        aliases: [security, owasp, xss, sql injection]
+        resource: {title: "OWASP Top 10", url: "https://owasp.org/www-project-top-ten/"}
+        subtopics:
+          - {id: owasp, title: "OWASP Top 10: injection, XSS, broken access control", minutes: 40}
+          - {id: secrets, title: "Secrets, dependencies and secure defaults", minutes: 20}

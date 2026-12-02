@@ -18,8 +18,8 @@ def echo_prompt(tmp_path, monkeypatch):
     (tmp_path / "echo.v1.md").write_text("Say something about $topic", encoding="utf-8")
     monkeypatch.setattr(llm_client, "PROMPTS_DIR", tmp_path)
     monkeypatch.setitem(llm_client.PROMPT_VERSIONS, "echo", "v1")
-    # Skip tenacity's back-off sleep so retry tests are instant.
-    monkeypatch.setattr(LLMClient._ask.retry, "sleep", lambda _: None)
+    monkeypatch.setattr(llm_client, "RETRY_DELAY_SECONDS", 0)
+    llm_client.reset_cooldowns()
 
 
 def scripted(*answers):
@@ -76,3 +76,20 @@ def test_every_attempt_is_logged_without_prompt_text():
     assert [r["ok"] for r in rows] == [False, True]
     assert all("secret" not in str(r) for r in rows)
     assert rows[1]["prompt_version"] == "v1" and rows[1]["user_id"] == "user-a"
+
+
+def test_busy_provider_falls_through_without_retry_and_cools_down():
+    busy = scripted(TransientLLMError("503 high demand"))
+    busy.model = "busy-model"
+    good = scripted({"score": 2, "label": "second"}, {"score": 3, "label": "third"})
+    llm = LLMClient([busy, good])
+    assert llm.structured("echo", Answer, {"topic": "x"}).label == "second"
+    assert busy.calls == ["echo"]                     # no retry on the same busy model
+    # the busy model is skipped on the next request instead of being waited on again
+    assert llm.structured("echo", Answer, {"topic": "x"}).label == "third"
+    assert busy.calls == ["echo"]
+
+
+def test_fenced_json_is_accepted():
+    llm = LLMClient([scripted('```json\n{"score": 4, "label": "fenced"}\n```')])
+    assert llm.structured("echo", Answer, {"topic": "x"}).label == "fenced"

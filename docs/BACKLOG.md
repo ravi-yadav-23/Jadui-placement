@@ -64,3 +64,21 @@ Deferred tasks to do before the project is called finished. Tick them off as you
       alter table public.profiles drop column if exists role;   -- only if a legacy profiles table exists
       ```
 - [ ] **Update CV bullets** with the planner and coach drafts (`docs/learn/task-planner-guide.md` §12).
+
+## Syllabus v2, AI tailoring, speed (2026-12-02)
+
+Verified on the real database with a throwaway account (deleted afterwards): resume upload + review + JD match,
+plan creation + AI tailoring, task tick, re-plan, check-in, dashboard, mock interview, coach, delete-my-data.
+No new migrations are needed.
+
+- [ ] **Review the syllabus v2** in `backend/app/planner/curriculum/*.yaml`: subtopic titles, minutes and depth
+      (core / deep / extra), and the six `pool: true` topics. Run `python -m evals.planner.run` after edits.
+- [ ] **Google Search for tailoring (optional).** Your Gemini key returns `429 RESOURCE_EXHAUSTED` for grounded
+      (search) calls, so tailoring currently runs without a live web search (the card says so). Enable billing on
+      the Gemini key to turn it on; nothing else changes. Set `PLANNER_WEB_SEARCH=false` in `backend/.env` to stop
+      trying.
+- [ ] **`gemini-3.8-flash` is often overloaded (503)** right now; requests fall through to `gemini-3.5-flash-lite`
+      within a second. If that keeps happening, set `LLM_PRIMARY_MODEL=gemini-3.5-flash-lite` in `backend/.env`.
+- [ ] **Check `GET /health`** on the deployed backend lists all three models. When your resume failed on 26 Nov
+      and 2 Dec, the saved logs show Gemini 503s and no Groq attempt at all, which means that server process had no
+      `GROQ_API_KEY` (an empty `GROQ_API_KEY` set in your shell overrides `backend/.env`).

@@ -13,11 +13,18 @@ def overview(db: Database, user_id: str) -> PlannerOverview:
     plan = db.find_one("plans", user_id, status="active")
     if plan is None:
         return PlannerOverview(has_plan=False)
-    if service.needs_refresh(db, user_id, plan):
-        plan = service.refresh(db, user_id, plan)
+    return overview_of(db, user_id, plan)
+
+
+def overview_of(db: Database, user_id: str, plan: dict, tasks: list[dict] | None = None) -> PlannerOverview:
+    if tasks is None:
+        tasks = db.list("plan_tasks", user_id, limit=3000, plan_id=plan["id"])
+    if service.needs_refresh(plan, tasks):
+        plan = service.refresh(db, user_id, plan, tasks)
+        tasks = db.list("plan_tasks", user_id, limit=3000, plan_id=plan["id"])
+    tasks = service._window(tasks)
     now = service.today()
     monday = now - timedelta(days=now.weekday())
-    tasks = service.plan_tasks(db, user_id, plan["id"])
     week = [t for t in tasks if monday <= service._d(t["date"]) <= monday + timedelta(days=6)]
 
     done_days = {service._d(t["date"]) for t in tasks if t["status"] == "done"}

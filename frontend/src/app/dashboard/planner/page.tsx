@@ -6,7 +6,8 @@ import { CalendarCheck, RefreshCw, SlidersHorizontal } from 'lucide-react'
 
 import { Badge, Button, ButtonLink, EmptyState, Notice, PageHeader, Spinner, Tabs } from '@/components/ui'
 import { useCurrentPlan, useReplan } from '@/features/planner/hooks'
-import { CheckinCard, ProgressView, RoadmapView, WeekView } from '@/features/planner/components/PlanViews'
+import { CheckinCard, ProgressView, RoadmapView, TailoringCard, WeekView } from '@/features/planner/components/PlanViews'
+import Link from 'next/link'
 import { formatDay } from '@/lib/utils'
 
 type Tab = 'week' | 'roadmap' | 'progress'
@@ -49,11 +50,18 @@ function Planner() {
           <ButtonLink href="/dashboard/planner/setup" variant="secondary" size="sm"><SlidersHorizontal className="h-3.5 w-3.5" /> Edit answers</ButtonLink>
         </>} />
       {data.checkin_due && <div className="mb-6"><CheckinCard /></div>}
+      {data.tailoring?.status === 'pending' && tab === 'week' && <div className="mb-6"><TailoringCard plan={data} /></div>}
+      {!!data.new_gaps?.length && (
+        <Notice tone="warning" className="mb-6">
+          New gaps since you made this plan: <span className="font-medium">{data.new_gaps.join(', ')}</span>.{' '}
+          <Link href="/dashboard/planner/setup" className="font-medium underline">Add them to your plan</Link>
+        </Notice>
+      )}
       <div className="mb-6">
         <Tabs<Tab> value={tab} onChange={setTab} tabs={[
           { value: 'week', label: 'This week' }, { value: 'roadmap', label: 'Roadmap' }, { value: 'progress', label: 'Progress' }]} />
       </div>
-      {tab === 'week' && <WeekView />}
+      {tab === 'week' && <WeekView readOnly={data.tailoring?.status === 'pending'} />}
       {tab === 'roadmap' && <RoadmapView plan={data} />}
       {tab === 'progress' && <ProgressView plan={data} />}
     </>

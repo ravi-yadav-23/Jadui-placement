@@ -19,7 +19,7 @@ def test_curriculum_and_weights_load_and_validate():
     curriculum = load_curriculum()
     expected = {"dsa", "os", "dbms", "cn", "oop", "lld", "hld", "projects", "aptitude", "practice", "role"}
     assert expected == set(curriculum)
-    assert load_weights()["entry"]["product"]["dsa"] == 40
+    assert load_weights()["entry"]["product"]["dsa"] == 38
 
 
 # ---------- Personalisation (§4) ----------
@@ -33,7 +33,7 @@ def test_subject_mix_depends_on_level_company_and_year():
                                      year=None, goal=None))
     assert max(senior, key=senior.get) == "hld"
     mixed = subject_weights(profile(company_types=["service", "product"]))
-    assert mixed["dsa"] == pytest.approx((0.25 + 0.40) / 2)
+    assert mixed["dsa"] == pytest.approx((0.25 + 0.38) / 2)
 
 
 def test_level_role_track_and_language_choose_topics():

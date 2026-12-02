@@ -1,13 +1,21 @@
 /** React Query hooks for the planner. Every change refreshes the plan, its tasks and the Today dashboard. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useRef } from 'react'
 
 import { api, ApiError } from '@/lib/api/client'
+import { isoDate } from '@/lib/utils'
 import type { CheckinRequest, PlanDetail, PlannerProfile, PlanPreview, PlanTask, ProfileResponse } from '@/lib/api/types'
 
 export const plannerKeys = {
   profile: ['planner-profile'] as const,
   plan: ['plan'] as const,
   tasks: (start: string, end: string) => ['plan-tasks', start, end] as const,
+}
+
+export function addDays(iso: string, days: number) {
+  const d = new Date(`${iso}T00:00:00`)
+  d.setDate(d.getDate() + days)
+  return isoDate(d)
 }
 
 function useInvalidatePlanner() {
@@ -23,24 +31,36 @@ export function usePlannerProfile() {
   return useQuery({ queryKey: plannerKeys.profile, queryFn: () => api<ProfileResponse>('/planner/profile') })
 }
 
+/** The plan response carries the next days' tasks; put them in the week's cache so the page needs one request. */
+function seedWeek(client: ReturnType<typeof useQueryClient>, plan: PlanDetail) {
+  const start = isoDate()
+  const end = addDays(start, 6)
+  const week = (plan.upcoming_tasks ?? []).filter((t) => t.date >= start && t.date <= end)
+  client.setQueryData(plannerKeys.tasks(start, end), week)
+}
+
 /** The active plan, or null if the user has none yet (404 is a normal state here). */
 export function useCurrentPlan() {
+  const client = useQueryClient()
+  const wasPending = useRef(false)
   return useQuery({
     queryKey: plannerKeys.plan,
     queryFn: async () => {
       try {
-        return await api<PlanDetail>('/plans/current')
+        const plan = await api<PlanDetail>('/plans/current')
+        seedWeek(client, plan)
+        // Tailoring rebuilds the topics: refresh everything that shows tasks once it lands.
+        const pending = plan.tailoring?.status === 'pending'
+        if (wasPending.current && !pending) client.invalidateQueries({ queryKey: ['dashboard'] })
+        wasPending.current = pending
+        return plan
       } catch (error) {
         if (error instanceof ApiError && error.status === 404) return null
         throw error
       }
     },
-    // The AI roadmap text is written a few seconds after the plan is created: check back briefly.
-    refetchInterval: (query) => {
-      const plan = query.state.data
-      const fresh = plan && Date.now() - new Date(plan.created_at).getTime() < 30_000
-      return plan?.summary?.source === 'template' && fresh ? 3000 : false
-    },
+    // The AI tailoring runs for a few seconds after the plan is created: check back until it lands.
+    refetchInterval: (query) => (query.state.data?.tailoring?.status === 'pending' ? 3000 : false),
   })
 }
 
@@ -49,6 +69,7 @@ export function usePlanTasks(start: string, end: string, enabled = true) {
     queryKey: plannerKeys.tasks(start, end),
     queryFn: () => api<PlanTask[]>(`/plans/current/tasks?start=${start}&end=${end}`),
     enabled,
+    staleTime: 30_000,
   })
 }
 
@@ -59,14 +80,14 @@ export function usePreviewPlan() {
 }
 
 export function useCreatePlan() {
-  const invalidate = useInvalidatePlanner()
   const client = useQueryClient()
   return useMutation({
     mutationFn: (profile: PlannerProfile) => api<PlanDetail>('/plans', { method: 'POST', body: JSON.stringify(profile) }),
     onSuccess: (plan) => {
       client.setQueryData(plannerKeys.plan, plan)
+      seedWeek(client, plan)
       client.invalidateQueries({ queryKey: plannerKeys.profile })
-      invalidate()
+      client.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
 }
@@ -77,6 +98,7 @@ export function useUpdateTask() {
     mutationFn: ({ id, status }: { id: string; status: PlanTask['status'] }) =>
       api<PlanTask>(`/tasks/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
     onSuccess: invalidate,
+    onError: invalidate,   // e.g. the plan was just rebuilt: reload so the list shows the current tasks
   })
 }
 

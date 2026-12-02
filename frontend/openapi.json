@@ -1129,6 +1129,7 @@
           "planner-v2"
         ],
         "summary": "Create Plan",
+        "description": "Built by code from the syllabus, instantly. The AI tailoring runs right after, in the background; the\nresponse's `tailoring.status` is \"pending\" until it lands (poll GET /plans/current).",
         "operationId": "create_plan_api_v2_plans_post",
         "requestBody": {
           "content": {
@@ -1175,6 +1176,7 @@
           "planner-v2"
         ],
         "summary": "Current",
+        "description": "The plan with progress, this week's tasks (`upcoming_tasks`) and new gaps; re-planned first if needed.",
         "operationId": "current_api_v2_plans_current_get",
         "responses": {
           "200": {
@@ -4070,6 +4072,30 @@
             "type": "boolean",
             "title": "Checkin Due",
             "default": false
+          },
+          "tailoring": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TailoringOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "new_gaps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "New Gaps"
+          },
+          "upcoming_tasks": {
+            "items": {
+              "$ref": "#/components/schemas/TaskOut"
+            },
+            "type": "array",
+            "title": "Upcoming Tasks"
           }
         },
         "type": "object",
@@ -4402,6 +4428,43 @@
             "title": "Study Time",
             "default": "evening"
           },
+          "session_minutes": {
+            "type": "integer",
+            "enum": [
+              30,
+              45,
+              60,
+              90
+            ],
+            "title": "Session Minutes",
+            "default": 60
+          },
+          "learn_by": {
+            "type": "string",
+            "enum": [
+              "video",
+              "reading",
+              "doing"
+            ],
+            "title": "Learn By",
+            "default": "video"
+          },
+          "blockers": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "irregular_schedule",
+                "motivation",
+                "dont_know_what",
+                "stuck_on_problems",
+                "forgetting",
+                "distractions"
+              ]
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Blockers"
+          },
           "language": {
             "type": "string",
             "enum": [
@@ -4462,6 +4525,41 @@
             "type": "boolean",
             "title": "Projects Deployed",
             "default": false
+          },
+          "interview_history": {
+            "type": "string",
+            "enum": [
+              "none",
+              "oa_failed",
+              "interview_failed",
+              "offers"
+            ],
+            "title": "Interview History",
+            "default": "none"
+          },
+          "worries": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "dsa",
+                "cs",
+                "design",
+                "aptitude",
+                "communication",
+                "projects"
+              ]
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Worries"
+          },
+          "target_companies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Target Companies"
           },
           "include_gaps": {
             "items": {
@@ -5397,6 +5495,94 @@
           "rewrite"
         ],
         "title": "TailoredBullet"
+      },
+      "TailoredItem": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "reason"
+        ],
+        "title": "TailoredItem"
+      },
+      "TailoringOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "done",
+              "unavailable"
+            ],
+            "title": "Status"
+          },
+          "focus": {
+            "items": {
+              "$ref": "#/components/schemas/TailoredItem"
+            },
+            "type": "array",
+            "title": "Focus"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/TailoredItem"
+            },
+            "type": "array",
+            "title": "Skipped"
+          },
+          "review": {
+            "items": {
+              "$ref": "#/components/schemas/TailoredItem"
+            },
+            "type": "array",
+            "title": "Review"
+          },
+          "added": {
+            "items": {
+              "$ref": "#/components/schemas/TailoredItem"
+            },
+            "type": "array",
+            "title": "Added"
+          },
+          "demand": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Demand"
+          },
+          "searched": {
+            "type": "boolean",
+            "title": "Searched",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "TailoringOut",
+        "description": "The \"Tailored for you\" card: every change the AI made to the syllabus, with its reason."
       },
       "TaskMove": {
         "properties": {

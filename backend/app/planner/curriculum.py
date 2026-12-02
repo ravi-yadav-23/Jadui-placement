@@ -1,7 +1,12 @@
-"""The curriculum (curriculum/*.yaml) and the subject weights (curriculum/weights.yaml).
+"""The syllabus (curriculum/*.yaml) and the subject weights (curriculum/weights.yaml).
+
+The syllabus is written once, by hand, in this repo: subjects -> topics -> subtopics, with study minutes, depth
+(core / deep / extra), prerequisites and resources. Plans are built from it by code; the LLM only tailors a plan
+by choosing among the ids written here (see tailor.py), so it can't invent topics or bring back outdated ones.
 
 Loaded once and validated, so a typo fails at startup and in the tests instead of producing a broken plan:
-  * topic ids are unique; every prerequisite exists; prerequisites have no cycles
+  * topic ids are unique; subtopic ids are unique inside their topic; every prerequisite exists; no cycles
+  * a topic has either subtopics or its own `minutes`
   * every weights row adds up to 100 and only names known subjects
 """
 
@@ -12,14 +17,16 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 CURRICULUM_DIR = Path(__file__).parent / "curriculum"
-CURRICULUM_VERSION = "v1"
+CURRICULUM_VERSION = "v2"
 LEVELS = ["entry", "mid", "senior"]
 
 Level = Literal["entry", "mid", "senior"]
 Priority = Literal["must", "should", "nice"]
+Depth = Literal["core", "deep", "extra"]
+CompanyType = Literal["service", "product", "top_product"]
 
 
 class Resource(BaseModel):
@@ -27,15 +34,25 @@ class Resource(BaseModel):
     url: str
 
 
+class Subtopic(BaseModel):
+    id: str                                # short, unique inside the topic; full id is "<topic id>/<id>"
+    title: str
+    minutes: int = Field(gt=0)             # learning time from zero
+    depth: Depth = "core"
+
+
 class Topic(BaseModel):
     id: str
     subject: str = ""                      # filled in from the file
     title: str
-    minutes: int                           # learning time from zero (DSA: theory part only)
+    minutes: int = 0                       # learning time from zero; the sum of the subtopics when there are any
+    subtopics: list[Subtopic] = Field(default_factory=list)
     problems: dict[str, int] = Field(default_factory=dict)   # DSA: service / product / top_product
     prerequisites: list[str] = Field(default_factory=list)
     levels: list[Level] = Field(default_factory=lambda: list(LEVELS))
+    companies: list[CompanyType] = Field(default_factory=list)  # empty = every company type
     priority: Priority = "must"
+    pool: bool = False                     # optional topic: only added by the tailoring step
     aliases: list[str] = Field(default_factory=list)          # lowercase phrases used to match skill gaps
     suggested: list[str] = Field(default_factory=list)        # DSA: problems to start with
     resource: Resource | None = None
@@ -43,6 +60,17 @@ class Topic(BaseModel):
     track: Literal["build", "deepen"] | None = None           # projects only
     only_if: Literal["language_basics"] | None = None
     interview: dict | None = None                             # practice topics: which mock interview to open
+
+    @model_validator(mode="after")
+    def _minutes(self):
+        if self.subtopics:
+            ids = [s.id for s in self.subtopics]
+            if len(ids) != len(set(ids)):
+                raise ValueError(f"{self.id}: duplicate subtopic ids")
+            self.minutes = sum(s.minutes for s in self.subtopics)
+        if self.minutes <= 0:
+            raise ValueError(f"{self.id}: give the topic subtopics or its own minutes")
+        return self
 
 
 class Subject(BaseModel):

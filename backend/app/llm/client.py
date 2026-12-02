@@ -8,8 +8,9 @@ What `structured()` guarantees:
      stored result records exactly which prompt produced it.
   2. The answer is validated against a Pydantic model. If validation fails, we retry ONCE
      with the validation error appended (models usually fix their own JSON).
-  3. Timeouts / 429 / 5xx are retried once on the same provider, then we fall back
-     to the next provider (Gemini -> Groq).
+  3. Timeouts / 429 / 5xx move straight on to the next provider (Gemini -> second Gemini model -> Groq),
+     and the failing model is skipped for LLM_COOLDOWN_SECONDS so later requests don't wait on it again.
+     Only the last provider left gets one retry on the same model.
   4. Every attempt is logged to `llm_calls` (tokens, latency, ok/error) - never the prompt text.
 """
 
@@ -22,7 +23,6 @@ from string import Template
 from typing import TypeVar
 
 from pydantic import BaseModel, ValidationError
-from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
 from app.core.config import settings
 from app.core.db import Database
@@ -33,6 +33,19 @@ log = logging.getLogger(__name__)
 T = TypeVar("T", bound=BaseModel)
 
 PROMPTS_DIR = Path(__file__).parent / "prompts"
+RETRY_DELAY_SECONDS = 1.0
+_cooldown_until: dict[str, float] = {}   # "provider/model" -> time.monotonic() until which it is skipped
+_no_search_until: dict[str, float] = {}  # "provider/model" -> until when grounded (search) calls are not tried
+SEARCH_BACKOFF_SECONDS = 3600
+
+
+def _key(provider) -> str:
+    return f"{provider.name}/{provider.model}"
+
+
+def reset_cooldowns() -> None:
+    _cooldown_until.clear()
+    _no_search_until.clear()
 
 # Bump a version when you change a prompt; old analyses keep the version they were made with.
 PROMPT_VERSIONS: dict[str, str] = {
@@ -42,8 +55,7 @@ PROMPT_VERSIONS: dict[str, str] = {
     "jd_match": "v1",
     "interview_plan": "v1",
     "interview_judge": "v1",
-    "planner_summary": "v1",
-    "planner_projects": "v1",
+    "planner_tailor": "v1",
     "coach": "v1",
 }
 
@@ -59,45 +71,71 @@ class LLMClient:
         self.db = db
         self.user_id = user_id
         self.last_model: str | None = None  # which model actually answered (stored on the analysis)
+        self.last_searched = False          # whether that answer was grounded in a web search
 
-    def structured(self, prompt_name: str, schema: type[T], variables: dict[str, str], temperature: float = 0.0) -> T:
+    def structured(self, prompt_name: str, schema: type[T], variables: dict[str, str], temperature: float = 0.0,
+                   search: bool = False) -> T:
+        """`search=True` lets a provider that supports it (Gemini) ground the answer in Google Search. Search is
+        best effort: if a grounded call fails (e.g. the key's quota has no search), the same model is asked again
+        without search, and search is not tried on that model for an hour."""
         prompt = render_prompt(prompt_name, variables)
-        for provider in self.providers:
+        now = time.monotonic()
+        ready = [p for p in self.providers if _cooldown_until.get(_key(p), 0) <= now]
+        candidates = ready or self.providers   # everything is cooling down: try anyway rather than fail
+        for i, provider in enumerate(candidates):
+            retries = 1 if i == len(candidates) - 1 else 0
+            grounded = search and provider.name == "gemini" and _no_search_until.get(_key(provider), 0) <= now
+            if grounded:
+                try:
+                    result = self._ask_and_validate(provider, prompt, schema, temperature, prompt_name, True, 0)
+                    self.last_model, self.last_searched = provider.model, True
+                    return result
+                except (TransientLLMError, LLMProviderError, ValidationError) as exc:
+                    _no_search_until[_key(provider)] = time.monotonic() + SEARCH_BACKOFF_SECONDS
+                    log.warning("LLM %s: search failed for %s, asking without search: %s", _key(provider),
+                                prompt_name, exc)
             try:
-                result = self._ask_and_validate(provider, prompt, schema, temperature, prompt_name)
-                self.last_model = provider.model
+                result = self._ask_and_validate(provider, prompt, schema, temperature, prompt_name, False, retries)
+                self.last_model, self.last_searched = provider.model, False
                 return result
-            except (LLMProviderError, TransientLLMError, ValidationError) as exc:
-                log.warning("LLM provider %s failed for %s: %s", provider.name, prompt_name, exc)
+            except TransientLLMError as exc:
+                _cooldown_until[_key(provider)] = time.monotonic() + settings.LLM_COOLDOWN_SECONDS
+                log.warning("LLM %s busy for %s, trying the next one: %s", _key(provider), prompt_name, exc)
+            except (LLMProviderError, ValidationError) as exc:
+                log.warning("LLM %s failed for %s: %s", _key(provider), prompt_name, exc)
         raise AppError("llm_unavailable", "The AI service is unavailable right now. Please try again.", 503)
 
-    def _ask_and_validate(self, provider, prompt: str, schema: type[T], temperature: float, prompt_name: str) -> T:
-        text = self._ask(provider, prompt, schema, temperature, prompt_name)
+    def _ask_and_validate(self, provider, prompt: str, schema: type[T], temperature: float, prompt_name: str,
+                          search: bool, retries: int) -> T:
+        text = self._ask(provider, prompt, schema, temperature, prompt_name, search, retries)
         try:
-            return schema.model_validate_json(text)
+            return schema.model_validate_json(_strip_fences(text))
         except ValidationError as first_error:
             repair = (
                 f"{prompt}\n\nYour previous answer was not valid for the required JSON schema.\n"
                 f"Validation errors:\n{first_error}\nReturn corrected JSON only."
             )
-            text = self._ask(provider, repair, schema, temperature, prompt_name)
-            return schema.model_validate_json(text)  # a second failure propagates -> next provider
+            text = self._ask(provider, repair, schema, temperature, prompt_name, False, 0)
+            return schema.model_validate_json(_strip_fences(text))  # a second failure propagates -> next provider
 
-    @retry(
-        retry=retry_if_exception_type(TransientLLMError),
-        stop=stop_after_attempt(2),
-        wait=wait_exponential(min=1, max=4),
-        reraise=True,
-    )
-    def _ask(self, provider, prompt: str, schema: type[BaseModel], temperature: float, prompt_name: str) -> str:
-        start = time.perf_counter()
-        try:
-            result = provider.generate_json(prompt, schema, temperature, prompt_name)
-        except Exception as exc:
-            self._log_call(provider, prompt_name, start, ok=False, error=type(exc).__name__)
-            raise
-        self._log_call(provider, prompt_name, start, ok=True, tokens=(result.input_tokens, result.output_tokens))
-        return result.text
+    def _ask(self, provider, prompt: str, schema: type[BaseModel], temperature: float, prompt_name: str,
+             search: bool, retries: int) -> str:
+        for attempt in range(retries + 1):
+            start = time.perf_counter()
+            try:
+                result = provider.generate_json(prompt, schema, temperature, prompt_name, search=search)
+            except TransientLLMError as exc:
+                self._log_call(provider, prompt_name, start, ok=False, error=type(exc).__name__)
+                if attempt == retries:
+                    raise
+                time.sleep(RETRY_DELAY_SECONDS)
+                continue
+            except Exception as exc:
+                self._log_call(provider, prompt_name, start, ok=False, error=type(exc).__name__)
+                raise
+            self._log_call(provider, prompt_name, start, ok=True, tokens=(result.input_tokens, result.output_tokens))
+            return result.text
+        raise AssertionError("unreachable")
 
     def _log_call(self, provider, prompt_name, start, ok, error=None, tokens=(None, None)) -> None:
         if self.db is None:
@@ -126,11 +164,33 @@ def get_llm(db: Database | None, user_id: str | None) -> LLMClient:
         return LLMClient([FakeProvider(default_responder)], db, user_id)
 
     providers = []
-    timeout = settings.LLM_TIMEOUT_SECONDS
+    timeout, thinking = settings.LLM_TIMEOUT_SECONDS, settings.LLM_THINKING_LEVEL
     if settings.GEMINI_API_KEY:
-        providers.append(GeminiProvider(settings.GEMINI_API_KEY, settings.LLM_PRIMARY_MODEL, timeout))
+        for model in dict.fromkeys(m for m in (settings.LLM_PRIMARY_MODEL, settings.LLM_SECONDARY_MODEL) if m):
+            providers.append(GeminiProvider(settings.GEMINI_API_KEY, model, timeout, thinking))
     if settings.GROQ_API_KEY:
         providers.append(GroqProvider(settings.GROQ_API_KEY, settings.LLM_FALLBACK_MODEL, timeout))
     if not providers:
         raise AppError("llm_not_configured", "No LLM API key configured on the server", 500)
     return LLMClient(providers, db, user_id)
+
+
+def configured_models() -> list[str]:
+    """Which models this server will try, in order (shown on /health; never the keys)."""
+    if settings.LLM_PROVIDER == "fake":
+        return ["fake"]
+    models = []
+    if settings.GEMINI_API_KEY:
+        models += list(dict.fromkeys(m for m in (settings.LLM_PRIMARY_MODEL, settings.LLM_SECONDARY_MODEL) if m))
+    if settings.GROQ_API_KEY:
+        models.append(settings.LLM_FALLBACK_MODEL)
+    return models
+
+
+def _strip_fences(text: str) -> str:
+    """Grounded answers sometimes come wrapped in ```json fences; the schema check wants bare JSON."""
+    text = text.strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[1] if "\n" in text else ""
+        text = text.rsplit("```", 1)[0]
+    return text.strip()

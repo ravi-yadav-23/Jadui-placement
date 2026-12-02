@@ -11,6 +11,10 @@ Level = Literal["entry", "mid", "senior"]
 CompanyType = Literal["service", "product", "top_product"]
 RatingKey = Literal["dsa", "os", "dbms", "cn", "oop", "system_design", "aptitude"]
 Weekday = Literal["none", "mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+# What usually gets in the way of studying (each one changes the plan a little; see selection.py / builder.py)
+Blocker = Literal["irregular_schedule", "motivation", "dont_know_what", "stuck_on_problems", "forgetting",
+                  "distractions"]
+Worry = Literal["dsa", "cs", "design", "aptitude", "communication", "projects"]
 
 
 # ---------- Questionnaire ----------
@@ -49,6 +53,10 @@ class PlannerProfile(BaseModel):
     rest_day: Weekday = "none"
     busy: list[BusyRange] = Field(default_factory=list, max_length=20)
     study_time: Literal["morning", "afternoon", "evening", "night"] = "evening"
+    # How you study (defaults keep plans made before these questions existed valid)
+    session_minutes: Literal[30, 45, 60, 90] = 60                # longest sitting before you need a break
+    learn_by: Literal["video", "reading", "doing"] = "video"      # which resource we open first
+    blockers: list[Blocker] = Field(default_factory=list, max_length=6)
     # Step 4: skills
     language: Literal["cpp", "java", "python", "javascript", "go"] = "python"
     language_comfort: int = Field(2, ge=1, le=4)
@@ -56,6 +64,9 @@ class PlannerProfile(BaseModel):
     problems_solved: Literal["0", "lt50", "50_150", "150_300", "300_plus"] = "0"
     projects: int = Field(0, ge=0, le=3)                         # 3 means "3 or more"
     projects_deployed: bool = False
+    interview_history: Literal["none", "oa_failed", "interview_failed", "offers"] = "none"
+    worries: list[Worry] = Field(default_factory=list, max_length=2)   # the areas you worry about most
+    target_companies: list[str] = Field(default_factory=list, max_length=6)
     # Step 5: what we already know
     include_gaps: list[str] = Field(default_factory=list, max_length=20)
 
@@ -69,6 +80,9 @@ class PlannerProfile(BaseModel):
             raise ValueError("Plan at least one hour per week")
         if any(not 0 <= v <= 4 for v in self.ratings.values()):
             raise ValueError("Ratings go from 0 (never studied) to 4 (strong)")
+        self.target_companies = [c.strip()[:40] for c in self.target_companies if c.strip()]
+        self.blockers = list(dict.fromkeys(self.blockers))
+        self.worries = list(dict.fromkeys(self.worries))
         return self
 
     @property
@@ -167,15 +181,56 @@ class ProjectIdea(BaseModel):
     milestones: list[str] = Field(description="4-6 milestones, each a short action")
 
 
-class SummaryDraft(BaseModel):
-    """LLM contract for planner_summary.v1."""
-    overview: str
-    phases: list[PhaseText]
+class TailorPick(BaseModel):
+    id: str = Field(description="An id copied exactly from the catalog")
+    reason: str = Field(description="One short sentence, max 25 words")
 
 
-class ProjectsDraft(BaseModel):
-    """LLM contract for planner_projects.v1."""
-    projects: list[ProjectIdea]
+class ReviewPick(TailorPick):
+    evidence: str = Field(description="The resume skill or project, copied exactly from resume_facts, that shows it")
+
+
+class TailorDraft(BaseModel):
+    """LLM contract for planner_tailor.v1: ONE call per plan that picks from the syllabus and explains the plan."""
+    focus: list[TailorPick] = Field(default_factory=list, description="Subtopic ids to give extra time (max 12)")
+    skip: list[TailorPick] = Field(default_factory=list,
+                                   description="Subtopic ids of depth deep/extra that are low value here (max 10)")
+    review_only: list[ReviewPick] = Field(default_factory=list,
+                                          description="Subtopic ids the resume shows they already use (max 8)")
+    add_topics: list[TailorPick] = Field(default_factory=list, description="Pool topic ids to add (max 3)")
+    demand_notes: list[str] = Field(default_factory=list,
+                                    description="Up to 4 short points on what hiring for this target asks for now")
+    overview: str = Field(description="2-3 sentences explaining the plan, no digits")
+    phases: list[PhaseText] = Field(default_factory=list)
+    projects: list[ProjectIdea] = Field(default_factory=list)
+
+
+class Tailoring(BaseModel):
+    """What the tailoring step decided, after code checked it. Stored in plans.settings["tailoring"]."""
+    focus: dict[str, str] = Field(default_factory=dict)      # "topic id/subtopic id" -> reason
+    skip: dict[str, str] = Field(default_factory=dict)
+    review: dict[str, str] = Field(default_factory=dict)
+    add: dict[str, str] = Field(default_factory=dict)        # pool topic id -> reason
+    demand: list[str] = Field(default_factory=list)
+    searched: bool = False                                   # grounded in a web search
+    model: str | None = None
+
+
+class TailoredItem(BaseModel):
+    title: str
+    reason: str
+    topic: str | None = None       # the topic a subtopic belongs to
+
+
+class TailoringOut(BaseModel):
+    """The "Tailored for you" card: every change the AI made to the syllabus, with its reason."""
+    status: Literal["pending", "done", "unavailable"]
+    focus: list[TailoredItem] = Field(default_factory=list)
+    skipped: list[TailoredItem] = Field(default_factory=list)
+    review: list[TailoredItem] = Field(default_factory=list)
+    added: list[TailoredItem] = Field(default_factory=list)
+    demand: list[str] = Field(default_factory=list)
+    searched: bool = False
 
 
 # ---------- API ----------
@@ -211,6 +266,9 @@ class PlanDetail(PlanPreview):
     topics: list[TopicOut]
     study_time: str
     checkin_due: bool = False
+    tailoring: TailoringOut | None = None
+    new_gaps: list[str] = Field(default_factory=list)          # gaps found after the plan was made
+    upcoming_tasks: list[TaskOut] = Field(default_factory=list)  # yesterday..+7 days, so the page needs one request
 
 
 class TaskOut(BaseModel):
@@ -250,3 +308,6 @@ class PlannerOverview(BaseModel):
     streak_days: int = 0
     on_track: bool | None = None
     next_milestone: str | None = None
+
+
+PlanDetail.model_rebuild()

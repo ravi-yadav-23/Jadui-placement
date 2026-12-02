@@ -6,6 +6,8 @@ Readiness = weighted mean of the parts that have data (at least 2 parts, otherwi
     plan        share of planned study minutes done in the last 14 days      weight 25
     gaps        share of skill gaps you have closed                          weight 15
 Every part is shown with its value and where it comes from, so the number is never a mystery.
+
+Speed: all reads run in parallel (two rounds), and the plan's tasks are read once and shared.
 """
 
 from __future__ import annotations
@@ -13,7 +15,7 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import timedelta
 
-from app.core.db import Database
+from app.core.db import Database, parallel
 from app.dashboard.schemas import (
     ActivityItem,
     DashboardOverview,
@@ -25,7 +27,8 @@ from app.dashboard.schemas import (
 )
 from app.interview.summary import overview as interview_overview
 from app.planner import service as planner
-from app.planner.summary import overview as planner_overview
+from app.planner.schemas import PlannerOverview
+from app.planner.summary import overview_of as planner_overview_of
 from app.resume.summary import overview as resume_overview
 
 WEIGHTS = {"resume": 25, "interviews": 35, "plan": 25, "gaps": 15}
@@ -36,15 +39,24 @@ TRACK_NAMES = {"mixed": "mixed round", "resume": "resume deep-dive", "jd": "job 
 
 
 def overview(db: Database, user_id: str) -> DashboardOverview:
-    resume = resume_overview(db, user_id)
-    interviews = interview_overview(db, user_id)
-    plan_summary = planner_overview(db, user_id)
-    plan = db.find_one("plans", user_id, status="active")
-    gaps = db.list("skill_gaps", user_id, columns="skill,source,resolved_at,created_at", limit=300)
+    resume, interviews, plan, gaps, analyses, interview_rows = parallel(
+        lambda: resume_overview(db, user_id),
+        lambda: interview_overview(db, user_id),
+        lambda: db.find_one("plans", user_id, status="active"),
+        lambda: db.list("skill_gaps", user_id, columns="skill,source,resolved_at,created_at", limit=300),
+        lambda: db.list("resume_analyses", user_id, columns="id,mode,status,overall_score,completed_at,created_at",
+                        limit=10),
+        lambda: db.list("interviews", user_id, columns="id,track,status,score,completed_at,created_at", limit=10),
+    )
+    tasks, checkins = parallel(
+        lambda: db.list("plan_tasks", user_id, limit=3000, plan_id=plan["id"]) if plan else [],
+        lambda: db.list("plan_checkins", user_id, limit=1, plan_id=plan["id"]) if plan else [],
+    )
+    plan_summary = planner_overview_of(db, user_id, plan, tasks) if plan else PlannerOverview(has_plan=False)
 
     latest_review = next((a.overall_score for a in resume.recent if a.mode == "general"), None)
     last_three = [r.score for r in interviews.recent[:3]]
-    plan_rate = _plan_completion(db, user_id, plan)
+    plan_rate = _plan_completion(plan, tasks)
     closed = sum(1 for g in gaps if g.get("resolved_at"))
     parts = [
         ReadinessPart(key="resume", label="Resume", weight=WEIGHTS["resume"], value=latest_review,
@@ -65,21 +77,21 @@ def overview(db: Database, user_id: str) -> DashboardOverview:
     return DashboardOverview(
         readiness=Readiness(score=score, parts=parts, formula=FORMULA),
         setup=_setup(resume.resume_count, interviews.completed_count, plan is not None, latest_review is not None),
-        next_actions=_next_actions(db, user_id, plan, plan_summary, resume.resume_count, latest_review,
+        next_actions=_next_actions(plan, checkins, plan_summary, resume.resume_count, latest_review,
                                    interviews.recent),
         today=plan_summary,
         interview_trend=[r.score for r in reversed(interviews.recent[:8])],
         latest_resume_score=latest_review,
         open_gaps=[GapItem(skill=s, source=src) for s, src in {g["skill"]: g["source"] for g in open_gaps}.items()][:8],
-        activity=_activity(db, user_id, plan),
+        activity=_activity(analyses, interview_rows, plan, tasks),
     )
 
 
-def _plan_completion(db: Database, user_id: str, plan: dict | None) -> int | None:
+def _plan_completion(plan: dict | None, tasks: list[dict]) -> int | None:
     if plan is None:
         return None
     today = planner.today()
-    window = planner.plan_tasks(db, user_id, plan["id"], today - timedelta(days=14), today - timedelta(days=1))
+    window = planner._window(tasks, today - timedelta(days=14), today - timedelta(days=1))
     planned = sum(t["minutes"] for t in window)
     if not planned:
         return None
@@ -96,14 +108,14 @@ def _setup(resumes: int, interviews: int, has_plan: bool, reviewed: bool) -> lis
     ]
 
 
-def _next_actions(db, user_id, plan, plan_summary, resumes, latest_review, recent_interviews) -> list[NextAction]:
+def _next_actions(plan, checkins, plan_summary, resumes, latest_review, recent_interviews) -> list[NextAction]:
     actions = []
     left = [t for t in plan_summary.today if t.status == "todo"]
     if left:
         minutes = sum(t.minutes for t in left)
         actions.append(NextAction(label=f"Finish today's {len(left)} task{'s' if len(left) > 1 else ''}",
                                   href="/dashboard/planner", reason=f"About {minutes} minutes left today"))
-    if plan is not None and planner.checkin_due(db, user_id, plan):
+    if plan is not None and planner.checkin_due(plan, checkins):
         actions.append(NextAction(label="Do your weekly check-in", href="/dashboard/planner",
                                   reason="Two minutes; it keeps your plan realistic"))
     if plan is None:
@@ -122,16 +134,15 @@ def _next_actions(db, user_id, plan, plan_summary, resumes, latest_review, recen
     return actions[:4]
 
 
-def _activity(db: Database, user_id: str, plan: dict | None) -> list[ActivityItem]:
+def _activity(analyses: list[dict], interviews: list[dict], plan: dict | None, tasks: list[dict]) -> list[ActivityItem]:
     items: list[ActivityItem] = []
-    for a in db.list("resume_analyses", user_id, columns="id,mode,status,overall_score,completed_at,created_at",
-                     limit=10):
+    for a in analyses:
         if a["status"] == "done":
             name = "JD match" if a["mode"] == "jd" else "Resume review"
             items.append(ActivityItem(kind="resume", title=f"{name}: {a['overall_score']}/100",
                                       at=a.get("completed_at") or a["created_at"],
                                       href=f"/dashboard/resume/analysis/{a['id']}"))
-    for i in db.list("interviews", user_id, columns="id,track,status,score,completed_at,created_at", limit=10):
+    for i in interviews:
         if i["status"] == "completed":
             track = TRACK_NAMES.get(i["track"], i["track"])
             items.append(ActivityItem(kind="interview", title=f"Mock interview ({track}): {i['score']}/100",
@@ -142,7 +153,7 @@ def _activity(db: Database, user_id: str, plan: dict | None) -> list[ActivityIte
                                   href="/dashboard/planner"))
         per_day: dict[str, list[int]] = defaultdict(list)
         since = planner.today() - timedelta(days=7)
-        for t in planner.plan_tasks(db, user_id, plan["id"], since, planner.today()):
+        for t in planner._window(tasks, since, planner.today()):
             if t["status"] == "done":
                 per_day[str(t["date"])[:10]].append(t["minutes"])
         for day, minutes in per_day.items():

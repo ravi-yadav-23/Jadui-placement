@@ -30,6 +30,24 @@ export const COMPANIES = {
   product: { label: 'Product / startups', hint: 'DSA rounds, projects, fundamentals' },
   top_product: { label: 'Top product', hint: 'FAANG-level: harder DSA, early LLD' },
 } as const
+/** "What usually gets in the way?" Each answer shows what it changes, so the question never feels like a quiz. */
+export const BLOCKERS = {
+  irregular_schedule: { label: 'My days are unpredictable', effect: 'A bigger buffer: we plan with less of your time' },
+  motivation: { label: 'I lose motivation', effect: 'Shorter sessions (45 min max) and small daily wins' },
+  dont_know_what: { label: "I don't know what to study next", effect: 'Every session lists exactly what to cover' },
+  stuck_on_problems: { label: 'I get stuck on problems too long', effect: 'Time-boxed practice with a when-to-look-at-the-answer rule' },
+  forgetting: { label: 'I forget what I studied', effect: 'One extra early review for every topic' },
+  distractions: { label: 'My phone distracts me', effect: 'One clear task per session, nothing open-ended' },
+} as const
+export const HISTORY = {
+  none: { label: 'Not yet', effect: 'We start from the basics of each round' },
+  oa_failed: { label: "Didn't clear online tests", effect: 'More timed DSA practice' },
+  interview_failed: { label: 'Cleared tests, rejected in interviews', effect: 'More mock interviews and explaining out loud' },
+  offers: { label: 'Have offers, want better', effect: 'Deeper topics for stronger companies' },
+} as const
+export const WORRIES = {
+  dsa: 'Coding / DSA', cs: 'CS fundamentals', design: 'System design', aptitude: 'Aptitude', communication: 'Speaking in interviews', projects: 'Projects',
+} as const
 export const RATING_SUBJECTS = [
   ['dsa', 'DSA'], ['os', 'Operating systems'], ['dbms', 'DBMS'], ['cn', 'Computer networks'], ['oop', 'OOP'],
   ['system_design', 'System design'], ['aptitude', 'Aptitude'],
