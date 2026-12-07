@@ -10,6 +10,7 @@ Two implementations share the same methods:
 
 from __future__ import annotations
 
+import contextvars
 import threading
 import uuid
 from collections.abc import Callable
@@ -19,6 +20,7 @@ from functools import lru_cache
 from typing import Any, Protocol
 
 from app.core.config import settings
+from app.core.timing import instrument_httpx
 
 
 def utc_now() -> str:
@@ -42,7 +44,8 @@ def parallel(*calls: Callable[[], Any]) -> list[Any]:
     that needs five lists waits for one round trip instead of five. Results come back in the order given."""
     if len(calls) <= 1:
         return [c() for c in calls]
-    return [f.result() for f in [_pool.submit(c) for c in calls]]
+    # Each call runs in a copy of this request's context, so its time still counts towards Server-Timing.
+    return [f.result() for f in [_pool.submit(contextvars.copy_context().run, c) for c in calls]]
 
 
 class Database(Protocol):
@@ -72,7 +75,8 @@ class SupabaseDatabase:
 
         self.client = create_client(settings.SUPABASE_URL, settings.SUPABASE_SERVICE_ROLE_KEY)
         self.bucket = settings.RESUME_STORAGE_BUCKET
-        _ = self.client.postgrest   # created lazily by supabase-py: build it now, before threads share it
+        # Created lazily by supabase-py: build it now, before threads share it, and time its calls (Server-Timing).
+        instrument_httpx(self.client.postgrest.session)
 
     def _scoped(self, table: str, user_id: str, columns: str = "*"):
         return self.client.table(table).select(columns).eq("user_id", user_id)
