@@ -126,3 +126,14 @@ def test_malformed_ids_are_not_found_not_a_crash():
 
     assert is_uuid("0b8e4a52-6c1e-4f53-9a7e-2f5d3c1b9e10")
     assert not is_uuid("abc") and not is_uuid("") and not is_uuid("1; drop table resumes")
+
+
+def test_parallel_inside_parallel_does_not_deadlock():
+    """The dashboard runs overviews in parallel and each overview reads in parallel too: more calls than workers."""
+    from app.core.db import parallel
+
+    def inner(i):
+        return sum(parallel(*[(lambda j=j: i * 100 + j) for j in range(10)]))
+
+    results = parallel(*[(lambda i=i: inner(i)) for i in range(40)])
+    assert results == [sum(i * 100 + j for j in range(10)) for i in range(40)]

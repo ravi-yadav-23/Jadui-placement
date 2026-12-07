@@ -2,19 +2,22 @@
 
 from collections import Counter
 
-from app.core.db import Database
+from app.core.db import Database, parallel
 from app.resume.schemas import RecentAnalysis, ResumeOverview
 
 ANALYSIS_COLUMNS = "id,resume_id,jd_id,mode,target_role,status,overall_score,created_at"
 
 
 def overview(db: Database, user_id: str) -> ResumeOverview:
-    resumes = db.list("resumes", user_id, columns="id,title,created_at", limit=100)
+    resumes, jds, analysis_rows, gaps = parallel(
+        lambda: db.list("resumes", user_id, columns="id,title,created_at", limit=100),
+        lambda: db.list("job_descriptions", user_id, columns="id,title", limit=100),
+        lambda: db.list("resume_analyses", user_id, columns=ANALYSIS_COLUMNS, limit=30),
+        lambda: db.list("skill_gaps", user_id, columns="skill,resolved_at,created_at", limit=300),
+    )
     titles = {r["id"]: r["title"] for r in resumes}
-    jd_titles = {j["id"]: j.get("title") for j in db.list("job_descriptions", user_id, columns="id,title", limit=100)}
-    analyses = [a for a in db.list("resume_analyses", user_id, columns=ANALYSIS_COLUMNS, limit=30)
-                if a["status"] == "done"]
-    gaps = db.list("skill_gaps", user_id, columns="skill,resolved_at,created_at", limit=300)
+    jd_titles = {j["id"]: j.get("title") for j in jds}
+    analyses = [a for a in analysis_rows if a["status"] == "done"]
     open_gaps = Counter(g["skill"] for g in gaps if not g.get("resolved_at"))
     return ResumeOverview(
         resume_count=len(resumes),

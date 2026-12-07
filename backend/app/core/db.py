@@ -27,7 +27,10 @@ def utc_now() -> str:
     return datetime.now(UTC).isoformat()
 
 
-_pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="db")
+_pool = ThreadPoolExecutor(max_workers=16, thread_name_prefix="db")
+# parallel() inside parallel() (e.g. the dashboard runs the resume overview, which reads in parallel itself) uses its
+# own pool: inner calls queued behind outer calls that wait for them would deadlock a single pool.
+_nested_pool = ThreadPoolExecutor(max_workers=16, thread_name_prefix="db-nested")
 
 
 def is_uuid(value: str) -> bool:
@@ -42,10 +45,12 @@ def is_uuid(value: str) -> bool:
 def parallel(*calls: Callable[[], Any]) -> list[Any]:
     """Run independent reads at the same time. Every Supabase call is a network round trip (~0.2-1 s), so a page
     that needs five lists waits for one round trip instead of five. Results come back in the order given."""
-    if len(calls) <= 1:
+    thread = threading.current_thread().name
+    if len(calls) <= 1 or thread.startswith("db-nested"):
         return [c() for c in calls]
+    pool = _nested_pool if thread.startswith("db") else _pool
     # Each call runs in a copy of this request's context, so its time still counts towards Server-Timing.
-    return [f.result() for f in [_pool.submit(contextvars.copy_context().run, c) for c in calls]]
+    return [f.result() for f in [pool.submit(contextvars.copy_context().run, c) for c in calls]]
 
 
 class Database(Protocol):

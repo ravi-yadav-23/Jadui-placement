@@ -4,12 +4,16 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 
-from app.core.db import Database
+from app.core.db import Database, parallel
 from app.interview.schemas import InterviewOverview, RecentInterview
 
 
 def overview(db: Database, user_id: str) -> InterviewOverview:
-    rows = db.list("interviews", user_id, columns="id,track,status,score,report,created_at", limit=30)
+    rows, gaps = parallel(
+        lambda: db.list("interviews", user_id, columns="id,track,status,score,report,created_at", limit=30),
+        lambda: db.list("skill_gaps", user_id, columns="skill,source,resolved_at,created_at", limit=300,
+                        source="interview"),
+    )
     done = [r for r in rows if r["status"] == "completed" and r.get("report") and r["report"]["questions"]]
 
     topics: dict[str, list[int]] = defaultdict(list)
@@ -21,7 +25,6 @@ def overview(db: Database, user_id: str) -> InterviewOverview:
             dimensions[name].append(anchor)
     dimension_means = {name: sum(v) / len(v) for name, v in dimensions.items()}
 
-    gaps = db.list("skill_gaps", user_id, columns="skill,source,resolved_at,created_at", limit=300, source="interview")
     open_gaps = Counter(g["skill"] for g in gaps if not g.get("resolved_at"))
     last_five = [r["score"] for r in done[:5]]
     return InterviewOverview(
