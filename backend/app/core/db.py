@@ -28,6 +28,15 @@ def utc_now() -> str:
 _pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="db")
 
 
+def is_uuid(value: str) -> bool:
+    """Row ids are UUIDs. A malformed id in a URL ("/resumes/abc") would make Postgres raise; treat it as not found."""
+    try:
+        uuid.UUID(str(value))
+        return True
+    except ValueError:
+        return False
+
+
 def parallel(*calls: Callable[[], Any]) -> list[Any]:
     """Run independent reads at the same time. Every Supabase call is a network round trip (~0.2-1 s), so a page
     that needs five lists waits for one round trip instead of five. Results come back in the order given."""
@@ -72,6 +81,8 @@ class SupabaseDatabase:
         return self.client.table(table).insert({**row, "user_id": user_id}).execute().data[0]
 
     def get(self, table, user_id, row_id):
+        if not is_uuid(row_id):
+            return None
         rows = self._scoped(table, user_id).eq("id", row_id).limit(1).execute().data
         return rows[0] if rows else None
 
@@ -89,12 +100,16 @@ class SupabaseDatabase:
         return query.order("created_at", desc=True).limit(limit).execute().data
 
     def update(self, table, user_id, row_id, fields):
+        if not is_uuid(row_id):
+            return None
         rows = (
             self.client.table(table).update(fields).eq("user_id", user_id).eq("id", row_id).execute().data
         )
         return rows[0] if rows else None
 
     def delete(self, table, user_id, row_id):
+        if not is_uuid(row_id):
+            return
         self.client.table(table).delete().eq("user_id", user_id).eq("id", row_id).execute()
 
     def count_since(self, table, user_id, since_iso):

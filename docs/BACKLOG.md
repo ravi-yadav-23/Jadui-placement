@@ -82,3 +82,28 @@ No new migrations are needed.
 - [ ] **Check `GET /health`** on the deployed backend lists all three models. When your resume failed on 26 Nov
       and 2 Dec, the saved logs show Gemini 503s and no Groq attempt at all, which means that server process had no
       `GROQ_API_KEY` (an empty `GROQ_API_KEY` set in your shell overrides `backend/.env`).
+
+## Sign-in "Failed to fetch", errors and cold starts (2026-12-07)
+
+Sign-in on jadui-placement.vercel.app failed with a CORS error and "Failed to fetch". Supabase itself answered
+correctly; the browser's request to `*.supabase.co` was cut off on the way (some Indian ISPs have blocked that domain
+since Feb 2026). The browser now reaches Supabase only through `/sb/*` on our own domain (`next.config.js`
+rewrite, `src/lib/supabase.ts`). Sign-in, token refresh and `/auth/v1/user` were verified through the proxy with a
+throwaway account (deleted afterwards). Sessions stay signed in: the storage key is unchanged.
+
+- [ ] **Email links still point at supabase.co.** Confirmation and password-reset emails link to
+      `https://<project>.supabase.co/auth/v1/verify`, which the same ISPs block. In Supabase → Authentication →
+      Email Templates, change the link in each template to our own page:
+      - Confirm signup: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/dashboard`
+      - Reset password: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`
+      - Magic link: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=magiclink`
+      - Change email: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email_change`
+- [ ] **Supabase → Authentication → URL Configuration:** Site URL `https://jadui-placement.vercel.app`; add
+      `https://jadui-placement.vercel.app/**` and `http://localhost:3000/**` to Redirect URLs.
+- [ ] **Add `GROQ_API_KEY` on Render.** The deployed `/health` lists only the two Gemini models, so there is no
+      fallback when Gemini is overloaded.
+- [ ] **Render free plan sleeps after 15 idle minutes** and took 50 s to answer the first request on 7 Dec. The app
+      now pings `/health` on every page load and shows "Starting the server…" instead of looking broken. To remove
+      the wait entirely, move to a paid instance (or ping `/health` every 10 minutes from an uptime monitor).
+- [ ] Rate limits: Supabase counts sign-in attempts per IP. Through the proxy, requests arrive from Vercel's IPs;
+      if many users ever share a limit, raise it in Supabase → Authentication → Rate Limits.

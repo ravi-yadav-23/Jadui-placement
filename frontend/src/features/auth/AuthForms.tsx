@@ -8,6 +8,7 @@ import { Button, Field, Input, Notice } from '@/components/ui'
 import { Logo } from '@/components/shell/Logo'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from './AuthProvider'
+import { authErrorMessage, linkErrorFromUrl } from './errors'
 
 export function AuthLayout({ title, subtitle, children, footer }: {
   title: string; subtitle?: string; children: ReactNode; footer?: ReactNode
@@ -31,11 +32,17 @@ export function AuthLayout({ title, subtitle, children, footer }: {
   )
 }
 
+/** Only same-site paths: "//evil.com" or "/\evil.com" would leave the site. */
+export function safeNext(next: string | null | undefined, fallback = '/dashboard'): string {
+  if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return fallback
+  return next
+}
+
 function useRedirectIfSignedIn() {
   const { user } = useAuth()
   const router = useRouter()
   const next = useSearchParams().get('next') || '/dashboard'
-  useEffect(() => { if (user) router.replace(next.startsWith('/') ? next : '/dashboard') }, [user, router, next])
+  useEffect(() => { if (user) router.replace(safeNext(next)) }, [user, router, next])
 }
 
 export function LoginForm() {
@@ -44,15 +51,21 @@ export function LoginForm() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  useEffect(() => { const linkError = linkErrorFromUrl(); if (linkError) setError(linkError) }, [])
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!supabase) return
+    if (!supabase || busy) return
     setBusy(true)
     setError('')
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) setError(error.message === 'Invalid login credentials' ? 'Wrong email or password.' : error.message)
-    setBusy(false)
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+      if (error) setError(authErrorMessage(error))
+    } catch (err) {
+      setError(authErrorMessage(err))
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -78,21 +91,29 @@ export function SignupForm() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!supabase) return
+    if (!supabase || busy) return
+    if (!form.name.trim()) return setError('Tell us your name.')
     if (form.password.length < 8) return setError('Use at least 8 characters for your password.')
     setBusy(true)
     setError('')
-    const { data, error } = await supabase.auth.signUp({
-      email: form.email, password: form.password,
-      options: { data: { full_name: form.name.trim() }, emailRedirectTo: `${window.location.origin}/dashboard` },
-    })
-    if (error) setError(error.message)
-    else if (!data.session) setSent(true)   // email confirmation is on: the session starts after the link is clicked
-    setBusy(false)
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: form.email.trim(), password: form.password,
+        options: { data: { full_name: form.name.trim() }, emailRedirectTo: `${window.location.origin}/dashboard` },
+      })
+      if (error) setError(authErrorMessage(error))
+      // With email confirmation on, Supabase answers an existing email with a user that has no identities (no error).
+      else if (data.user && data.user.identities?.length === 0) setError('An account with this email already exists. Sign in instead.')
+      else if (!data.session) setSent(true)   // email confirmation is on: the session starts after the link is clicked
+    } catch (err) {
+      setError(authErrorMessage(err))
+    } finally {
+      setBusy(false)
+    }
   }
 
   if (sent) {
-    return <Notice tone="primary">Check {form.email} for a confirmation link, then come back and sign in.</Notice>
+    return <Notice tone="primary">Check {form.email.trim()} for a confirmation link (look in spam too), then come back and sign in.</Notice>
   }
   return (
     <form onSubmit={submit} className="space-y-4">
@@ -115,37 +136,69 @@ export function ForgotForm() {
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!supabase) return
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/auth/reset` })
-    if (error) setError(error.message)
-    else setSent(true)
+    if (!supabase || busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/auth/reset` })
+      if (error) setError(authErrorMessage(error))
+      else setSent(true)
+    } catch (err) {
+      setError(authErrorMessage(err))
+    } finally {
+      setBusy(false)
+    }
   }
-  if (sent) return <Notice tone="primary">If an account exists for {email}, a reset link is on its way.</Notice>
+  if (sent) return <Notice tone="primary">If an account exists for {email.trim()}, a reset link is on its way (check spam too).</Notice>
   return (
     <form onSubmit={submit} className="space-y-4">
       <Field label="Email" htmlFor="email">
         <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
       </Field>
       {error && <Notice>{error}</Notice>}
-      <Button type="submit" className="w-full" disabled={!supabase}>Send reset link</Button>
+      <Button type="submit" className="w-full" loading={busy} disabled={!supabase}>Send reset link</Button>
     </form>
   )
 }
 
-/** Opened from the reset email: Supabase reads the recovery token from the URL and starts a session. */
+/** Opened from the reset email: Supabase reads the recovery token from the URL (or /auth/confirm did) and starts a session. */
 export function ResetForm() {
   const router = useRouter()
+  const { user, loading } = useAuth()
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [linkError, setLinkError] = useState<string | null>(null)
+  useEffect(() => { setLinkError(linkErrorFromUrl()) }, [])
+
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!supabase) return
+    if (!supabase || busy) return
     if (password.length < 8) return setError('Use at least 8 characters.')
-    const { error } = await supabase.auth.updateUser({ password })
-    if (error) setError(error.message)
-    else router.replace('/dashboard')
+    setBusy(true)
+    setError('')
+    try {
+      const { error } = await supabase.auth.updateUser({ password })
+      if (error) setError(authErrorMessage(error))
+      else router.replace('/dashboard')
+    } catch (err) {
+      setError(authErrorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (loading) return null
+  if (!user) {
+    return (
+      <Notice tone="warning">
+        {linkError || 'Open this page from the reset link in your email.'}{' '}
+        <Link href="/auth/forgot" className="font-medium underline">Send a new link</Link>
+      </Notice>
+    )
   }
   return (
     <form onSubmit={submit} className="space-y-4">
@@ -153,7 +206,7 @@ export function ResetForm() {
         <Input id="password" type="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
       </Field>
       {error && <Notice>{error}</Notice>}
-      <Button type="submit" className="w-full" disabled={!supabase}>Save password</Button>
+      <Button type="submit" className="w-full" loading={busy} disabled={!supabase}>Save password</Button>
     </form>
   )
 }

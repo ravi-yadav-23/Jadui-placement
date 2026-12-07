@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.coach.api import router as coach_v2_router
 from app.core.config import settings
-from app.core.errors import register_error_handlers
+from app.core.errors import CatchAllErrors, register_error_handlers
 from app.dashboard.api import router as dashboard_v2_router
 from app.interview.api import router as interview_v2_router
 from app.llm.client import configured_models
@@ -14,6 +14,9 @@ from app.resume.api import router as resume_v2_router
 
 app = FastAPI(title="Jadui Placement API")
 
+# Order matters: the middleware added last runs first. CORS must wrap the crash handler so a 500 still carries
+# Access-Control-Allow-Origin (without it the browser hides the error behind "Failed to fetch").
+app.add_middleware(CatchAllErrors)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.ALLOWED_ORIGINS,

@@ -34,16 +34,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false)
       return
     }
-    supabase.auth.getSession().then(({ data }) => {
-      setUser(data.session ? toUser(data.session.user) : null)
-      setLoading(false)
-    })
+    // If this fails (offline, sign-in service unreachable) show the signed-out state instead of spinning forever.
+    supabase.auth.getSession()
+      .then(({ data }) => setUser(data.session ? toUser(data.session.user) : null))
+      .catch(() => setUser(null))
+      .finally(() => setLoading(false))
     const { data } = supabase.auth.onAuthStateChange((_event, session) => setUser(session ? toUser(session.user) : null))
     return () => data.subscription.unsubscribe()
   }, [])
 
   const signOut = async () => {
-    await supabase?.auth.signOut()
+    if (supabase) {
+      // Offline, the server-side sign-out fails; still forget the session on this device.
+      const { error } = await supabase.auth.signOut().catch((err) => ({ error: err }))
+      if (error) await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined)
+    }
     setUser(null)
   }
 
