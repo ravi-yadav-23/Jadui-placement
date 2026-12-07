@@ -2,7 +2,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
 
+import { useAuth } from '@/features/auth/AuthProvider'
 import { api, ApiError } from '@/lib/api/client'
+import { readSnapshot, removeSnapshot, writeSnapshot } from '@/lib/snapshot'
 import { isoDate } from '@/lib/utils'
 import type { CheckinRequest, PlanDetail, PlannerProfile, PlanPreview, PlanTask, ProfileResponse } from '@/lib/api/types'
 
@@ -39,23 +41,32 @@ function seedWeek(client: ReturnType<typeof useQueryClient>, plan: PlanDetail) {
   client.setQueryData(plannerKeys.tasks(start, end), week)
 }
 
-/** The active plan, or null if the user has none yet (404 is a normal state here). */
+/**
+ * The active plan, or null if the user has none yet (404 is a normal state here).
+ * Opens instantly with the copy from the last visit (`isPlaceholderData`) while the fresh one loads.
+ */
 export function useCurrentPlan() {
   const client = useQueryClient()
+  const { user } = useAuth()
   const wasPending = useRef(false)
   return useQuery({
     queryKey: plannerKeys.plan,
+    placeholderData: () => readSnapshot<PlanDetail>(user?.id, 'plan'),
     queryFn: async () => {
       try {
         const plan = await api<PlanDetail>('/plans/current')
         seedWeek(client, plan)
+        writeSnapshot(user?.id, 'plan', plan)
         // Tailoring rebuilds the topics: refresh everything that shows tasks once it lands.
         const pending = plan.tailoring?.status === 'pending'
         if (wasPending.current && !pending) client.invalidateQueries({ queryKey: ['dashboard'] })
         wasPending.current = pending
         return plan
       } catch (error) {
-        if (error instanceof ApiError && error.status === 404) return null
+        if (error instanceof ApiError && error.status === 404) {
+          removeSnapshot('plan')
+          return null
+        }
         throw error
       }
     },
@@ -64,11 +75,13 @@ export function useCurrentPlan() {
   })
 }
 
-export function usePlanTasks(start: string, end: string, enabled = true) {
+/** `placeholder`: tasks from the last visit's plan, shown (without fetching) until the fresh plan seeds this week. */
+export function usePlanTasks(start: string, end: string, enabled = true, placeholder?: PlanTask[]) {
   return useQuery({
     queryKey: plannerKeys.tasks(start, end),
     queryFn: () => api<PlanTask[]>(`/plans/current/tasks?start=${start}&end=${end}`),
-    enabled,
+    enabled: enabled && !placeholder,
+    placeholderData: placeholder?.filter((t) => t.date >= start && t.date <= end),
     staleTime: 30_000,
   })
 }

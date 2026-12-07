@@ -10,6 +10,7 @@ import { useTheme, type Theme } from '@/features/auth/theme'
 import { usePlannerProfile } from '@/features/planner/hooks'
 import { COMPANIES, LANGUAGES, ROLES } from '@/features/planner/labels'
 import { api } from '@/lib/api/client'
+import { clearSnapshots } from '@/lib/snapshot'
 
 export default function SettingsPage() {
   const { user, signOut } = useAuth()
@@ -78,6 +79,7 @@ function DangerZone() {
     try {
       await api<void>('/me/data', { method: 'DELETE' })
       client.clear()
+      clearSnapshots()
       router.replace('/dashboard')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not delete your data.')

@@ -32,6 +32,18 @@ test('questionnaire -> preview -> plan -> tick a task -> today dashboard', async
   // The checklist hides once every setup step is done (the resume and interview specs may finish first).
   const checklist = page.getByTestId('setup-checklist')
   if (await checklist.count()) await expect(checklist).toContainText('Create your study plan')
+
+  // Coming back: the plan from the last visit shows at once (read-only, "Updating…") while the fresh one loads.
+  await page.route('**/api/v2/plans/current', async (route) => {
+    await new Promise((r) => setTimeout(r, 2500))
+    await route.continue()
+  })
+  await page.goto('/dashboard/planner')
+  await expect(page.getByTestId('updating')).toBeVisible()
+  await expect(page.getByTestId('today-block')).toBeVisible()
+  await expect(page.getByTestId('today-block').getByRole('checkbox').first()).toBeDisabled()
+  await expect(page.getByTestId('updating')).toBeHidden({ timeout: 10_000 })
+  await expect(page.getByTestId('today-block').getByRole('checkbox').first()).toBeEnabled()
 })
 
 test('coach answers from the plan and its action button works', async ({ page }) => {

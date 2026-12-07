@@ -10,18 +10,15 @@ from app.planner.schemas import PlannerOverview
 
 
 def overview(db: Database, user_id: str) -> PlannerOverview:
-    plan = db.find_one("plans", user_id, status="active")
-    if plan is None:
+    active = service.load_active(db, user_id)
+    if active is None:
         return PlannerOverview(has_plan=False)
-    return overview_of(db, user_id, plan)
+    return overview_of(service.refreshed(db, user_id, active))
 
 
-def overview_of(db: Database, user_id: str, plan: dict, tasks: list[dict] | None = None) -> PlannerOverview:
-    if tasks is None:
-        tasks = db.list("plan_tasks", user_id, limit=3000, plan_id=plan["id"])
-    if service.needs_refresh(plan, tasks):
-        plan = service.refresh(db, user_id, plan, tasks)
-        tasks = db.list("plan_tasks", user_id, limit=3000, plan_id=plan["id"])
+def overview_of(active: service.ActivePlan) -> PlannerOverview:
+    """From an already loaded (and re-planned, see `service.refreshed`) plan: no database calls."""
+    plan, tasks = active.plan, active.tasks
     tasks = service._window(tasks)
     now = service.today()
     monday = now - timedelta(days=now.weekday())

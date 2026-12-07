@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Check, Lightbulb, Minus, Plus, Target, TrendingUp } from 'lucide-react'
 
 import { Badge, Button, Card, CardHeader, Field, Notice, Progress, Segmented, Spinner, Textarea } from '@/components/ui'
-import type { PlanDetail } from '@/lib/api/types'
+import type { PlanDetail, PlanTask } from '@/lib/api/types'
 import { cn, formatDay, formatMinutes, formatWeekday, isoDate } from '@/lib/utils'
 import { useCheckin, usePlanTasks } from '../hooks'
 import { PHASE_HINT, subjectLabel } from '../labels'
@@ -17,10 +17,10 @@ function addDays(iso: string, days: number) {
 }
 
 /** The next seven days, one block per day. */
-export function WeekView({ readOnly = false }: { readOnly?: boolean }) {
+export function WeekView({ readOnly = false, placeholder }: { readOnly?: boolean; placeholder?: PlanTask[] }) {
   const today = isoDate()
   const end = addDays(today, 6)
-  const tasks = usePlanTasks(today, end)
+  const tasks = usePlanTasks(today, end, true, placeholder)
   if (tasks.isLoading) return <Spinner label="Loading tasks…" />
   if (tasks.error) return <Notice>{tasks.error.message}</Notice>
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i))

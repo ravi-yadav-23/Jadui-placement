@@ -107,3 +107,25 @@ throwaway account (deleted afterwards). Sessions stay signed in: the storage key
       the wait entirely, move to a paid instance (or ping `/health` every 10 minutes from an uptime monitor).
 - [ ] Rate limits: Supabase counts sign-in attempts per IP. Through the proxy, requests arrive from Vercel's IPs;
       if many users ever share a limit, raise it in Supabase → Authentication → Rate Limits.
+
+## Planner / Today take 7-8 s to open (2026-12-07)
+
+Measured with the new `Server-Timing` header (every API response has it: `app` = time inside the server, `db` =
+Supabase calls). Every Supabase call from Render took 250-700 ms, because the two are on different continents:
+Supabase is in **Singapore** (AWS ap-southeast-1), Render in its default US region. A page that needed six calls in a
+row took 3-4 s on the server alone, plus ~1 s each way between India and the US.
+
+Done in code: the plan comes with its tasks, topics and check-ins in one call; a re-plan writes everything at once
+and doesn't read it back (GET /plans/current: 2 rounds -> 1; with a re-plan: ~6 -> 3); the dashboard shares that;
+sign-in keys cached for a day and fetched at start-up; the planner and Today open instantly with the last visit's copy
+("Updating…") while the fresh one loads.
+
+- [ ] **Move the backend to Render's Singapore region** (the biggest remaining win: database calls drop from
+      ~300 ms to ~5-20 ms, and India is ~60 ms from Singapore instead of ~250 ms from the US). Render can't change
+      the region of an existing service, so:
+      1. Render → New → Web Service → same repo, root `backend`, **Region: Singapore**, same build/start commands.
+      2. Copy every environment variable from the old service (Environment → "Export"/copy), incl. `GROQ_API_KEY`.
+      3. When its `/health` answers, set `NEXT_PUBLIC_BACKEND_URL` on Vercel to the new URL and redeploy Vercel.
+      4. Add the new URL nowhere else (CORS lists the Vercel site, not the backend). Delete the old service.
+- [ ] If the server ever runs more than one process (e.g. `--workers 2`), the per-user re-plan lock in
+      `planner/service.py` (`refreshed`) no longer covers every request; move it to the database then.

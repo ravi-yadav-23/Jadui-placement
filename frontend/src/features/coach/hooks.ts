@@ -1,11 +1,23 @@
 /** Coach chat + dashboard queries. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { useAuth } from '@/features/auth/AuthProvider'
 import { api } from '@/lib/api/client'
 import type { CoachMessage, DashboardOverview } from '@/lib/api/types'
+import { readSnapshot, writeSnapshot } from '@/lib/snapshot'
 
+/** Opens instantly with the copy from the last visit (`isPlaceholderData`) while the fresh one loads. */
 export function useDashboard() {
-  return useQuery({ queryKey: ['dashboard'], queryFn: () => api<DashboardOverview>('/dashboard') })
+  const { user } = useAuth()
+  return useQuery({
+    queryKey: ['dashboard'],
+    placeholderData: () => readSnapshot<DashboardOverview>(user?.id, 'dashboard'),
+    queryFn: async () => {
+      const data = await api<DashboardOverview>('/dashboard')
+      writeSnapshot(user?.id, 'dashboard', data)
+      return data
+    },
+  })
 }
 
 export function useCoachMessages() {

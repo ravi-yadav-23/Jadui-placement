@@ -9,6 +9,7 @@ import { useCurrentPlan, useReplan } from '@/features/planner/hooks'
 import { CheckinCard, ProgressView, RoadmapView, TailoringCard, WeekView } from '@/features/planner/components/PlanViews'
 import Link from 'next/link'
 import { formatDay } from '@/lib/utils'
+import { UpdatingBadge } from '@/components/ui/UpdatingBadge'
 
 type Tab = 'week' | 'roadmap' | 'progress'
 
@@ -38,18 +39,20 @@ function Planner() {
   }
 
   const data = plan.data
+  const saved = plan.isPlaceholderData   // last visit's copy on screen while the fresh one loads
   return (
     <>
       <PageHeader title="Planner"
         description={<>Target {formatDay(data.target_date)} · {data.hours_per_week} h/week usable {data.feasibility.on_track
           ? <Badge tone="success" className="ml-1">On track</Badge> : <Badge tone="warning" className="ml-1">Behind</Badge>}</>}
         actions={<>
-          <Button variant="secondary" size="sm" onClick={() => replan.mutate()} loading={replan.isPending} title="Rebuild the coming days from today">
+          {saved && <UpdatingBadge />}
+          <Button variant="secondary" size="sm" onClick={() => replan.mutate()} loading={replan.isPending} disabled={saved} title="Rebuild the coming days from today">
             {!replan.isPending && <RefreshCw className="h-3.5 w-3.5" />} Re-plan
           </Button>
           <ButtonLink href="/dashboard/planner/setup" variant="secondary" size="sm"><SlidersHorizontal className="h-3.5 w-3.5" /> Edit answers</ButtonLink>
         </>} />
-      {data.checkin_due && <div className="mb-6"><CheckinCard /></div>}
+      {data.checkin_due && !saved && <div className="mb-6"><CheckinCard /></div>}
       {data.tailoring?.status === 'pending' && tab === 'week' && <div className="mb-6"><TailoringCard plan={data} /></div>}
       {!!data.new_gaps?.length && (
         <Notice tone="warning" className="mb-6">
@@ -61,7 +64,8 @@ function Planner() {
         <Tabs<Tab> value={tab} onChange={setTab} tabs={[
           { value: 'week', label: 'This week' }, { value: 'roadmap', label: 'Roadmap' }, { value: 'progress', label: 'Progress' }]} />
       </div>
-      {tab === 'week' && <WeekView readOnly={data.tailoring?.status === 'pending'} />}
+      {tab === 'week' && <WeekView readOnly={saved || data.tailoring?.status === 'pending'}
+        placeholder={saved ? data.upcoming_tasks ?? [] : undefined} />}
       {tab === 'roadmap' && <RoadmapView plan={data} />}
       {tab === 'progress' && <ProgressView plan={data} />}
     </>

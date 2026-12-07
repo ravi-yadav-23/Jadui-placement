@@ -6,6 +6,7 @@ import { ArrowRight, Check, CircleDashed, FileText, Flame, Mic, CalendarCheck, S
 import { Badge, ButtonLink, Card, CardHeader, EmptyState, Progress, Skeleton, Sparkline, Notice } from '@/components/ui'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useDashboard } from '@/features/coach/hooks'
+import { UpdatingBadge } from '@/components/ui/UpdatingBadge'
 import { TaskRow } from '@/features/planner/components/TaskRow'
 import type { DashboardOverview } from '@/lib/api/types'
 import { cn, formatDay, formatMinutes, scoreTone, timeAgo, TONE_TEXT } from '@/lib/utils'
@@ -28,6 +29,7 @@ export default function TodayPage() {
       <header className="mb-6">
         <p className="text-sm text-fg-muted">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
         <h1 className="mt-1 text-2xl">{greeting()}, {user?.name}</h1>
+        {dashboard.isPlaceholderData && <div className="mt-2"><UpdatingBadge /></div>}
       </header>
 
       {dashboard.error && <Notice className="mb-6">{dashboard.error.message}</Notice>}
@@ -37,7 +39,7 @@ export default function TodayPage() {
           {data.setup.some((s) => !s.done) && <SetupChecklist steps={data.setup} />}
           <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
             <div className="space-y-6">
-              <TodayTasks data={data} />
+              <TodayTasks data={data} readOnly={dashboard.isPlaceholderData} />
               <NextActions data={data} />
             </div>
             <div className="space-y-6">
@@ -93,7 +95,7 @@ function SetupChecklist({ steps }: { steps: DashboardOverview['setup'] }) {
   )
 }
 
-function TodayTasks({ data }: { data: DashboardOverview }) {
+function TodayTasks({ data, readOnly = false }: { data: DashboardOverview; readOnly?: boolean }) {
   const today = data.today
   const tasks = today.today ?? []
   const left = tasks.filter((t) => t.status === 'todo')
@@ -113,7 +115,7 @@ function TodayTasks({ data }: { data: DashboardOverview }) {
           <p className="py-6 text-center text-sm text-fg-muted">Nothing planned today: it&apos;s a rest day or a busy day you marked.</p>
         )}
         {today.has_plan && tasks.length > 0 && (
-          <ul className="divide-y divide-border">{tasks.map((t) => <TaskRow key={t.id} task={t} />)}</ul>
+          <ul className="divide-y divide-border">{tasks.map((t) => <TaskRow key={t.id} task={t} readOnly={readOnly} />)}</ul>
         )}
       </div>
     </Card>

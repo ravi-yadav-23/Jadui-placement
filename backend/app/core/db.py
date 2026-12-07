@@ -52,10 +52,12 @@ class Database(Protocol):
     def insert(self, table: str, user_id: str, row: dict) -> dict: ...
     def get(self, table: str, user_id: str, row_id: str) -> dict | None: ...
     def find_one(self, table: str, user_id: str, **equals: Any) -> dict | None: ...
+    def find_one_with(self, table: str, user_id: str, children: tuple[str, ...], foreign_key: str,
+                      **equals: Any) -> dict | None: ...
     def list(self, table: str, user_id: str, columns: str = "*", limit: int = 50, **equals: Any) -> list[dict]: ...
     def update(self, table: str, user_id: str, row_id: str, fields: dict) -> dict | None: ...
     def delete(self, table: str, user_id: str, row_id: str) -> None: ...
-    def insert_many(self, table: str, user_id: str, rows: list[dict]) -> None: ...
+    def insert_many(self, table: str, user_id: str, rows: list[dict]) -> list[dict]: ...
     def delete_many(self, table: str, user_id: str, row_ids: list[str]) -> None: ...
     def update_many(self, table: str, user_id: str, row_ids: list[str], fields: dict) -> None: ...
     def save_rows(self, table: str, user_id: str, rows: list[dict]) -> None: ...
@@ -97,6 +99,15 @@ class SupabaseDatabase:
         rows = query.order("created_at", desc=True).limit(1).execute().data
         return rows[0] if rows else None
 
+    def find_one_with(self, table, user_id, children, foreign_key, **equals):
+        """The newest matching row with its child rows embedded (`row[child] = [...]`), in ONE round trip.
+        PostgREST follows the foreign key itself; `foreign_key` is only needed by the in-memory version."""
+        query = self._scoped(table, user_id, ",".join(["*", *(f"{child}(*)" for child in children)]))
+        for column, value in equals.items():
+            query = query.eq(column, value)
+        rows = query.order("created_at", desc=True).limit(1).execute().data
+        return rows[0] if rows else None
+
     def list(self, table, user_id, columns="*", limit=50, **equals):
         query = self._scoped(table, user_id, columns)
         for column, value in equals.items():
@@ -127,8 +138,9 @@ class SupabaseDatabase:
         return resp.count or 0
 
     def insert_many(self, table, user_id, rows):
-        if rows:
-            self.client.table(table).insert([{**row, "user_id": user_id} for row in rows]).execute()
+        if not rows:
+            return []
+        return self.client.table(table).insert([{**row, "user_id": user_id} for row in rows]).execute().data
 
     def delete_many(self, table, user_id, row_ids):
         if row_ids:
@@ -197,6 +209,13 @@ class InMemoryDatabase:
                 return dict(row)
         return None
 
+    def find_one_with(self, table, user_id, children, foreign_key, **equals):
+        row = self.find_one(table, user_id, **equals)
+        if row is None:
+            return None
+        embedded = {child: self.list(child, user_id, limit=10**6, **{foreign_key: row["id"]}) for child in children}
+        return {**row, **embedded}
+
     def list(self, table, user_id, columns="*", limit=50, **equals):
         rows = [r for r in self._owned(table, user_id) if all(r.get(k) == v for k, v in equals.items())]
         return [dict(r) for r in rows[:limit]]
@@ -214,8 +233,7 @@ class InMemoryDatabase:
             del self._table(table)[row_id]
 
     def insert_many(self, table, user_id, rows):
-        for row in rows:
-            self.insert(table, user_id, row)
+        return [self.insert(table, user_id, row) for row in rows]
 
     def delete_many(self, table, user_id, row_ids):
         for row_id in row_ids:

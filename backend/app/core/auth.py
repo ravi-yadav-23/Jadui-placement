@@ -30,8 +30,15 @@ class CurrentUser:
 
 @lru_cache(maxsize=1)
 def _jwks_client() -> jwt.PyJWKClient:
-    # PyJWKClient caches the downloaded keys, so this is one HTTP call per key rotation.
-    return jwt.PyJWKClient(f"{settings.SUPABASE_URL}/auth/v1/.well-known/jwks.json")
+    # The key set is cached for a day (PyJWT's default is 5 minutes, i.e. an extra ~0.5 s call to Supabase on many
+    # requests). A token signed with a new key still works: an unknown key id makes PyJWKClient fetch again.
+    return jwt.PyJWKClient(f"{settings.SUPABASE_URL}/auth/v1/.well-known/jwks.json", lifespan=86_400, timeout=10)
+
+
+def warm_up() -> None:
+    """Fetch the signing keys before the first request needs them."""
+    if settings.SUPABASE_URL:
+        _jwks_client().fetch_data()
 
 
 ASYMMETRIC_ALGORITHMS = {"ES256", "RS256"}

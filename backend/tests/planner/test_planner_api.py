@@ -156,3 +156,38 @@ def test_summary_and_ownership(client):
 def test_target_date_must_be_reasonable(client):
     resp = client.post("/api/v2/plans/preview", json={**PROFILE, "target_date": MONDAY.isoformat()}, headers=auth())
     assert resp.status_code == 422 and resp.json()["error"]["code"] == "bad_target_date"
+
+
+def test_replanned_view_matches_what_is_stored(client, db, _today):
+    """The re-plan works out the new tasks and topics itself instead of reading them back: they must match the DB."""
+    create(client)
+    _today["today"] = MONDAY + timedelta(days=3)
+    view = client.get("/api/v2/plans/current", headers=auth()).json()
+    stored = db.list("plan_tasks", "user-a", limit=10**6, plan_id=view["id"])
+    window = service._window(stored, _today["today"] - timedelta(days=1), _today["today"] + timedelta(days=7))
+    assert [t["id"] for t in view["upcoming_tasks"]] == [t["id"] for t in window]
+    assert [t["status"] for t in view["upcoming_tasks"]] == [t["status"] for t in window]
+    assert db.get("plans", "user-a", view["id"])["refreshed_on"] == _today["today"].isoformat()
+
+
+def test_two_pages_loading_together_replan_once(client, db, _today):
+    """Today page + planner opened together: the second request sees the first re-plan instead of duplicating it."""
+    create(client)
+    _today["today"] = MONDAY + timedelta(days=3)
+    first = service.load_active(db, "user-a")
+    second = service.load_active(db, "user-a")          # loaded before the first one re-plans
+    service.refreshed(db, "user-a", first)
+    after_one = len(db.list("plan_tasks", "user-a", limit=10**6))
+    service.refreshed(db, "user-a", second)
+    assert len(db.list("plan_tasks", "user-a", limit=10**6)) == after_one
+
+
+def test_plan_loads_with_tasks_topics_and_checkins_in_one_call(client, db):
+    plan = create(client)
+    calls = []
+    original = db.find_one_with
+    db.find_one_with = lambda *a, **k: calls.append(a) or original(*a, **k)
+    active = service.load_active(db, "user-a")
+    assert len(calls) == 1 and active.plan["id"] == plan["id"]
+    assert active.tasks and active.topics and active.checkins == []
+    assert "plan_tasks" not in active.plan

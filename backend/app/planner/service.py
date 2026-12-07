@@ -18,7 +18,10 @@ Speed: every database call is a network round trip, so reads that don't depend o
 from __future__ import annotations
 
 import logging
+import threading
+import time
 from collections import defaultdict
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
 from app.core.config import settings
@@ -238,11 +241,56 @@ def tailor_plan(db: Database, user_id: str, plan_id: str) -> None:
 
 # ---------- Read ----------
 
+NO_PLAN = AppError("no_plan", "You don't have a plan yet. Answer a few questions to create one.", 404)
+
+
 def current_plan(db: Database, user_id: str) -> dict:
     plan = db.find_one("plans", user_id, status="active")
     if plan is None:
-        raise AppError("no_plan", "You don't have a plan yet. Answer a few questions to create one.", 404)
+        raise NO_PLAN
     return plan
+
+
+@dataclass
+class ActivePlan:
+    plan: dict
+    tasks: list[dict]
+    topics: list[dict]       # plan_topics rows
+    checkins: list[dict]     # newest first
+    loaded_at: float = 0.0   # time.monotonic() just before the read
+
+
+def load_active(db: Database, user_id: str) -> ActivePlan | None:
+    """The active plan with its tasks, topics and check-ins in ONE database call (each call is a network round
+    trip, the main cost of opening the planner or the dashboard)."""
+    started = time.monotonic()
+    row = db.find_one_with("plans", user_id, ("plan_tasks", "plan_topics", "plan_checkins"), "plan_id",
+                           status="active")
+    if row is None:
+        return None
+    tasks, topics, checkins = row.pop("plan_tasks"), row.pop("plan_topics"), row.pop("plan_checkins")
+    return ActivePlan(row, tasks, topics, sorted(checkins, key=lambda c: c["created_at"], reverse=True), started)
+
+
+_refresh_locks: dict[str, threading.Lock] = defaultdict(threading.Lock)
+_last_refresh: dict[str, float] = {}     # user -> time.monotonic() when their last re-plan was stored
+
+
+def refreshed(db: Database, user_id: str, active: ActivePlan, gaps: list[dict] | None = None,
+              force: bool = False) -> ActivePlan:
+    """`active`, re-planned first if it needs it. The Today page and the planner often load together (e.g. right
+    after sign-in): one at a time per user, so two requests never both re-plan and duplicate the week's tasks.
+    (A per-process lock: enough for the single server process this app runs.)"""
+    if not (force or needs_refresh(active.plan, active.tasks)):
+        return active
+    with _refresh_locks[user_id]:
+        if _last_refresh.get(user_id, float("-inf")) > active.loaded_at:   # another request re-planned meanwhile
+            active = load_active(db, user_id) or active
+            if not (force or needs_refresh(active.plan, active.tasks)):
+                return active
+        plan, tasks, topics = refresh_rows(db, user_id, active.plan, active.tasks, active.topics, gaps)
+        _last_refresh[user_id] = time.monotonic()
+        return ActivePlan(plan, tasks, topics, active.checkins, time.monotonic())
 
 
 def load_topics(db: Database, user_id: str, plan_id: str) -> list[PlanTopic]:
@@ -269,19 +317,12 @@ def _d(value) -> date:
 
 def current_view(db: Database, user_id: str, force_refresh: bool = False) -> dict:
     """GET /plans/current and POST /replan: the plan with progress, this week's tasks and what's new elsewhere,
-    re-planned first when needed. Reads run in parallel."""
-    plan = current_plan(db, user_id)
-    tasks, topic_rows, checkins, gaps = parallel(
-        lambda: db.list("plan_tasks", user_id, limit=3000, plan_id=plan["id"]),
-        lambda: db.list("plan_topics", user_id, limit=500, plan_id=plan["id"]),
-        lambda: db.list("plan_checkins", user_id, limit=1, plan_id=plan["id"]),
-        lambda: open_gaps(db, user_id),
-    )
-    if force_refresh or needs_refresh(plan, tasks):
-        plan = refresh(db, user_id, plan, tasks, topic_rows)
-        tasks, topic_rows = parallel(lambda: db.list("plan_tasks", user_id, limit=3000, plan_id=plan["id"]),
-                                     lambda: db.list("plan_topics", user_id, limit=500, plan_id=plan["id"]))
-    return plan_view(plan, _topics(topic_rows), tasks, checkins, gaps)
+    re-planned first when needed. One round of reads (in parallel), plus two more only when it re-plans."""
+    active, gaps = parallel(lambda: load_active(db, user_id), lambda: open_gaps(db, user_id))
+    if active is None:
+        raise NO_PLAN
+    active = refreshed(db, user_id, active, gaps, force=force_refresh)
+    return plan_view(active.plan, _topics(active.topics), active.tasks, active.checkins[:1], gaps)
 
 
 def plan_view(plan: dict, topics: list[PlanTopic], tasks: list[dict], checkins: list[dict],
@@ -342,26 +383,32 @@ def needs_refresh(plan: dict, tasks: list[dict]) -> bool:
 
 def refresh(db: Database, user_id: str, plan: dict, tasks: list[dict] | None = None,
             topic_rows: list[dict] | None = None) -> dict:
+    """Re-plan from today and return the updated plan row."""
+    if tasks is None or topic_rows is None:
+        tasks, topic_rows = parallel(lambda: db.list("plan_tasks", user_id, limit=3000, plan_id=plan["id"]),
+                                     lambda: db.list("plan_topics", user_id, limit=500, plan_id=plan["id"]))
+    return refresh_rows(db, user_id, plan, tasks, topic_rows)[0]
+
+
+def refresh_rows(db: Database, user_id: str, plan: dict, tasks: list[dict], topic_rows: list[dict],
+                 gaps: list[dict] | None = None) -> tuple[dict, list[dict], list[dict]]:
+    """Re-plan from today: missed tasks become "skipped", unpinned future tasks are rebuilt.
+    Returns (plan, tasks, topic rows) as they are now stored, worked out here instead of read back. Two round
+    trips: one read (mock interviews), then every write at once."""
     now = today()
     if now > _d(plan["target_date"]):
-        return plan
-    loaded = parallel(
-        (lambda: tasks) if tasks is not None else (lambda: db.list("plan_tasks", user_id, limit=3000,
-                                                                   plan_id=plan["id"])),
-        (lambda: topic_rows) if topic_rows is not None else (lambda: db.list("plan_topics", user_id, limit=500,
-                                                                             plan_id=plan["id"])),
+        return plan, tasks, topic_rows
+    interviews, gaps = parallel(
         lambda: db.list("interviews", user_id, columns=INTERVIEW_COLUMNS, limit=30),
-        lambda: open_gaps(db, user_id),
+        (lambda: gaps) if gaps is not None else (lambda: open_gaps(db, user_id)),
     )
-    tasks, topic_rows, interviews, gaps = loaded
     topic_rows = [*topic_rows, *_ingest_interviews(db, user_id, plan, topic_rows, interviews, gaps)]
 
     missed = [{**t, "status": "skipped", "details": {**t["details"], "missed": True}}
               for t in tasks if t["status"] == "todo" and _d(t["date"]) < now]
     pinned = [t for t in tasks if t["status"] == "todo" and _d(t["date"]) >= now and t["details"].get("pinned")]
-    stale = [t["id"] for t in tasks if t["status"] == "todo" and _d(t["date"]) >= now and t not in pinned]
-    parallel(lambda: db.save_rows("plan_tasks", user_id, missed),
-             lambda: db.delete_many("plan_tasks", user_id, stale))
+    pinned_ids = {t["id"] for t in pinned}
+    stale = [t["id"] for t in tasks if t["status"] == "todo" and _d(t["date"]) >= now and t["id"] not in pinned_ids]
 
     reserved: dict[date, int] = defaultdict(int)
     pinned_minutes: dict[str, int] = defaultdict(int)
@@ -388,15 +435,24 @@ def refresh(db: Database, user_id: str, plan: dict, tasks: list[dict] | None = N
         kept[_d(t["date"])] += 1
     update = {"roadmap": built.schedule.roadmap.model_dump(mode="json"),
               "feasibility": built.feasibility.model_dump(), "refreshed_on": now.isoformat()}
-    _, _, updated = parallel(lambda: db.save_rows("plan_topics", user_id, changed),
-                             lambda: _store_horizon(db, user_id, plan["id"], built, kept),
-                             lambda: db.update("plans", user_id, plan["id"], update))
-    return updated or {**plan, **update}
+    # Independent writes (different rows), so all at once: one round trip instead of five.
+    _, _, _, inserted, updated = parallel(
+        lambda: db.save_rows("plan_tasks", user_id, missed),
+        lambda: db.delete_many("plan_tasks", user_id, stale),
+        lambda: db.save_rows("plan_topics", user_id, changed),
+        lambda: _store_horizon(db, user_id, plan["id"], built, kept),
+        lambda: db.update("plans", user_id, plan["id"], update),
+    )
+    gone = set(stale) | {t["id"] for t in missed}
+    tasks_now = [t for t in tasks if t["id"] not in gone] + missed + list(inserted or [])
+    changed_by_id = {r["id"]: r for r in changed}
+    topics_now = [changed_by_id.get(r["id"], r) for r in topic_rows]
+    return updated or {**plan, **update}, tasks_now, topics_now
 
 
-def _store_horizon(db: Database, user_id: str, plan_id: str, built: BuiltPlan, kept_per_day: dict) -> None:
+def _store_horizon(db: Database, user_id: str, plan_id: str, built: BuiltPlan, kept_per_day: dict) -> list[dict]:
     end = today() + timedelta(days=settings.PLANNER_HORIZON_DAYS)
-    db.insert_many("plan_tasks", user_id, [{
+    return db.insert_many("plan_tasks", user_id, [{
         "plan_id": plan_id, "date": t.date.isoformat(), "position": t.position + kept_per_day.get(t.date, 0),
         "kind": t.kind, "subject": t.subject, "topic_id": t.topic_id, "title": t.title, "minutes": t.minutes,
         "details": t.details, "status": "todo",

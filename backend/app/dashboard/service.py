@@ -7,7 +7,7 @@ Readiness = weighted mean of the parts that have data (at least 2 parts, otherwi
     gaps        share of skill gaps you have closed                          weight 15
 Every part is shown with its value and where it comes from, so the number is never a mystery.
 
-Speed: all reads run in parallel (two rounds), and the plan's tasks are read once and shared.
+Speed: all reads run in one parallel round (the plan comes with its tasks and check-ins), shared by every part.
 """
 
 from __future__ import annotations
@@ -39,20 +39,19 @@ TRACK_NAMES = {"mixed": "mixed round", "resume": "resume deep-dive", "jd": "job 
 
 
 def overview(db: Database, user_id: str) -> DashboardOverview:
-    resume, interviews, plan, gaps, analyses, interview_rows = parallel(
+    resume, interviews, active, gaps, analyses, interview_rows = parallel(
         lambda: resume_overview(db, user_id),
         lambda: interview_overview(db, user_id),
-        lambda: db.find_one("plans", user_id, status="active"),
+        lambda: planner.load_active(db, user_id),      # plan + tasks + check-ins in one call
         lambda: db.list("skill_gaps", user_id, columns="skill,source,resolved_at,created_at", limit=300),
         lambda: db.list("resume_analyses", user_id, columns="id,mode,status,overall_score,completed_at,created_at",
                         limit=10),
         lambda: db.list("interviews", user_id, columns="id,track,status,score,completed_at,created_at", limit=10),
     )
-    tasks, checkins = parallel(
-        lambda: db.list("plan_tasks", user_id, limit=3000, plan_id=plan["id"]) if plan else [],
-        lambda: db.list("plan_checkins", user_id, limit=1, plan_id=plan["id"]) if plan else [],
-    )
-    plan_summary = planner_overview_of(db, user_id, plan, tasks) if plan else PlannerOverview(has_plan=False)
+    if active is not None:
+        active = planner.refreshed(db, user_id, active)
+    plan, tasks, checkins = (active.plan, active.tasks, active.checkins[:1]) if active else (None, [], [])
+    plan_summary = planner_overview_of(active) if active else PlannerOverview(has_plan=False)
 
     latest_review = next((a.overall_score for a in resume.recent if a.mode == "general"), None)
     last_three = [r.score for r in interviews.recent[:3]]

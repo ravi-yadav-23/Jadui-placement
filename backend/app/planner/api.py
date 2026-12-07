@@ -69,8 +69,10 @@ def current(user: CurrentUser = Depends(get_current_user), db: Database = Depend
 @router.get("/plans/current/tasks", response_model=list[TaskOut])
 def tasks(start: date | None = None, end: date | None = None,
           user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
-    plan = service.current_plan(db, user.id)
-    return service.plan_tasks(db, user.id, plan["id"], start, end)
+    row = db.find_one_with("plans", user.id, ("plan_tasks",), "plan_id", status="active")   # one round trip
+    if row is None:
+        raise service.NO_PLAN
+    return service._window(row["plan_tasks"], start, end)
 
 
 @router.post("/plans/current/replan", response_model=PlanDetail)

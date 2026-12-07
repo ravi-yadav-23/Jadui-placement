@@ -4,9 +4,11 @@
  * Who is signed in. Wraps Supabase Auth's session and keeps it up to date (sign in/out in another tab, token
  * refresh). In the E2E run there is no Supabase: a fixed test user stands in, matching the backend test token.
  */
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import type { User } from '@supabase/supabase-js'
 
+import { clearSnapshots } from '@/lib/snapshot'
 import { E2E_TOKEN, supabase } from '@/lib/supabase'
 
 type AuthUser = { id: string; email: string; name: string }
@@ -23,6 +25,17 @@ function toUser(user: User): AuthUser {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [loading, setLoading] = useState(true)
+  const queryClient = useQueryClient()
+  const lastUserId = useRef<string | null | undefined>(undefined)
+
+  // A different account (or none): forget everything fetched for the previous one, in memory and on disk.
+  useEffect(() => {
+    if (loading) return
+    const id = user?.id ?? null
+    if (lastUserId.current !== undefined && lastUserId.current !== id) queryClient.clear()
+    if (id === null) clearSnapshots()
+    lastUserId.current = id
+  }, [user?.id, loading, queryClient])
 
   useEffect(() => {
     if (E2E_TOKEN) {
