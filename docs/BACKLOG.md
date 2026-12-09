@@ -102,9 +102,15 @@ throwaway account (deleted afterwards). Sessions stay signed in: the storage key
       `https://jadui-placement.vercel.app/**` and `http://localhost:3000/**` to Redirect URLs.
 - [ ] **Add `GROQ_API_KEY` on Render.** The deployed `/health` lists only the two Gemini models, so there is no
       fallback when Gemini is overloaded.
-- [ ] **Render free plan sleeps after 15 idle minutes** and took 50 s to answer the first request on 7 Dec. The app
-      now pings `/health` on every page load and shows "Starting the server…" instead of looking broken. To remove
-      the wait entirely, move to a paid instance (or ping `/health` every 10 minutes from an uptime monitor).
+- [x] **Render free plan sleeps after 15 idle minutes** and took 43-50 s to answer the first request (7 and 9 Dec).
+      The app pings `/health` on every page load and shows "Starting the server…" instead of looking broken, and
+      since 9 Dec `.github/workflows/keep-awake.yml` pings `/health` every 10 minutes (one always-on free service
+      uses ~744 of the 750 free hours a month). After moving the backend, set the repository variable `BACKEND_URL`
+      to the new URL. GitHub can delay scheduled runs and pauses them after 60 days without repository activity, so
+      still open the site a few minutes before a demo.
+- [x] **Demo account for interviews** (9 Dec): `ravidahiya9350+jadui-demo@gmail.com`, already filled with a resume,
+      an Amazon SDE-intern JD and its match, a plan, and one finished mixed interview, so a demo never needs a live
+      sign-up. The password is kept outside the repo in `Jadui Placement/DEMO-ACCOUNT.txt`.
 - [ ] Rate limits: Supabase counts sign-in attempts per IP. Through the proxy, requests arrive from Vercel's IPs;
       if many users ever share a limit, raise it in Supabase → Authentication → Rate Limits.
 
