@@ -36,6 +36,7 @@ from app.interview.bank import load_bank  # noqa: E402
 from app.interview.evaluate import judge_answer  # noqa: E402
 from app.interview.planner import _from_bank  # noqa: E402
 from app.llm.client import PROMPT_VERSIONS, get_llm  # noqa: E402
+from evals.common import patient  # noqa: E402
 
 PAD = (" To elaborate further on what I just said, as I mentioned before, basically, {text} "
        "So yes, to summarise my answer again in other words: {text}")
@@ -53,7 +54,7 @@ def pct(value: float) -> str:
 
 def evaluate(cases: list[dict], runs: int) -> str:
     db = InMemoryDatabase()                     # only collects llm_calls logs
-    llm = get_llm(db, None)
+    llm = patient(get_llm(db, None))  # retries when every model is busy; fallbacks show in the per-model table
     bank = {q.id: q for q in load_bank()}
 
     def judge(question, text):
@@ -120,15 +121,15 @@ def evaluate(cases: list[dict], runs: int) -> str:
         "",
         "## Latency and tokens per call",
         "",
-        "| prompt | calls | ok | avg latency | avg in / out tokens |",
-        "|---|---|---|---|---|",
+        "| prompt | model | calls | ok | avg latency | avg in / out tokens |",
+        "|---|---|---|---|---|---|",
     ]
     by_prompt = defaultdict(list)
     for row in db.logs.get("llm_calls", []):
-        by_prompt[row["purpose"]].append(row)
-    for purpose, rows in sorted(by_prompt.items()):
+        by_prompt[(row["purpose"], row.get("model", "?"))].append(row)
+    for (purpose, model), rows in sorted(by_prompt.items()):
         ok = [r for r in rows if r["ok"]]
-        lines.append(f"| {purpose} | {len(rows)} | {len(ok)} | {_avg(ok, 'latency_ms'):.0f} ms | "
+        lines.append(f"| {purpose} | {model} | {len(rows)} | {len(ok)} | {_avg(ok, 'latency_ms'):.0f} ms | "
                      f"{_avg(ok, 'input_tokens'):.0f} / {_avg(ok, 'output_tokens'):.0f} |")
     return "\n".join(lines) + "\n"
 

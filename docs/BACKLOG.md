@@ -135,3 +135,17 @@ sign-in keys cached for a day and fetched at start-up; the planner and Today ope
       4. Add the new URL nowhere else (CORS lists the Vercel site, not the backend). Delete the old service.
 - [ ] If the server ever runs more than one process (e.g. `--workers 2`), the per-user re-plan lock in
       `planner/service.py` (`refreshed`) no longer covers every request; move it to the database then.
+
+## Real-model evals and Gemini quota (2026-12-10)
+
+The first real-model run of the interview-judge eval (96 calls) stopped partway: the free tier allows only **20
+requests per day on `gemini-3.8-flash`** (429 "generate_content_free_tier_requests, limit: 20"), and
+`gemini-3.5-flash-lite` was answering 503 "high demand" at the same time. The harnesses now wait and retry when every
+model is busy (`evals/common.py`) and report which model answered each prompt, but one run still needs ~100 calls.
+
+- [ ] **Pick how to run the real-model evals:** (a) enable billing on the Gemini key (one run is a few cents) and run
+      on the production model; (b) pin the eval to Groq (`LLM_PRIMARY_MODEL` cannot be Groq today, so this needs a
+      small switch) once the local `GROQ_API_KEY` is valid; or (c) spread one run over several days (needs caching).
+- [ ] **Fix the local `backend/.env` `GROQ_API_KEY`** (Groq answers 401 Invalid API Key; Render's key works).
+- [ ] **Production capacity:** if Render uses the same free-tier key, the live app gets 20 judge/review calls a day on
+      the main model before it moves to flash-lite and then Groq. Use a separate key for evals and local work.
