@@ -155,7 +155,8 @@ model is busy (`evals/common.py`) and report which model answered each prompt, b
 The code is live: the sign-in and sign-up pages offer **Continue with Google** and **Email me a code** (a 6-digit
 code; the first code for a new address creates the account). Password sign-in stays behind "Sign in with a password
 instead" for the demo account. Google uses Google's own button and `signInWithIdToken`, so the browser never opens
-`*.supabase.co` (blocked by some Indian ISPs). Until the steps below are done, the Google button stays hidden and
+`*.supabase.co` (blocked by some Indian ISPs). The production Google client ID is in `GoogleButton.tsx` (public by design); until Supabase has the
+Google provider switched on, the button shows but sign-in fails, and
 email codes only reach Supabase team members.
 
 - [ ] **Google Cloud** (console.cloud.google.com, new project "Jadui Placement"):

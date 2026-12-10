@@ -19,7 +19,10 @@ import { Notice, Spinner } from '@/components/ui'
 import { supabase } from '@/lib/supabase'
 import { authErrorMessage } from './errors'
 
-const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ''
+// A Google OAuth client ID is public (it is in every page that shows the button), so the production one lives here;
+// NEXT_PUBLIC_GOOGLE_CLIENT_ID overrides it, e.g. for a separate test client. The client SECRET is only in Supabase.
+const PRODUCTION_CLIENT_ID = '656532872952-h79vhhgb3st971bbfcf7uv2hiiife0kd.apps.googleusercontent.com'
+const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || PRODUCTION_CLIENT_ID
 const SCRIPT_URL = 'https://accounts.google.com/gsi/client'
 
 /** The Google button is shown only when a client ID is configured (and Supabase is). */
