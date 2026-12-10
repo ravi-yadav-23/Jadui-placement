@@ -1,17 +1,19 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowRight, Check, CircleDashed, FileText, Flame, Mic, CalendarCheck, MessageSquare, Sparkles } from 'lucide-react'
+import { ArrowRight, Check, CircleDashed, FileText, Mic, CalendarCheck, MessageSquare, Sparkles } from 'lucide-react'
 
-import { Badge, Button, ButtonLink, Card, CardHeader, EmptyState, Progress, Skeleton, Sparkline, Notice } from '@/components/ui'
+import { Badge, Button, ButtonLink, Card, CardHeader, EmptyState, Progress, Skeleton, Notice } from '@/components/ui'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useDashboard } from '@/features/coach/hooks'
 import { useCoach } from '@/features/coach/CoachPanel'
 import { InsightsRow, JourneyCard, StudyHeatmap, SubjectsCard } from '@/features/dashboard/ConnectedCards'
+import { InterviewTrendChart, KpiRow, WeeklyStudyChart } from '@/features/dashboard/Charts'
+import { CatchUpCard } from '@/features/planner/components/CatchUpCard'
 import { UpdatingBadge } from '@/components/ui/UpdatingBadge'
 import { TaskRow } from '@/features/planner/components/TaskRow'
 import type { DashboardOverview } from '@/lib/api/types'
-import { cn, formatDay, formatMinutes, scoreTone, timeAgo, TONE_TEXT } from '@/lib/utils'
+import { cn, formatMinutes, scoreTone, timeAgo } from '@/lib/utils'
 
 const ACTIVITY_ICON = { resume: FileText, interview: Mic, plan: CalendarCheck, tasks: Check } as const
 
@@ -35,8 +37,8 @@ export default function TodayPage() {
           <h1 className="mt-1 text-2xl">{greeting()}, {user?.name}</h1>
           {dashboard.isPlaceholderData && <div className="mt-2"><UpdatingBadge /></div>}
         </div>
-        <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
-          <MessageSquare className="h-3.5 w-3.5 text-primary" /> Ask coach
+        <Button size="sm" onClick={() => setOpen(true)}>
+          <MessageSquare className="h-3.5 w-3.5" /> Ask coach
         </Button>
       </header>
 
@@ -44,24 +46,29 @@ export default function TodayPage() {
       {!data && !dashboard.error && <LoadingState />}
       {data && (
         <div className="space-y-6">
+          <KpiRow data={data} />
+          {data.catch_up && !dashboard.isPlaceholderData && <CatchUpCard catchUp={data.catch_up} compact />}
           {data.setup.some((s) => !s.done) && <SetupChecklist steps={data.setup} />}
           <InsightsRow insights={data.insights ?? []} />
           {data.journey && <JourneyCard journey={data.journey} />}
-          <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
             <div className="min-w-0 space-y-6">
               <TodayTasks data={data} readOnly={dashboard.isPlaceholderData} />
+              {data.journey && <WeeklyStudyChart weeks={data.weekly ?? []} />}
               {data.journey && <StudyHeatmap days={data.heatmap ?? []} />}
-              <NextActions data={data} />
             </div>
-            <div className="space-y-6">
+            <div className="min-w-0 space-y-6">
+              <InterviewTrendChart points={data.interviews ?? []} />
               <ReadinessCard data={data} />
-              <WeekCard data={data} />
+              <NextActions data={data} />
             </div>
           </div>
           <div className="grid gap-6 lg:grid-cols-2">
             <SubjectsCard subjects={data.subjects ?? []} />
-            <GapsCard data={data} />
-            <ActivityCard data={data} />
+            <div className="min-w-0 space-y-6">
+              <GapsCard data={data} />
+              <ActivityCard data={data} />
+            </div>
           </div>
         </div>
       )}
@@ -138,16 +145,9 @@ function ReadinessCard({ data }: { data: DashboardOverview }) {
   const { readiness } = data
   return (
     <Card data-testid="readiness">
-      <div className="px-5 pt-4">
-        <h2 className="text-md">Readiness</h2>
-        {readiness.score === null ? (
-          <p className="mt-2 text-sm text-fg-muted">Not enough data yet. It appears once two of the parts below have data.</p>
-        ) : (
-          <p className="mt-1 flex items-baseline gap-1">
-            <span className={cn('tabular text-4xl font-semibold', TONE_TEXT[scoreTone(readiness.score)])}>{readiness.score}</span>
-            <span className="text-sm text-fg-subtle">/ 100</span>
-          </p>
-        )}
+      <div className="flex items-baseline justify-between px-5 pt-4">
+        <h2 className="text-md">Readiness breakdown</h2>
+        <span className="tabular text-sm text-fg-muted">{readiness.score === null ? 'Not enough data' : `${readiness.score} / 100`}</span>
       </div>
       <ul className="space-y-3 px-5 py-4">
         {readiness.parts.map((part) => (
@@ -158,7 +158,6 @@ function ReadinessCard({ data }: { data: DashboardOverview }) {
             </div>
             <Progress value={part.value ?? 0} tone={part.value === null ? 'neutral' : scoreTone(part.value)} className="mt-1.5" label={part.label} />
             <p className="mt-1 text-xs text-fg-subtle">{part.detail}</p>
-            {part.key === 'interviews' && data.interview_trend.length > 1 && <Sparkline values={data.interview_trend} className="mt-1" />}
           </li>
         ))}
       </ul>
@@ -166,32 +165,6 @@ function ReadinessCard({ data }: { data: DashboardOverview }) {
         <summary className="cursor-pointer select-none">How is this calculated?</summary>
         <p className="mt-1.5">{readiness.formula}</p>
       </details>
-    </Card>
-  )
-}
-
-function WeekCard({ data }: { data: DashboardOverview }) {
-  const t = data.today
-  if (!t.has_plan) return null
-  return (
-    <Card className="space-y-4 p-5">
-      <div className="flex items-center justify-between">
-        <h2 className="text-md">This week</h2>
-        {t.on_track === false ? <Badge tone="warning">Behind</Badge> : <Badge tone="success">On track</Badge>}
-      </div>
-      <div>
-        <div className="flex justify-between text-sm">
-          <span className="text-fg-muted">Study time</span>
-          <span className="tabular">{formatMinutes(t.week_done_minutes)} / {formatMinutes(t.week_planned_minutes)}</span>
-        </div>
-        <Progress value={t.week_done_minutes} max={t.week_planned_minutes || 1} className="mt-1.5" label="Study time this week" />
-      </div>
-      <div className="flex items-center gap-2 text-sm">
-        <Flame className={cn('h-4 w-4', t.streak_days ? 'text-warning' : 'text-fg-subtle')} aria-hidden />
-        <span>{t.streak_days ? `${t.streak_days}-day streak` : 'No streak yet: finish a task today'}</span>
-      </div>
-      {t.next_milestone && <p className="text-sm text-fg-muted"><span className="font-medium text-fg">Next: </span>{t.next_milestone}</p>}
-      {t.target_date && <p className="text-xs text-fg-subtle">Target date {formatDay(t.target_date)}</p>}
     </Card>
   )
 }

@@ -124,15 +124,15 @@ export function StudyHeatmap({ days }: { days: HeatDay[] }) {
       <CardHeader title="Study activity"
         description={total ? `${formatMinutes(total)} in the last 12 weeks · ${active} active days${best.minutes ? ` · best day ${formatMinutes(best.minutes)}` : ''}`
           : 'Finished study tasks show up here, one square per day.'} />
-      <div className="overflow-x-auto px-5 py-4">
-        <div className="inline-flex gap-1">
+      <div className="px-5 py-4">
+        <div className="flex gap-1 sm:gap-1.5">
           {weeks.map((week, w) => (
-            <div key={w} className="flex flex-col gap-1">
-              <span className="h-3.5 text-[10px] leading-3 text-fg-subtle">
+            <div key={w} className="flex min-w-0 max-w-[34px] flex-1 flex-col gap-1 sm:gap-1.5">
+              <span className="h-3.5 whitespace-nowrap text-[10px] leading-3 text-fg-subtle">
                 {w === 0 || month(week[0].date) !== month(weeks[w - 1][0].date) ? month(week[0].date) : ''}
               </span>
               {week.map((day) => (
-                <span key={day.date} className={cn('h-3.5 w-3.5 rounded-[3px]', level(day.minutes))}
+                <span key={day.date} className={cn('aspect-square w-full rounded-[3px]', level(day.minutes))}
                   title={`${new Date(`${day.date}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}: ${day.minutes ? formatMinutes(day.minutes) : 'no study'}`} />
               ))}
             </div>

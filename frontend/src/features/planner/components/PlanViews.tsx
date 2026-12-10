@@ -38,13 +38,60 @@ export function WeekView({ readOnly = false, placeholder }: { readOnly?: boolean
                 {day === today ? 'Today' : day === addDays(today, 1) ? 'Tomorrow' : formatWeekday(day)}
                 {day === today && <span className="ml-2 font-normal text-fg-subtle">{formatWeekday(day)}</span>}
               </h3>
-              <span className="tabular text-xs text-fg-subtle">{items.length ? `${formatMinutes(done)} / ${formatMinutes(minutes)}` : 'Rest day'}</span>
+              <div className="flex items-center gap-2">
+                {day === today && !readOnly && <DayOffButton tasks={items} />}
+                <span className="tabular text-xs text-fg-subtle">{items.length ? `${formatMinutes(done)} / ${formatMinutes(minutes)}` : 'Rest day'}</span>
+              </div>
             </div>
             {items.length > 0 && <ul className="divide-y divide-border px-5">{items.map((t) => <TaskRow key={t.id} task={t} readOnly={readOnly} />)}</ul>}
           </Card>
         )
       })}
+      <PastDays today={today} />
     </div>
+  )
+}
+
+/** The last 7 days, collapsed: what was done and what was missed (and moved), so a day never just disappears. */
+function PastDays({ today }: { today: string }) {
+  const [open, setOpen] = useState(false)
+  const start = addDays(today, -7)
+  const end = addDays(today, -1)
+  const tasks = usePlanTasks(start, end, open)
+  const days = Array.from({ length: 7 }, (_, i) => addDays(end, -i))
+  return (
+    <Card>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} data-testid="past-days"
+        className="flex w-full items-center justify-between px-5 py-3 text-left text-sm">
+        <span className="font-medium">Last 7 days</span>
+        <span className="flex items-center gap-1 text-xs text-fg-subtle">Done and moved work <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} aria-hidden /></span>
+      </button>
+      {open && (
+        <div className="border-t border-border px-5 pb-2">
+          {tasks.isLoading && <Spinner label="Loading…" />}
+          {tasks.data && !tasks.data.length && <p className="py-3 text-sm text-fg-muted">Nothing was planned in the last 7 days.</p>}
+          {days.map((day) => {
+            const items = (tasks.data ?? []).filter((t) => t.date === day)
+            if (!items.length) return null
+            const done = items.filter((t) => t.status === 'done')
+            const missed = items.filter((t) => (t.details as { missed?: boolean })?.missed)
+            return (
+              <details key={day} className="group border-b border-border py-2.5 last:border-0">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm">
+                  <span>{formatWeekday(day)}</span>
+                  <span className="flex items-center gap-2 text-xs">
+                    {done.length > 0 && <Badge tone="success">{done.length} done</Badge>}
+                    {missed.length > 0 && <Badge tone="warning">{missed.length} moved</Badge>}
+                    <ChevronDown className="h-4 w-4 text-fg-subtle transition-transform group-open:rotate-180" aria-hidden />
+                  </span>
+                </summary>
+                <ul className="mt-1 divide-y divide-border">{items.map((t) => <TaskRow key={t.id} task={t} readOnly />)}</ul>
+              </details>
+            )
+          })}
+        </div>
+      )}
+    </Card>
   )
 }
 
