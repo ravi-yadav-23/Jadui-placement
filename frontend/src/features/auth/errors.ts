@@ -24,6 +24,13 @@ export function authErrorMessage(error: unknown): string {
   if (code === 'session_not_found' || code === 'refresh_token_not_found' || /session missing/i.test(message)) {
     return 'Your link has expired or was already used. Request a new one.'
   }
+  // Wrong or old email code: Supabase answers "Token has expired or is invalid" for both.
+  if (code === 'otp_expired' || /token has expired or is invalid/i.test(message)) {
+    return 'That code is wrong or has expired. Check the latest email, or send a new code.'
+  }
+  if (code === 'otp_disabled' || /signups not allowed for otp/i.test(message)) return 'Email codes are turned off right now. Continue with Google instead.'
+  if (code === 'over_email_send_rate_limit') return 'We just sent you a code. Wait a minute before asking for another.'
+  if (code === 'provider_disabled' || /provider is not enabled/i.test(message)) return 'Google sign-in isn\'t switched on yet. Use an email code instead.'
   if (code.startsWith('over_') || e.status === 429) return 'Too many attempts. Wait a minute, then try again.'
   if (e.status && e.status >= 500) return 'The sign-in service is having trouble. Please try again in a moment.'
   return message || 'Something went wrong. Please try again.'

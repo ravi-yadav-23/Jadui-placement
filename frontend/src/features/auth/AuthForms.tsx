@@ -9,6 +9,7 @@ import { Logo } from '@/components/shell/Logo'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from './AuthProvider'
 import { authErrorMessage, linkErrorFromUrl } from './errors'
+import { GoogleButton, googleConfigured } from './GoogleButton'
 
 export function AuthLayout({ title, subtitle, children, footer }: {
   title: string; subtitle?: string; children: ReactNode; footer?: ReactNode
@@ -45,7 +46,133 @@ function useRedirectIfSignedIn() {
   useEffect(() => { if (user) router.replace(safeNext(next)) }, [user, router, next])
 }
 
-export function LoginForm() {
+/**
+ * Google, or a one-time code by email. Both create the account on first use, so sign-in and sign-up are the same
+ * flow; the sign-up page only adds a name field (Google accounts bring their own name).
+ */
+export function SignInOptions({ askName = false }: { askName?: boolean }) {
+  useRedirectIfSignedIn()
+  const [linkError, setLinkError] = useState<string | null>(null)
+  useEffect(() => { setLinkError(linkErrorFromUrl()) }, [])
+  return (
+    <div className="space-y-5">
+      {linkError && <Notice>{linkError}</Notice>}
+      {googleConfigured && (
+        <>
+          <GoogleButton />
+          <div className="flex items-center gap-3 text-xs text-fg-muted" aria-hidden>
+            <span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" />
+          </div>
+        </>
+      )}
+      <EmailCodeForm askName={askName} />
+    </div>
+  )
+}
+
+const RESEND_SECONDS = 60   // Supabase refuses a second code to the same address within 60 s by default
+
+/** Step 1: email (and name on sign-up) -> Supabase emails a code. Step 2: type the code -> signed in. */
+export function EmailCodeForm({ askName = false }: { askName?: boolean }) {
+  const [step, setStep] = useState<'email' | 'code'>('email')
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [code, setCode] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [wait, setWait] = useState(0)
+
+  useEffect(() => {
+    if (wait <= 0) return
+    const timer = setTimeout(() => setWait(wait - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [wait])
+
+  const sendCode = async () => {
+    if (!supabase || busy) return
+    if (askName && !name.trim()) return setError('Tell us your name.')
+    setBusy(true)
+    setError('')
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: email.trim(),
+        options: {
+          shouldCreateUser: true,   // first code for a new address creates the account
+          data: askName ? { full_name: name.trim() } : undefined,   // only stored when the account is created
+          emailRedirectTo: `${window.location.origin}/dashboard`,
+        },
+      })
+      if (error) return setError(authErrorMessage(error))
+      setStep('code')
+      setCode('')
+      setWait(RESEND_SECONDS)
+    } catch (err) {
+      setError(authErrorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const verify = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!supabase || busy) return
+    const token = code.replace(/\s/g, '')
+    if (!/^\d{6,10}$/.test(token)) return setError('Enter the code from the email (numbers only).')
+    setBusy(true)
+    setError('')
+    try {
+      const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token, type: 'email' })
+      if (error) setError(authErrorMessage(error))
+      // Success: AuthProvider sees the session and useRedirectIfSignedIn moves on.
+    } catch (err) {
+      setError(authErrorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (step === 'code') {
+    return (
+      <form onSubmit={verify} className="space-y-4">
+        <Notice tone="primary">
+          We sent a sign-in code to <strong>{email.trim()}</strong>. It can take a minute; check spam too.
+        </Notice>
+        <Field label="Code" htmlFor="code">
+          <Input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={10} required autoFocus
+            value={code} onChange={(e) => setCode(e.target.value.replace(/[^\d\s]/g, ''))} />
+        </Field>
+        {error && <Notice>{error}</Notice>}
+        <Button type="submit" className="w-full" loading={busy} disabled={!supabase}>Verify and continue</Button>
+        <div className="flex justify-between text-sm">
+          <button type="button" className="text-primary hover:underline" onClick={() => { setStep('email'); setError('') }}>
+            Use a different email
+          </button>
+          <button type="button" className="text-primary hover:underline disabled:text-fg-muted disabled:no-underline"
+            disabled={wait > 0 || busy} onClick={sendCode}>
+            {wait > 0 ? `Resend in ${wait}s` : 'Resend code'}
+          </button>
+        </div>
+      </form>
+    )
+  }
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); void sendCode() }} className="space-y-4">
+      {askName && (
+        <Field label="Name" htmlFor="name">
+          <Input id="name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} />
+        </Field>
+      )}
+      <Field label="Email" htmlFor="email">
+        <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+      </Field>
+      {error && <Notice>{error}</Notice>}
+      <Button type="submit" className="w-full" loading={busy} disabled={!supabase}>Email me a code</Button>
+    </form>
+  )
+}
+
+/** Accounts made with a password (e.g. the demo account) can still sign in with it. */
+export function PasswordLoginForm() {
   useRedirectIfSignedIn()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -78,56 +205,6 @@ export function LoginForm() {
       </Field>
       {error && <Notice>{error}</Notice>}
       <Button type="submit" className="w-full" loading={busy} disabled={!supabase}>Sign in</Button>
-    </form>
-  )
-}
-
-export function SignupForm() {
-  useRedirectIfSignedIn()
-  const [form, setForm] = useState({ name: '', email: '', password: '' })
-  const [error, setError] = useState('')
-  const [sent, setSent] = useState(false)
-  const [busy, setBusy] = useState(false)
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    if (!supabase || busy) return
-    if (!form.name.trim()) return setError('Tell us your name.')
-    if (form.password.length < 8) return setError('Use at least 8 characters for your password.')
-    setBusy(true)
-    setError('')
-    try {
-      const { data, error } = await supabase.auth.signUp({
-        email: form.email.trim(), password: form.password,
-        options: { data: { full_name: form.name.trim() }, emailRedirectTo: `${window.location.origin}/dashboard` },
-      })
-      if (error) setError(authErrorMessage(error))
-      // With email confirmation on, Supabase answers an existing email with a user that has no identities (no error).
-      else if (data.user && data.user.identities?.length === 0) setError('An account with this email already exists. Sign in instead.')
-      else if (!data.session) setSent(true)   // email confirmation is on: the session starts after the link is clicked
-    } catch (err) {
-      setError(authErrorMessage(err))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  if (sent) {
-    return <Notice tone="primary">Check {form.email.trim()} for a confirmation link (look in spam too), then come back and sign in.</Notice>
-  }
-  return (
-    <form onSubmit={submit} className="space-y-4">
-      <Field label="Name" htmlFor="name">
-        <Input id="name" autoComplete="name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-      </Field>
-      <Field label="Email" htmlFor="email">
-        <Input id="email" type="email" autoComplete="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-      </Field>
-      <Field label="Password" hint="At least 8 characters" htmlFor="password">
-        <Input id="password" type="password" autoComplete="new-password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-      </Field>
-      {error && <Notice>{error}</Notice>}
-      <Button type="submit" className="w-full" loading={busy} disabled={!supabase}>Create account</Button>
     </form>
   )
 }

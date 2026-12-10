@@ -149,3 +149,45 @@ model is busy (`evals/common.py`) and report which model answered each prompt, b
 - [ ] **Fix the local `backend/.env` `GROQ_API_KEY`** (Groq answers 401 Invalid API Key; Render's key works).
 - [ ] **Production capacity:** if Render uses the same free-tier key, the live app gets 20 judge/review calls a day on
       the main model before it moves to flash-lite and then Groq. Use a separate key for evals and local work.
+
+## Google + email-code sign-in: setup (2026-12-10)
+
+The code is live: the sign-in and sign-up pages offer **Continue with Google** and **Email me a code** (a 6-digit
+code; the first code for a new address creates the account). Password sign-in stays behind "Sign in with a password
+instead" for the demo account. Google uses Google's own button and `signInWithIdToken`, so the browser never opens
+`*.supabase.co` (blocked by some Indian ISPs). Until the steps below are done, the Google button stays hidden and
+email codes only reach Supabase team members.
+
+- [ ] **Google Cloud** (console.cloud.google.com, new project "Jadui Placement"):
+      1. APIs & Services → OAuth consent screen → External. App name, support email, logo optional.
+         Scopes: only `openid`, `email`, `profile` (no Google review needed). Then **Publish app**; in "Testing"
+         only listed test users can sign in (max 100).
+      2. Credentials → Create credentials → OAuth client ID → **Web application**.
+         Authorized JavaScript origins: `https://jadui-placement.vercel.app`, `http://localhost:3000`,
+         `http://localhost`, and later `https://jaduiplacement.in`, `https://www.jaduiplacement.in`.
+         Redirect URIs: none needed (the button uses a popup).
+- [ ] **Supabase** → Authentication → Sign In / Providers → Google → enable. Client IDs: the client ID from above.
+      Client secret: the secret from above. Leave "Skip nonce checks" off.
+- [ ] **Vercel** → Settings → Environment Variables: `NEXT_PUBLIC_GOOGLE_CLIENT_ID=<client ID>` (a client ID is
+      public, not a secret), then redeploy. Same line in `frontend/.env.local` for local work.
+- [ ] **Email provider (required for real users).** Supabase's built-in email only sends to project team members,
+      a few per hour. Resend's free plan: 100 emails/day, 3,000/month.
+      1. resend.com → Domains → add `jaduiplacement.in` → add the DNS records it shows at your domain registrar.
+      2. Resend → API Keys → create one (sending access).
+      3. Supabase → Authentication → Emails → SMTP Settings: host `smtp.resend.com`, port `465`, user `resend`,
+         password = the API key, sender `no-reply@jaduiplacement.in`, name `Jadui Placement`.
+      4. Supabase → Authentication → Rate Limits: emails per hour → 100.
+- [ ] **Email templates** (Supabase → Authentication → Emails → Templates). The code needs `{{ .Token }}`; put this
+      body in both **Magic Link** (existing users) and **Confirm signup** (new users), subject
+      "Your Jadui Placement code":
+      ```html
+      <h2>Your Jadui Placement sign-in code</h2>
+      <p style="font-size:28px;font-weight:bold;letter-spacing:4px">{{ .Token }}</p>
+      <p>Enter it on the sign-in page. It expires in 10 minutes. If you didn't ask for it, ignore this email.</p>
+      ```
+      Authentication → Providers → Email: Email OTP length 6, expiry 600 seconds.
+- [ ] **New domain** (when bought): add it in Vercel → Domains; add it to Render `ALLOWED_ORIGINS`, Supabase URL
+      Configuration (Site URL + Redirect URLs) and the Google client's JavaScript origins.
+- [ ] **Fresh start**: wipe test users and data in Supabase before inviting real users (deletes the demo account
+      too). To keep a password demo account, re-create it in Supabase → Authentication → Users → Add user
+      (email + password, auto-confirm), then sign in with "Sign in with a password instead" and redo the demo steps.
