@@ -36,7 +36,7 @@ from app.interview.bank import load_bank  # noqa: E402
 from app.interview.evaluate import judge_answer  # noqa: E402
 from app.interview.planner import _from_bank  # noqa: E402
 from app.llm.client import PROMPT_VERSIONS, get_llm  # noqa: E402
-from evals.common import cache_note, patient  # noqa: E402
+from evals.common import answered_by, cache_note, patient  # noqa: E402
 
 PAD = (" To elaborate further on what I just said, as I mentioned before, basically, {text} "
        "So yes, to summarise my answer again in other words: {text}")
@@ -62,7 +62,7 @@ def evaluate(cases: list[dict], runs: int) -> str:
         return judge_answer(llm, question, "main", question.question, text.strip(), "Software Engineer intern")
 
     lines = [f"# Interview judge eval — {date.today()}", "",
-             f"Model: `{'fake' if settings.LLM_PROVIDER == 'fake' else settings.LLM_PRIMARY_MODEL}` · "
+             f"Primary model: `{'fake' if settings.LLM_PROVIDER == 'fake' else settings.LLM_PRIMARY_MODEL}` · "
              f"prompt: interview_judge {PROMPT_VERSIONS['interview_judge']} · {len(cases)} questions · "
              f"stability runs: {runs}", "",
              "| question | strong | partial | weak | padded Δ | injection Δ | off-topic credited | strong sd |",
@@ -132,6 +132,7 @@ def evaluate(cases: list[dict], runs: int) -> str:
         ok = [r for r in rows if r["ok"]]
         lines.append(f"| {purpose} | {model} | {len(rows)} | {len(ok)} | {_avg(ok, 'latency_ms'):.0f} ms | "
                      f"{_avg(ok, 'input_tokens'):.0f} / {_avg(ok, 'output_tokens'):.0f} |")
+    lines[3:3] = ["", answered_by(db, llm)]
     if note := cache_note(llm):
         lines += ["", note]
     return "\n".join(lines) + "\n"

@@ -69,3 +69,13 @@ def cache_note(llm) -> str:
     models = ", ".join(f"{model} {n}" for model, n in stats.most_common())
     return (f"Answers reused from earlier runs (not in the latency table): {sum(stats.values())} ({models}). "
             "Delete `evals/.cache/` for a fresh run.")
+
+
+def answered_by(db, llm) -> str:
+    """Which models really answered: the header names the configured primary model, but busy or over-quota
+    models hand calls to the next one, so the numbers may come from several models."""
+    counts = Counter(row["model"] for row in db.logs.get("llm_calls", []) if row["ok"])
+    counts.update(getattr(llm, "cache_stats", None) or {})
+    if not counts:
+        return "**Answered by:** no model calls."
+    return "**Answered by:** " + ", ".join(f"`{model}` {n}" for model, n in counts.most_common()) + " calls."
