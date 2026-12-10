@@ -106,3 +106,29 @@ def test_dashboard_shows_catch_up_and_weekly_study(client, _today):
     assert body["weekly"][-1]["done_minutes"] == first["minutes"]
     assert body["weekly"][-1]["planned_minutes"] > first["minutes"]
     assert body["interviews"] == []
+
+
+def test_breaks_move_work_around_them_and_are_saved(client, db):
+    client.post("/api/v2/plans", json=PROFILE, headers=auth())
+    start, end = (MONDAY + timedelta(days=2)).isoformat(), (MONDAY + timedelta(days=4)).isoformat()
+    resp = client.put("/api/v2/plans/current/busy", json={"busy": [{"start": start, "end": end, "label": "Exams"}]},
+                      headers=auth())
+    assert resp.status_code == 200, resp.json()
+    assert resp.json()["busy"] == [{"start": start, "end": end, "label": "Exams"}]
+    assert not [t for t in tasks(client) if start <= t["date"] <= end and t["status"] == "todo"]
+    assert db.find_one("planner_profiles", "user-a")["answers"]["busy"][0]["label"] == "Exams"
+    # clearing the breaks gives the days back
+    assert client.put("/api/v2/plans/current/busy", json={"busy": []}, headers=auth()).json()["busy"] == []
+    assert [t for t in tasks(client) if start <= t["date"] <= end]
+    past = {"start": (MONDAY - timedelta(days=3)).isoformat(), "end": (MONDAY - timedelta(days=1)).isoformat()}
+    assert client.put("/api/v2/plans/current/busy", json={"busy": [past]}, headers=auth()).status_code == 422
+
+
+def test_export_and_delete_account(client, db):
+    client.post("/api/v2/plans", json=PROFILE, headers=auth())
+    client.post("/api/v2/plans", json=PROFILE, headers=auth("user-b"))
+    body = client.get("/api/v2/me/export", headers=auth()).json()
+    assert len(body["tables"]["plans"]) == 1 and body["tables"]["plan_tasks"]
+    assert all(r["user_id"] == "user-a" for rows in body["tables"].values() for r in rows)
+    assert client.delete("/api/v2/me/account", headers=auth()).status_code == 204
+    assert db.list("plans", "user-a") == [] and db.list("plans", "user-b")

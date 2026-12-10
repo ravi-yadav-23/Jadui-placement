@@ -148,3 +148,14 @@ export function useCatchUpSeen() {
   const invalidate = useInvalidatePlanner()
   return useMutation({ mutationFn: () => api<PlanDetail>('/plans/current/catch-up/seen', { method: 'POST' }), onSuccess: invalidate })
 }
+
+/** Upcoming breaks (exams, travel): replaces the plan's breaks and re-plans around them. */
+export function useSetBreaks() {
+  const invalidate = useInvalidatePlanner()
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (busy: { start: string; end: string; label?: string | null }[]) =>
+      api<PlanDetail>('/plans/current/busy', { method: 'PUT', body: JSON.stringify({ busy }) }),
+    onSuccess: (plan) => { client.setQueryData(plannerKeys.plan, plan); invalidate(); client.invalidateQueries({ queryKey: plannerKeys.profile }) },
+  })
+}

@@ -9,6 +9,7 @@ from app.core.db import Database, get_db
 from app.planner import service, summary
 from app.planner.builder import BuiltPlan
 from app.planner.schemas import (
+    BusyUpdate,
     CheckinRequest,
     PlanDetail,
     PlannerOverview,
@@ -84,6 +85,13 @@ def replan(user: CurrentUser = Depends(get_current_user), db: Database = Depends
 def day_off(user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
     """"I can't study today": today's open tasks move to the coming days."""
     service.day_off(db, user.id)
+    return service.current_view(db, user.id)
+
+
+@router.put("/plans/current/busy", response_model=PlanDetail)
+def set_breaks(body: BusyUpdate, user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
+    """Upcoming breaks (exams, travel): nothing is planned on those days; the work moves around them."""
+    service.set_breaks(db, user.id, body.busy)
     return service.current_view(db, user.id)
 
 

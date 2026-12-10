@@ -283,6 +283,12 @@ class PlanDetail(PlanPreview):
     new_gaps: list[str] = Field(default_factory=list)          # gaps found after the plan was made
     upcoming_tasks: list[TaskOut] = Field(default_factory=list)  # yesterday..+7 days, so the page needs one request
     catch_up: CatchUp | None = None
+    busy: list[BusyRange] = Field(default_factory=list)        # breaks (exams, travel) from today on
+
+
+class BusyUpdate(BaseModel):
+    """Breaks from today on (exams, travel, festivals). Replaces the plan's upcoming breaks; past ones are kept."""
+    busy: list[BusyRange] = Field(default_factory=list, max_length=10)
 
 
 class TaskOut(BaseModel):

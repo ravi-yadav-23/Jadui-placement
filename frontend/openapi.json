@@ -1326,6 +1326,53 @@
         ]
       }
     },
+    "/api/v2/plans/current/busy": {
+      "put": {
+        "tags": [
+          "planner-v2"
+        ],
+        "summary": "Set Breaks",
+        "description": "Upcoming breaks (exams, travel): nothing is planned on those days; the work moves around them.",
+        "operationId": "set_breaks_api_v2_plans_current_busy_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusyUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v2/plans/current/catch-up/seen": {
       "post": {
         "tags": [
@@ -1575,6 +1622,55 @@
         "summary": "Delete My Data",
         "description": "Delete everything you created: resumes (and files), JDs, analyses, interviews, plans, coach messages.",
         "operationId": "delete_my_data_api_v2_me_data_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v2/me/export": {
+      "get": {
+        "tags": [
+          "dashboard-v2"
+        ],
+        "summary": "Export My Data",
+        "description": "Everything you created, as one JSON document (Settings > Download my data).",
+        "operationId": "export_my_data_api_v2_me_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Export My Data Api V2 Me Export Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v2/me/account": {
+      "delete": {
+        "tags": [
+          "dashboard-v2"
+        ],
+        "summary": "Delete My Account",
+        "description": "Delete all your data and your sign-in account. Can't be undone.",
+        "operationId": "delete_my_account_api_v2_me_account_delete",
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -2335,6 +2431,21 @@
           "end"
         ],
         "title": "BusyRange"
+      },
+      "BusyUpdate": {
+        "properties": {
+          "busy": {
+            "items": {
+              "$ref": "#/components/schemas/BusyRange"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Busy"
+          }
+        },
+        "type": "object",
+        "title": "BusyUpdate",
+        "description": "Breaks from today on (exams, travel, festivals). Replaces the plan's upcoming breaks; past ones are kept."
       },
       "CatchUp": {
         "properties": {
@@ -4792,6 +4903,13 @@
                 "type": "null"
               }
             ]
+          },
+          "busy": {
+            "items": {
+              "$ref": "#/components/schemas/BusyRange"
+            },
+            "type": "array",
+            "title": "Busy"
           }
         },
         "type": "object",

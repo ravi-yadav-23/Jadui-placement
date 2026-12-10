@@ -11,15 +11,18 @@ import type { User } from '@supabase/supabase-js'
 import { clearSnapshots } from '@/lib/snapshot'
 import { E2E_TOKEN, supabase } from '@/lib/supabase'
 
-type AuthUser = { id: string; email: string; name: string }
-type AuthState = { user: AuthUser | null; loading: boolean; configured: boolean; signOut: () => Promise<void> }
+type AuthUser = { id: string; email: string; name: string; provider: string }
+type AuthState = {
+  user: AuthUser | null; loading: boolean; configured: boolean; signOut: (everywhere?: boolean) => Promise<void>
+  updateName: (name: string) => Promise<void>
+}
 
-const AuthContext = createContext<AuthState>({ user: null, loading: true, configured: false, signOut: async () => {} })
+const AuthContext = createContext<AuthState>({ user: null, loading: true, configured: false, signOut: async () => {}, updateName: async () => {} })
 
 function toUser(user: User): AuthUser {
   const email = user.email ?? ''
   const name = (user.user_metadata?.full_name as string | undefined) || email.split('@')[0]
-  return { id: user.id, email, name }
+  return { id: user.id, email, name, provider: (user.app_metadata?.provider as string | undefined) ?? 'email' }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -39,7 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (E2E_TOKEN) {
-      setUser({ id: 'e2e-user', email: 'e2e@test.dev', name: 'Test Student' })
+      setUser({ id: 'e2e-user', email: 'e2e@test.dev', name: 'Test Student', provider: 'email' })
       setLoading(false)
       return
     }
@@ -56,17 +59,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  const signOut = async () => {
+  /** `everywhere`: also end the sessions on your other devices. */
+  const signOut = async (everywhere = false) => {
     if (supabase) {
       // Offline, the server-side sign-out fails; still forget the session on this device.
-      const { error } = await supabase.auth.signOut().catch((err) => ({ error: err }))
+      const { error } = await supabase.auth.signOut({ scope: everywhere ? 'global' : 'local' }).catch((err) => ({ error: err }))
       if (error) await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined)
     }
     setUser(null)
   }
 
+  const updateName = async (name: string) => {
+    if (supabase && !E2E_TOKEN) {
+      const { data, error } = await supabase.auth.updateUser({ data: { full_name: name } })
+      if (error) throw error
+      if (data.user) setUser(toUser(data.user))
+    } else {
+      setUser((u) => (u ? { ...u, name } : u))
+    }
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, configured: Boolean(supabase || E2E_TOKEN), signOut }}>
+    <AuthContext.Provider value={{ user, loading, configured: Boolean(supabase || E2E_TOKEN), signOut, updateName }}>
       {children}
     </AuthContext.Provider>
   )

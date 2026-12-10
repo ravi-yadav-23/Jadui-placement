@@ -350,6 +350,7 @@ def plan_view(plan: dict, topics: list[PlanTopic], tasks: list[dict], checkins: 
                                        and g["skill"].lower() not in known and _is_topic_gap(g)))[:6],
         "upcoming_tasks": _window(tasks, now - timedelta(days=1), now + timedelta(days=7)),
         "catch_up": catch_up(plan, tasks),
+        "busy": [b for b in profile.busy if b.end >= now and b.label != "Day off"],
     }
 
 
@@ -380,6 +381,36 @@ def catch_up(plan: dict, tasks: list[dict]) -> dict | None:
 def acknowledge_catch_up(db: Database, user_id: str) -> None:
     plan = current_plan(db, user_id)
     db.update("plans", user_id, plan["id"], {"settings": {**plan["settings"], "catch_up_seen": today().isoformat()}})
+
+
+MAX_BREAK_DAYS = 60
+
+
+def set_breaks(db: Database, user_id: str, ranges: list[BusyRange]) -> None:
+    """Replace the plan's upcoming breaks (exams, travel): no study is planned on those days, and the work moves
+    around them. Saved in your answers too, so a new plan keeps them. Past breaks and day-offs are kept."""
+    active = load_active(db, user_id)
+    if active is None:
+        raise NO_PLAN
+    now = today()
+    target = _d(active.plan["target_date"])
+    for r in ranges:
+        if r.end < now or r.start > target:
+            raise AppError("bad_break", "A break must be between today and your target date.", 422)
+        if (r.end - r.start).days + 1 > MAX_BREAK_DAYS:
+            raise AppError("bad_break", f"A break can be at most {MAX_BREAK_DAYS} days.", 422)
+    snapshot = PlannerProfile.model_validate(active.plan["profile_snapshot"])
+    kept = [b for b in snapshot.busy if b.label == "Day off" and b.end >= now - timedelta(days=1)]
+    snapshot.busy = [*kept, *ranges][-20:]
+    plan = db.update("plans", user_id, active.plan["id"], {"profile_snapshot": snapshot.model_dump(mode="json")})
+    saved = db.find_one("planner_profiles", user_id)
+    if saved:
+        answers = PlannerProfile.model_validate(saved["answers"])
+        answers.busy = list(ranges)
+        save_profile(db, user_id, answers)
+    with _refresh_locks[user_id]:
+        refresh_rows(db, user_id, plan or active.plan, active.tasks, active.topics)
+        _last_refresh[user_id] = time.monotonic()
 
 
 def day_off(db: Database, user_id: str) -> None:

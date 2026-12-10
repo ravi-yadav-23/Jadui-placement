@@ -425,6 +425,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/plans/current/busy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Breaks
+         * @description Upcoming breaks (exams, travel): nothing is planned on those days; the work moves around them.
+         */
+        put: operations["set_breaks_api_v2_plans_current_busy_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/plans/current/catch-up/seen": {
         parameters: {
             query?: never;
@@ -551,6 +571,46 @@ export interface paths {
          * @description Delete everything you created: resumes (and files), JDs, analyses, interviews, plans, coach messages.
          */
         delete: operations["delete_my_data_api_v2_me_data_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export My Data
+         * @description Everything you created, as one JSON document (Settings > Download my data).
+         */
+        get: operations["export_my_data_api_v2_me_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/me/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete My Account
+         * @description Delete all your data and your sign-in account. Can't be undone.
+         */
+        delete: operations["delete_my_account_api_v2_me_account_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -806,6 +866,14 @@ export interface components {
             end: string;
             /** Label */
             label?: string | null;
+        };
+        /**
+         * BusyUpdate
+         * @description Breaks from today on (exams, travel, festivals). Replaces the plan's upcoming breaks; past ones are kept.
+         */
+        BusyUpdate: {
+            /** Busy */
+            busy?: components["schemas"]["BusyRange"][];
         };
         /**
          * CatchUp
@@ -1646,6 +1714,8 @@ export interface components {
             /** Upcoming Tasks */
             upcoming_tasks?: components["schemas"]["TaskOut"][];
             catch_up?: components["schemas"]["CatchUp"] | null;
+            /** Busy */
+            busy?: components["schemas"]["BusyRange"][];
         };
         /** PlanPreview */
         PlanPreview: {
@@ -3380,6 +3450,39 @@ export interface operations {
             };
         };
     };
+    set_breaks_api_v2_plans_current_busy_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BusyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     catch_up_seen_api_v2_plans_current_catch_up_seen_post: {
         parameters: {
             query?: never;
@@ -3544,6 +3647,46 @@ export interface operations {
         };
     };
     delete_my_data_api_v2_me_data_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    export_my_data_api_v2_me_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    delete_my_account_api_v2_me_account_delete: {
         parameters: {
             query?: never;
             header?: never;
