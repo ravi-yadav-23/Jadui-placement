@@ -578,6 +578,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/metrics/vitals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vitals
+         * @description Core Web Vitals from a browser, sent with `navigator.sendBeacon` as text/plain (no CORS preflight, works
+         *     while the page unloads). Anonymous: page template + value only. Bad input is ignored, never an error.
+         */
+        post: operations["vitals_api_v2_metrics_vitals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Me */
+        get: operations["me_api_v2_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/admin/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Metrics
+         * @description The measured metrics report (all users, aggregate numbers only). Admins only: emails in ADMIN_EMAILS.
+         */
+        get: operations["admin_metrics_api_v2_admin_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -673,6 +731,19 @@ export interface components {
             answer_mode: "text" | "voice";
             /** Duration Seconds */
             duration_seconds?: number | null;
+        };
+        /** Api */
+        Api: {
+            /** Requests */
+            requests: number;
+            /** P50 Ms */
+            p50_ms: number | null;
+            /** P95 Ms */
+            p95_ms: number | null;
+            /** Error Pct */
+            error_pct: number | null;
+            /** Routes */
+            routes: components["schemas"]["RouteStats"][];
         };
         /** Body_upload_resume_api_v2_resumes_post */
         Body_upload_resume_api_v2_resumes_post: {
@@ -1447,6 +1518,41 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** Llm */
+        Llm: {
+            /** Calls */
+            calls: number;
+            /** Ok Pct */
+            ok_pct: number | null;
+            /** Recovered */
+            recovered: number;
+            /** Requests Ok Pct */
+            requests_ok_pct: number | null;
+            /** By Purpose */
+            by_purpose: components["schemas"]["PurposeStats"][];
+            /** By Model */
+            by_model: components["schemas"]["ModelStats"][];
+            /** Tokens Per Interview */
+            tokens_per_interview: number | null;
+            /** Tokens Per Review */
+            tokens_per_review: number | null;
+        };
+        /** Me */
+        Me: {
+            /** Admin */
+            admin: boolean;
+        };
+        /** ModelStats */
+        ModelStats: {
+            /** Model */
+            model: string;
+            /** Calls */
+            calls: number;
+            /** Ok Pct */
+            ok_pct: number | null;
+            /** Share Of Answers Pct */
+            share_of_answers_pct: number | null;
+        };
         /** NextAction */
         NextAction: {
             /** Label */
@@ -1455,6 +1561,19 @@ export interface components {
             href: string;
             /** Reason */
             reason: string;
+        };
+        /** Outcome */
+        Outcome: {
+            /** Count */
+            count: number;
+            /** Average */
+            average: number | null;
+            /** Users With Two */
+            users_with_two: number;
+            /** Average Gain */
+            average_gain: number | null;
+            /** Improved Pct */
+            improved_pct: number | null;
         };
         /** Phase */
         Phase: {
@@ -1746,6 +1865,21 @@ export interface components {
              */
             milestones: string[];
         };
+        /** PurposeStats */
+        PurposeStats: {
+            /** Purpose */
+            purpose: string;
+            /** Calls */
+            calls: number;
+            /** Ok Pct */
+            ok_pct: number | null;
+            /** P50 Ms */
+            p50_ms: number | null;
+            /** P95 Ms */
+            p95_ms: number | null;
+            /** Avg Tokens */
+            avg_tokens: number | null;
+        };
         /** QuestionReport */
         QuestionReport: {
             /** Question Id */
@@ -1828,6 +1962,25 @@ export interface components {
             score: number;
             /** Created At */
             created_at: string;
+        };
+        /** Report */
+        Report: {
+            /** Generated At */
+            generated_at: string;
+            /** Period Days */
+            period_days: number;
+            users: components["schemas"]["Users"];
+            study: components["schemas"]["Study"];
+            resume_reviews: components["schemas"]["Outcome"];
+            interviews: components["schemas"]["Outcome"];
+            /** Coach Messages */
+            coach_messages: number;
+            llm: components["schemas"]["Llm"];
+            api: components["schemas"]["Api"];
+            /** Vitals */
+            vitals: components["schemas"]["Vital"][];
+            /** Resume Lines */
+            resume_lines?: components["schemas"]["ResumeLine"][];
         };
         /** Requirement */
         Requirement: {
@@ -1913,6 +2066,17 @@ export interface components {
             contacts?: components["schemas"]["Contacts"];
             profile?: components["schemas"]["ResumeProfile"] | null;
         };
+        /** ResumeLine */
+        ResumeLine: {
+            /** Text */
+            text: string;
+            /** Sample */
+            sample: string;
+            /** Ready */
+            ready: boolean;
+            /** Needs */
+            needs?: string | null;
+        };
         /** ResumeOverview */
         ResumeOverview: {
             /** Resume Count */
@@ -1988,6 +2152,21 @@ export interface components {
              */
             source: "ai" | "template";
         };
+        /** RouteStats */
+        RouteStats: {
+            /** Route */
+            route: string;
+            /** Count */
+            count: number;
+            /** P50 Ms */
+            p50_ms: number | null;
+            /** P95 Ms */
+            p95_ms: number | null;
+            /** P99 Ms */
+            p99_ms: number | null;
+            /** Error Pct */
+            error_pct: number | null;
+        };
         /** SendMessage */
         SendMessage: {
             /** Content */
@@ -2008,6 +2187,19 @@ export interface components {
             done: boolean;
             /** Href */
             href: string;
+        };
+        /** Study */
+        Study: {
+            /** Users With Plan */
+            users_with_plan: number;
+            /** Tasks Due */
+            tasks_due: number;
+            /** Tasks Done */
+            tasks_done: number;
+            /** Completion Pct */
+            completion_pct: number | null;
+            /** Hours Done */
+            hours_done: number;
         };
         /** SubScore */
         SubScore: {
@@ -2223,6 +2415,27 @@ export interface components {
             evaluation?: components["schemas"]["TurnEvaluation"] | null;
             delivery?: components["schemas"]["Delivery"] | null;
         };
+        /** Users */
+        Users: {
+            /** Total */
+            total: number;
+            /** New */
+            new: number;
+            /** Active 7D */
+            active_7d: number;
+            /** Active 30D */
+            active_30d: number;
+            /** Activation */
+            activation: {
+                [key: string]: number | null;
+            };
+            /** Came Back Pct */
+            came_back_pct: number | null;
+            /** D7 Retention Pct */
+            d7_retention_pct: number | null;
+            /** D7 Eligible */
+            d7_eligible: number;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -2235,6 +2448,17 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** Vital */
+        Vital: {
+            /** Name */
+            name: string;
+            /** Samples */
+            samples: number;
+            /** P75 */
+            p75: number | null;
+            /** Good Pct */
+            good_pct: number | null;
         };
         /** WeekMilestone */
         WeekMilestone: {
@@ -3405,6 +3629,75 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    vitals_api_v2_metrics_vitals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    me_api_v2_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    admin_metrics_api_v2_admin_metrics_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

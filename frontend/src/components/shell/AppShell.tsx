@@ -3,13 +3,14 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState, type ReactNode } from 'react'
-import { CalendarCheck, FileText, Home, LogOut, Menu, MessageSquare, Mic, Monitor, Moon, Settings, Sun, X } from 'lucide-react'
+import { BarChart3, CalendarCheck, FileText, Home, LogOut, Menu, MessageSquare, Mic, Monitor, Moon, Settings, Sun, X } from 'lucide-react'
 
 import { Segmented, Spinner } from '@/components/ui'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useTheme, type Theme } from '@/features/auth/theme'
 import { cn } from '@/lib/utils'
 import { CoachProvider } from '@/features/coach/CoachPanel'
+import { useMe } from '@/features/metrics/hooks'
 import { Logo } from './Logo'
 
 export const NAV = [
@@ -73,11 +74,13 @@ export default function AppShell({ children }: { children: ReactNode }) {
 }
 
 function SidebarContent({ pathname }: { pathname: string }) {
+  const me = useMe()
+  const items = me.data?.admin ? [...NAV, { href: '/dashboard/admin', label: 'Metrics', icon: BarChart3 }] : NAV
   return (
     <>
       <div className="flex h-14 items-center px-4"><Logo href="/dashboard" /></div>
       <nav className="flex-1 space-y-0.5 px-2 py-2" aria-label="Main">
-        {NAV.map(({ href, label, icon: Icon }) => {
+        {items.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href)
           return (
             <Link key={href} href={href} aria-current={active ? 'page' : undefined}

@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 
 import { BackendStatus } from '@/components/shell/BackendStatus'
+import { WebVitals } from '@/components/shell/WebVitals'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { ApiError } from '@/lib/api/client'
 
@@ -31,6 +32,7 @@ export default function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={client}>
       <AuthProvider>{children}</AuthProvider>
       <BackendStatus />
+      <WebVitals />
     </QueryClientProvider>
   )
 }

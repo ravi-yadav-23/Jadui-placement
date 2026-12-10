@@ -78,3 +78,6 @@ backend/evals/resume/private/
 
 # Eval answers cached between runs (backend/evals/common.py)
 backend/evals/.cache/
+
+# Measured-metrics reports from production (scripts/metrics_report.py): aggregate numbers, kept local
+docs/metrics/

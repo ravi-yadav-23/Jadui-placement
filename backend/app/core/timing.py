@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.metrics import recorder
+
 
 @dataclass
 class RequestTiming:
@@ -80,6 +82,10 @@ class ServerTiming:
                 db_ms, calls, slowest = timing.db_summary()
                 value = f'app;dur={app_ms:.0f}, db;dur={db_ms:.0f};desc="{calls} calls, slowest {slowest:.0f} ms"'
                 message["headers"] = [*message.get("headers", []), (b"server-timing", value.encode())]
+                # The router put the matched route in the scope: record its template (/tasks/{task_id}), not the
+                # path, so ids never reach the metrics and requests group per endpoint.
+                route = getattr(scope.get("route"), "path", None)
+                recorder.record_request(scope["method"], route, scope["path"], message["status"], app_ms, db_ms)
             await send(message)
 
         try:

@@ -60,3 +60,7 @@ export type SubjectProgress = Schemas['SubjectProgress']
 export type CatchUp = Schemas['CatchUp']
 export type WeekStudy = Schemas['WeekStudy']
 export type InterviewPoint = Schemas['InterviewPoint']
+
+// Metrics (admin)
+export type MetricsReport = Schemas['Report']
+export type Me = Schemas['Me']

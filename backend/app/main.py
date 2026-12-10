@@ -14,6 +14,7 @@ from app.core.timing import ServerTiming
 from app.dashboard.api import router as dashboard_v2_router
 from app.interview.api import router as interview_v2_router
 from app.llm.client import configured_models
+from app.metrics.api import router as metrics_router
 from app.planner.api import router as planner_v2_router
 from app.resume.api import router as resume_v2_router
 
@@ -36,6 +37,9 @@ def _warm_up() -> None:
 async def lifespan(_: FastAPI):
     if settings.DATABASE_BACKEND != "memory":
         threading.Thread(target=_warm_up, daemon=True).start()
+        from app.core.db import get_db
+        from app.metrics import recorder
+        recorder.start(get_db)
     yield
 
 
@@ -61,6 +65,7 @@ app.include_router(interview_v2_router, prefix="/api/v2")
 app.include_router(planner_v2_router, prefix="/api/v2")
 app.include_router(dashboard_v2_router, prefix="/api/v2")
 app.include_router(coach_v2_router, prefix="/api/v2")
+app.include_router(metrics_router, prefix="/api/v2")
 
 
 @app.get("/health")

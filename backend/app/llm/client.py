@@ -60,6 +60,12 @@ PROMPT_VERSIONS: dict[str, str] = {
 }
 
 
+def _reason(exc: Exception) -> str:
+    """Error class plus the start of the provider's message (e.g. "429 RESOURCE_EXHAUSTED ... quota"), so the
+    metrics can tell a quota problem from an outage. Provider error messages never contain the prompt."""
+    return f"{type(exc).__name__}: {str(exc)[:160]}"
+
+
 def render_prompt(name: str, variables: dict[str, str]) -> str:
     path = PROMPTS_DIR / f"{name}.{PROMPT_VERSIONS[name]}.md"
     return Template(path.read_text(encoding="utf-8")).substitute(variables)
@@ -125,13 +131,13 @@ class LLMClient:
             try:
                 result = provider.generate_json(prompt, schema, temperature, prompt_name, search=search)
             except TransientLLMError as exc:
-                self._log_call(provider, prompt_name, start, ok=False, error=type(exc).__name__)
+                self._log_call(provider, prompt_name, start, ok=False, error=_reason(exc))
                 if attempt == retries:
                     raise
                 time.sleep(RETRY_DELAY_SECONDS)
                 continue
             except Exception as exc:
-                self._log_call(provider, prompt_name, start, ok=False, error=type(exc).__name__)
+                self._log_call(provider, prompt_name, start, ok=False, error=_reason(exc))
                 raise
             self._log_call(provider, prompt_name, start, ok=True, tokens=(result.input_tokens, result.output_tokens))
             return result.text

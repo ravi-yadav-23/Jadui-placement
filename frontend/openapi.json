@@ -1678,6 +1678,98 @@
           }
         ]
       }
+    },
+    "/api/v2/metrics/vitals": {
+      "post": {
+        "tags": [
+          "metrics"
+        ],
+        "summary": "Vitals",
+        "description": "Core Web Vitals from a browser, sent with `navigator.sendBeacon` as text/plain (no CORS preflight, works\nwhile the page unloads). Anonymous: page template + value only. Bad input is ignored, never an error.",
+        "operationId": "vitals_api_v2_metrics_vitals_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/v2/me": {
+      "get": {
+        "tags": [
+          "metrics"
+        ],
+        "summary": "Me",
+        "operationId": "me_api_v2_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v2/admin/metrics": {
+      "get": {
+        "tags": [
+          "metrics"
+        ],
+        "summary": "Admin Metrics",
+        "description": "The measured metrics report (all users, aggregate numbers only). Admins only: emails in ADMIN_EMAILS.",
+        "operationId": "admin_metrics_api_v2_admin_metrics_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 1,
+              "default": 30,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2002,6 +2094,63 @@
           "answer"
         ],
         "title": "AnswerRequest"
+      },
+      "Api": {
+        "properties": {
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "p50_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P50 Ms"
+          },
+          "p95_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 Ms"
+          },
+          "error_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Pct"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/RouteStats"
+            },
+            "type": "array",
+            "title": "Routes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "requests",
+          "p50_ms",
+          "p95_ms",
+          "error_pct",
+          "routes"
+        ],
+        "title": "Api"
       },
       "Body_upload_resume_api_v2_resumes_post": {
         "properties": {
@@ -4260,6 +4409,143 @@
         ],
         "title": "KnockoutResult"
       },
+      "Llm": {
+        "properties": {
+          "calls": {
+            "type": "integer",
+            "title": "Calls"
+          },
+          "ok_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ok Pct"
+          },
+          "recovered": {
+            "type": "integer",
+            "title": "Recovered"
+          },
+          "requests_ok_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requests Ok Pct"
+          },
+          "by_purpose": {
+            "items": {
+              "$ref": "#/components/schemas/PurposeStats"
+            },
+            "type": "array",
+            "title": "By Purpose"
+          },
+          "by_model": {
+            "items": {
+              "$ref": "#/components/schemas/ModelStats"
+            },
+            "type": "array",
+            "title": "By Model"
+          },
+          "tokens_per_interview": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Per Interview"
+          },
+          "tokens_per_review": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Per Review"
+          }
+        },
+        "type": "object",
+        "required": [
+          "calls",
+          "ok_pct",
+          "recovered",
+          "requests_ok_pct",
+          "by_purpose",
+          "by_model",
+          "tokens_per_interview",
+          "tokens_per_review"
+        ],
+        "title": "Llm"
+      },
+      "Me": {
+        "properties": {
+          "admin": {
+            "type": "boolean",
+            "title": "Admin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "admin"
+        ],
+        "title": "Me"
+      },
+      "ModelStats": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "calls": {
+            "type": "integer",
+            "title": "Calls"
+          },
+          "ok_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ok Pct"
+          },
+          "share_of_answers_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Of Answers Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "calls",
+          "ok_pct",
+          "share_of_answers_pct"
+        ],
+        "title": "ModelStats"
+      },
       "NextAction": {
         "properties": {
           "label": {
@@ -4282,6 +4568,60 @@
           "reason"
         ],
         "title": "NextAction"
+      },
+      "Outcome": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          },
+          "users_with_two": {
+            "type": "integer",
+            "title": "Users With Two"
+          },
+          "average_gain": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Gain"
+          },
+          "improved_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Improved Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "average",
+          "users_with_two",
+          "average_gain",
+          "improved_pct"
+        ],
+        "title": "Outcome"
       },
       "Phase": {
         "properties": {
@@ -5054,6 +5394,72 @@
         ],
         "title": "ProjectIdea"
       },
+      "PurposeStats": {
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "title": "Purpose"
+          },
+          "calls": {
+            "type": "integer",
+            "title": "Calls"
+          },
+          "ok_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ok Pct"
+          },
+          "p50_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P50 Ms"
+          },
+          "p95_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 Ms"
+          },
+          "avg_tokens": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Tokens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "purpose",
+          "calls",
+          "ok_pct",
+          "p50_ms",
+          "p95_ms",
+          "avg_tokens"
+        ],
+        "title": "PurposeStats"
+      },
       "QuestionReport": {
         "properties": {
           "question_id": {
@@ -5284,6 +5690,68 @@
         ],
         "title": "RecentInterview"
       },
+      "Report": {
+        "properties": {
+          "generated_at": {
+            "type": "string",
+            "title": "Generated At"
+          },
+          "period_days": {
+            "type": "integer",
+            "title": "Period Days"
+          },
+          "users": {
+            "$ref": "#/components/schemas/Users"
+          },
+          "study": {
+            "$ref": "#/components/schemas/Study"
+          },
+          "resume_reviews": {
+            "$ref": "#/components/schemas/Outcome"
+          },
+          "interviews": {
+            "$ref": "#/components/schemas/Outcome"
+          },
+          "coach_messages": {
+            "type": "integer",
+            "title": "Coach Messages"
+          },
+          "llm": {
+            "$ref": "#/components/schemas/Llm"
+          },
+          "api": {
+            "$ref": "#/components/schemas/Api"
+          },
+          "vitals": {
+            "items": {
+              "$ref": "#/components/schemas/Vital"
+            },
+            "type": "array",
+            "title": "Vitals"
+          },
+          "resume_lines": {
+            "items": {
+              "$ref": "#/components/schemas/ResumeLine"
+            },
+            "type": "array",
+            "title": "Resume Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "generated_at",
+          "period_days",
+          "users",
+          "study",
+          "resume_reviews",
+          "interviews",
+          "coach_messages",
+          "llm",
+          "api",
+          "vitals"
+        ],
+        "title": "Report"
+      },
       "Requirement": {
         "properties": {
           "text": {
@@ -5482,6 +5950,40 @@
           "created_at"
         ],
         "title": "ResumeDetail"
+      },
+      "ResumeLine": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "sample": {
+            "type": "string",
+            "title": "Sample"
+          },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "needs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "sample",
+          "ready"
+        ],
+        "title": "ResumeLine"
       },
       "ResumeOverview": {
         "properties": {
@@ -5706,6 +6208,72 @@
         ],
         "title": "RoadmapSummary"
       },
+      "RouteStats": {
+        "properties": {
+          "route": {
+            "type": "string",
+            "title": "Route"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "p50_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P50 Ms"
+          },
+          "p95_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 Ms"
+          },
+          "p99_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P99 Ms"
+          },
+          "error_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "route",
+          "count",
+          "p50_ms",
+          "p95_ms",
+          "p99_ms",
+          "error_pct"
+        ],
+        "title": "RouteStats"
+      },
       "SendMessage": {
         "properties": {
           "content": {
@@ -5761,6 +6329,46 @@
           "href"
         ],
         "title": "SetupStep"
+      },
+      "Study": {
+        "properties": {
+          "users_with_plan": {
+            "type": "integer",
+            "title": "Users With Plan"
+          },
+          "tasks_due": {
+            "type": "integer",
+            "title": "Tasks Due"
+          },
+          "tasks_done": {
+            "type": "integer",
+            "title": "Tasks Done"
+          },
+          "completion_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion Pct"
+          },
+          "hours_done": {
+            "type": "number",
+            "title": "Hours Done"
+          }
+        },
+        "type": "object",
+        "required": [
+          "users_with_plan",
+          "tasks_due",
+          "tasks_done",
+          "completion_pct",
+          "hours_done"
+        ],
+        "title": "Study"
       },
       "SubScore": {
         "properties": {
@@ -6335,6 +6943,78 @@
         ],
         "title": "TurnOut"
       },
+      "Users": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "new": {
+            "type": "integer",
+            "title": "New"
+          },
+          "active_7d": {
+            "type": "integer",
+            "title": "Active 7D"
+          },
+          "active_30d": {
+            "type": "integer",
+            "title": "Active 30D"
+          },
+          "activation": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Activation"
+          },
+          "came_back_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Came Back Pct"
+          },
+          "d7_retention_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "D7 Retention Pct"
+          },
+          "d7_eligible": {
+            "type": "integer",
+            "title": "D7 Eligible"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "new",
+          "active_7d",
+          "active_30d",
+          "activation",
+          "came_back_pct",
+          "d7_retention_pct",
+          "d7_eligible"
+        ],
+        "title": "Users"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -6374,6 +7054,48 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "Vital": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "samples": {
+            "type": "integer",
+            "title": "Samples"
+          },
+          "p75": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P75"
+          },
+          "good_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Good Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "samples",
+          "p75",
+          "good_pct"
+        ],
+        "title": "Vital"
       },
       "WeekMilestone": {
         "properties": {

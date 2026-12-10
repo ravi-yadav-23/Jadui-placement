@@ -59,6 +59,10 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str | None = None
     GROQ_API_KEY: str | None = None
 
+    # --- Metrics ---
+    # Emails that may open /dashboard/admin (the measured metrics report). Set on Render, e.g. ["you@example.com"].
+    ADMIN_EMAILS: list[str] = []
+
     # --- App ---
     PORT: int = 8000
     DEBUG: bool = False
