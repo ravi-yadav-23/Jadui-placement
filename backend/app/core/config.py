@@ -47,6 +47,10 @@ class Settings(BaseSettings):
     # Let Gemini check current hiring demand with Google Search while tailoring a plan (one call per plan).
     PLANNER_WEB_SEARCH: bool = True
 
+    # "Today" for plans, streaks and the dashboard is the users' local date, not the server's (UTC). Our users are in
+    # India (UTC+5:30, no daylight saving), so without this, 00:00-05:30 IST still counted as yesterday.
+    APP_UTC_OFFSET_MINUTES: int = 330
+
     # --- Coach ---
     COACH_DAILY_MESSAGES: int = 60
     RESUME_STORAGE_BUCKET: str = "resumes"

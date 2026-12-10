@@ -405,6 +405,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/plans/current/day-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Day Off
+         * @description "I can't study today": today's open tasks move to the coming days.
+         */
+        post: operations["day_off_api_v2_plans_current_day_off_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/plans/current/catch-up/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Catch Up Seen
+         * @description Hide the "you missed ..." card until something else is missed.
+         */
+        post: operations["catch_up_seen_api_v2_plans_current_catch_up_seen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/plans/current/checkins": {
         parameters: {
             query?: never;
@@ -696,6 +736,42 @@ export interface components {
             /** Label */
             label?: string | null;
         };
+        /**
+         * CatchUp
+         * @description Missed work not yet acknowledged, and where the re-plan put it.
+         */
+        CatchUp: {
+            /** Missed Tasks */
+            missed_tasks: number;
+            /** Missed Minutes */
+            missed_minutes: number;
+            /** Days */
+            days: number;
+            /**
+             * First Day
+             * Format: date
+             */
+            first_day: string;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+            /**
+             * Day Off
+             * @default false
+             */
+            day_off: boolean;
+            /**
+             * Moved Tasks
+             * @default 0
+             */
+            moved_tasks: number;
+            /** First Moved */
+            first_moved?: string | null;
+            /** Last Moved */
+            last_moved?: string | null;
+        };
         /** Check */
         Check: {
             /** Id */
@@ -882,6 +958,11 @@ export interface components {
             subjects?: components["schemas"]["SubjectProgress"][];
             /** Insights */
             insights?: components["schemas"]["Insight"][];
+            /** Weekly */
+            weekly?: components["schemas"]["WeekStudy"][];
+            /** Interviews */
+            interviews?: components["schemas"]["InterviewPoint"][];
+            catch_up?: components["schemas"]["CatchUp"] | null;
         };
         /** Delivery */
         Delivery: {
@@ -1127,6 +1208,17 @@ export interface components {
             weakest_dimension: string | null;
             /** Open Gaps */
             open_gaps: string[];
+        };
+        /** InterviewPoint */
+        InterviewPoint: {
+            /** Id */
+            id: string;
+            /** Track */
+            track: string;
+            /** Score */
+            score: number;
+            /** At */
+            at: string;
         };
         /** InterviewReport */
         InterviewReport: {
@@ -1434,6 +1526,7 @@ export interface components {
             new_gaps?: string[];
             /** Upcoming Tasks */
             upcoming_tasks?: components["schemas"]["TaskOut"][];
+            catch_up?: components["schemas"]["CatchUp"] | null;
         };
         /** PlanPreview */
         PlanPreview: {
@@ -2160,6 +2253,18 @@ export interface components {
             };
             /** Finishes */
             finishes: string[];
+        };
+        /** WeekStudy */
+        WeekStudy: {
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /** Planned Minutes */
+            planned_minutes: number;
+            /** Done Minutes */
+            done_minutes: number;
         };
     };
     responses: never;
@@ -3012,6 +3117,46 @@ export interface operations {
         };
     };
     replan_api_v2_plans_current_replan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+        };
+    };
+    day_off_api_v2_plans_current_day_off_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+        };
+    };
+    catch_up_seen_api_v2_plans_current_catch_up_seen_post: {
         parameters: {
             query?: never;
             header?: never;

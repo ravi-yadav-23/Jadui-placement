@@ -6,13 +6,14 @@ import { BookOpen, CalendarClock, ChevronDown, ExternalLink, Mic, PlayCircle, Sk
 
 import { Badge, Button, Dialog, Field, Input, Notice } from '@/components/ui'
 import type { PlanTask } from '@/lib/api/types'
-import { cn, formatMinutes, isoDate } from '@/lib/utils'
+import { cn, formatMinutes, formatWeekday, isoDate } from '@/lib/utils'
 import { useMoveTask, useUpdateTask } from '../hooks'
 import { KINDS, subjectLabel } from '../labels'
 
 type Resource = { title: string; url: string; kind?: 'video' | 'written' }
 type Details = {
   problems?: string[]; resource?: Resource; resources?: Resource[]; how?: string; missed?: boolean; pinned?: boolean
+  carried_from?: string; day_off?: boolean
   interview?: { track: string; topics?: string[] }
   covers?: { title: string; flag?: 'focus' | 'review' }[]
   added_because?: string
@@ -61,7 +62,8 @@ export function TaskRow({ task, readOnly = false }: { task: PlanTask; readOnly?:
             <span>{KINDS[task.kind]}</span>
             <span aria-hidden>·</span>
             <span className="tabular">{formatMinutes(task.minutes)}</span>
-            {details.missed && <Badge tone="warning">Missed, re-planned</Badge>}
+            {details.missed && <Badge tone="warning">{details.day_off ? 'Day off: moved' : 'Missed: moved to later days'}</Badge>}
+            {details.carried_from && status === 'todo' && <Badge tone="primary" data-testid="carried">Moved from {formatWeekday(details.carried_from)}</Badge>}
             {skipped && !details.missed && <Badge>Skipped</Badge>}
             {details.pinned && <Badge>Moved</Badge>}
           </div>

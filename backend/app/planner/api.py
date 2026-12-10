@@ -80,6 +80,20 @@ def replan(user: CurrentUser = Depends(get_current_user), db: Database = Depends
     return service.current_view(db, user.id, force_refresh=True)
 
 
+@router.post("/plans/current/day-off", response_model=PlanDetail)
+def day_off(user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
+    """"I can't study today": today's open tasks move to the coming days."""
+    service.day_off(db, user.id)
+    return service.current_view(db, user.id)
+
+
+@router.post("/plans/current/catch-up/seen", response_model=PlanDetail)
+def catch_up_seen(user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
+    """Hide the "you missed ..." card until something else is missed."""
+    service.acknowledge_catch_up(db, user.id)
+    return service.current_view(db, user.id)
+
+
 @router.post("/plans/current/checkins", response_model=PlanDetail)
 def checkin(request: CheckinRequest, user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
     service.checkin(db, user.id, request)

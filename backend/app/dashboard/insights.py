@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import date, timedelta
 
-from app.dashboard.schemas import HeatDay, Insight, Journey, JourneyPhase, SubjectProgress
+from app.dashboard.schemas import HeatDay, Insight, Journey, JourneyPhase, SubjectProgress, WeekStudy
 from app.planner.schemas import SubjectAllocation
 
 HEATMAP_WEEKS = 12
@@ -34,6 +34,23 @@ def heatmap(tasks: list[dict], today: date) -> list[HeatDay]:
             minutes[day] += task["minutes"]
     return [HeatDay(date=start + timedelta(days=i), minutes=minutes.get(start + timedelta(days=i), 0))
             for i in range((today - start).days + 1)]
+
+
+def weekly(tasks: list[dict], today: date, weeks: int = 8) -> list[WeekStudy]:
+    """Planned vs done study minutes per week (Monday first), for the last `weeks` weeks including this one."""
+    first = today - timedelta(days=today.weekday() + 7 * (weeks - 1))
+    planned: dict[date, int] = defaultdict(int)
+    done: dict[date, int] = defaultdict(int)
+    for task in tasks:
+        day = _d(task["date"])
+        if day < first or day > first + timedelta(days=7 * weeks - 1):
+            continue
+        monday = day - timedelta(days=day.weekday())
+        planned[monday] += task["minutes"]
+        if task["status"] == "done":
+            done[monday] += task["minutes"]
+    mondays = [first + timedelta(days=7 * i) for i in range(weeks)]
+    return [WeekStudy(week_start=m, planned_minutes=planned[m], done_minutes=done[m]) for m in mondays]
 
 
 def journey(plan: dict, allocation: list[SubjectAllocation], today: date) -> Journey:

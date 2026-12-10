@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Check, Lightbulb, Minus, Plus, Target, TrendingUp } from 'lucide-react'
+import { Check, ChevronDown, Lightbulb, Minus, Plus, Target, TrendingUp } from 'lucide-react'
 
 import { Badge, Button, Card, CardHeader, Field, Notice, Progress, Segmented, Spinner, Textarea } from '@/components/ui'
 import type { PlanDetail, PlanTask } from '@/lib/api/types'
@@ -9,6 +9,7 @@ import { cn, formatDay, formatMinutes, formatWeekday, isoDate } from '@/lib/util
 import { useCheckin, usePlanTasks } from '../hooks'
 import { PHASE_HINT, subjectLabel } from '../labels'
 import { TaskRow } from './TaskRow'
+import { DayOffButton } from './CatchUpCard'
 
 function addDays(iso: string, days: number) {
   const d = new Date(`${iso}T00:00:00`)

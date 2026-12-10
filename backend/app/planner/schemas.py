@@ -256,6 +256,19 @@ class TopicOut(BaseModel):
     status: str
 
 
+class CatchUp(BaseModel):
+    """Missed work not yet acknowledged, and where the re-plan put it."""
+    missed_tasks: int
+    missed_minutes: int
+    days: int
+    first_day: date
+    last_day: date
+    day_off: bool = False          # every missed task was moved with "I can't study today"
+    moved_tasks: int = 0           # upcoming tasks labelled "moved from ..."
+    first_moved: date | None = None
+    last_moved: date | None = None
+
+
 class PlanDetail(PlanPreview):
     id: str
     status: Literal["active", "archived"]
@@ -269,6 +282,7 @@ class PlanDetail(PlanPreview):
     tailoring: TailoringOut | None = None
     new_gaps: list[str] = Field(default_factory=list)          # gaps found after the plan was made
     upcoming_tasks: list[TaskOut] = Field(default_factory=list)  # yesterday..+7 days, so the page needs one request
+    catch_up: CatchUp | None = None
 
 
 class TaskOut(BaseModel):

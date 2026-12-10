@@ -21,6 +21,7 @@ from app.dashboard.schemas import (
     ActivityItem,
     DashboardOverview,
     GapItem,
+    InterviewPoint,
     NextAction,
     Readiness,
     ReadinessPart,
@@ -104,6 +105,10 @@ def overview(db: Database, user_id: str) -> DashboardOverview:
             today=today, tasks=tasks, journey_=journey, plan_rate=plan_rate, streak=plan_summary.streak_days,
             scores=connected.topic_scores(interview_rows), interview_trend=trend, resume_score=latest_review,
             new_gaps=new_gaps, last_interview_at=interviews.recent[0].created_at if interviews.recent else None),
+        weekly=connected.weekly(tasks, today) if plan is not None else [],
+        interviews=[InterviewPoint(id=r.id, track=r.track, score=r.score, at=r.created_at)
+                    for r in reversed(interviews.recent[:10])],
+        catch_up=planner.catch_up(plan, tasks) if plan is not None else None,
     )
 
 

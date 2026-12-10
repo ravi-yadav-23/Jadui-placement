@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.planner.schemas import PlannerOverview
+from app.planner.schemas import CatchUp, PlannerOverview
 
 
 class ReadinessPart(BaseModel):
@@ -81,6 +81,19 @@ class SubjectProgress(BaseModel):
     interview_score: int | None = None     # mock-interview average for OS / DBMS / CN / OOP
 
 
+class WeekStudy(BaseModel):
+    week_start: dt.date        # Monday
+    planned_minutes: int       # every task dated in that week (done, missed or still to do)
+    done_minutes: int
+
+
+class InterviewPoint(BaseModel):
+    id: str
+    track: str
+    score: int
+    at: str
+
+
 class Insight(BaseModel):
     tone: Literal["success", "warning", "info"]
     title: str
@@ -102,3 +115,6 @@ class DashboardOverview(BaseModel):
     journey: Journey | None = None
     subjects: list[SubjectProgress] = Field(default_factory=list)
     insights: list[Insight] = Field(default_factory=list)
+    weekly: list[WeekStudy] = Field(default_factory=list)             # last 8 weeks incl. this one, oldest first
+    interviews: list[InterviewPoint] = Field(default_factory=list)    # recent completed, oldest first
+    catch_up: CatchUp | None = None                                   # missed work that was moved

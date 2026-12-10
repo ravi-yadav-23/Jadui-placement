@@ -22,7 +22,7 @@ import threading
 import time
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta, timezone
 
 from app.core.config import settings
 from app.core.db import Database, parallel, utc_now
@@ -41,6 +41,7 @@ from app.planner.builder import (
 from app.planner.capacity import day_minutes
 from app.planner.curriculum import CURRICULUM_VERSION, load_curriculum
 from app.planner.schemas import (
+    BusyRange,
     CheckinRequest,
     PlannerProfile,
     PlanTopic,
@@ -62,8 +63,8 @@ GAP_COLUMNS = "id,skill,source,source_id,resolved_at,created_at"
 
 
 def today() -> date:
-    """One place for "today" so tests can move time."""
-    return date.today()
+    """One place for "today" so tests can move time. The users' local date (IST), not the server's UTC date."""
+    return datetime.now(timezone(timedelta(minutes=settings.APP_UTC_OFFSET_MINUTES))).date()
 
 
 # ---------- Profile ----------
@@ -348,7 +349,64 @@ def plan_view(plan: dict, topics: list[PlanTopic], tasks: list[dict], checkins: 
         "new_gaps": list(dict.fromkeys(g["skill"] for g in gaps if g["created_at"] > plan["created_at"]
                                        and g["skill"].lower() not in known and _is_topic_gap(g)))[:6],
         "upcoming_tasks": _window(tasks, now - timedelta(days=1), now + timedelta(days=7)),
+        "catch_up": catch_up(plan, tasks),
     }
+
+
+CATCH_UP_DAYS = 21
+
+
+def catch_up(plan: dict, tasks: list[dict]) -> dict | None:
+    """Missed work the user hasn't acknowledged yet (last 3 weeks) and where it went. None when there is none."""
+    now = today()
+    seen = plan["settings"].get("catch_up_seen") or ""
+    missed = [t for t in tasks if t["status"] == "skipped" and t["details"].get("missed")
+              and str(t["date"])[:10] > seen and _d(t["date"]) >= now - timedelta(days=CATCH_UP_DAYS)]
+    if not missed:
+        return None
+    days = sorted({str(t["date"])[:10] for t in missed})
+    moved = [t for t in tasks if t["status"] == "todo" and t["details"].get("carried_from")]
+    return {
+        "missed_tasks": len(missed),
+        "missed_minutes": sum(t["minutes"] for t in missed),
+        "days": len(days), "first_day": days[0], "last_day": days[-1],
+        "day_off": all(t["details"].get("day_off") for t in missed),
+        "moved_tasks": len(moved),
+        "first_moved": min((str(t["date"])[:10] for t in moved), default=None),
+        "last_moved": max((str(t["date"])[:10] for t in moved), default=None),
+    }
+
+
+def acknowledge_catch_up(db: Database, user_id: str) -> None:
+    plan = current_plan(db, user_id)
+    db.update("plans", user_id, plan["id"], {"settings": {**plan["settings"], "catch_up_seen": today().isoformat()}})
+
+
+def day_off(db: Database, user_id: str) -> None:
+    """"I can't study today": today's open tasks move to the coming days. Today becomes a busy day in this plan
+    (not in your saved answers), the tasks are kept as history marked `day_off`, and the plan is rebuilt."""
+    active = load_active(db, user_id)
+    if active is None:
+        raise NO_PLAN
+    now = today()
+    plan = active.plan
+    todays = [t for t in active.tasks if t["status"] == "todo" and _d(t["date"]) == now]
+    if not todays:
+        raise AppError("nothing_today", "There is nothing left to move today.", 409)
+    snapshot = PlannerProfile.model_validate(plan["profile_snapshot"])
+    if not any(b.start <= now <= b.end for b in snapshot.busy):
+        recent = [b for b in snapshot.busy if b.end >= now - timedelta(days=1)]   # old busy days don't matter now
+        snapshot.busy = [*recent, BusyRange(start=now, end=now, label="Day off")][-20:]
+    moved = [{**t, "status": "skipped", "details": {**t["details"], "missed": True, "day_off": True, "pinned": False}}
+             for t in todays]
+    _, plan = parallel(lambda: db.save_rows("plan_tasks", user_id, moved),
+                       lambda: db.update("plans", user_id, plan["id"],
+                                         {"profile_snapshot": snapshot.model_dump(mode="json")}))
+    moved_ids = {t["id"] for t in moved}
+    tasks = [t for t in active.tasks if t["id"] not in moved_ids] + moved
+    with _refresh_locks[user_id]:
+        refresh_rows(db, user_id, plan, tasks, active.topics)
+        _last_refresh[user_id] = time.monotonic()
 
 
 def _is_topic_gap(gap: dict) -> bool:
@@ -408,7 +466,10 @@ def refresh_rows(db: Database, user_id: str, plan: dict, tasks: list[dict], topi
               for t in tasks if t["status"] == "todo" and _d(t["date"]) < now]
     pinned = [t for t in tasks if t["status"] == "todo" and _d(t["date"]) >= now and t["details"].get("pinned")]
     pinned_ids = {t["id"] for t in pinned}
-    stale = [t["id"] for t in tasks if t["status"] == "todo" and _d(t["date"]) >= now and t["id"] not in pinned_ids]
+    stale_rows = [t for t in tasks if t["status"] == "todo" and _d(t["date"]) >= now and t["id"] not in pinned_ids]
+    stale = [t["id"] for t in stale_rows]
+    day_off = [t for t in tasks if t["details"].get("day_off") and _d(t["date"]) == now]
+    carried = carried_from([*missed, *day_off], stale_rows)
 
     reserved: dict[date, int] = defaultdict(int)
     pinned_minutes: dict[str, int] = defaultdict(int)
@@ -440,7 +501,7 @@ def refresh_rows(db: Database, user_id: str, plan: dict, tasks: list[dict], topi
         lambda: db.save_rows("plan_tasks", user_id, missed),
         lambda: db.delete_many("plan_tasks", user_id, stale),
         lambda: db.save_rows("plan_topics", user_id, changed),
-        lambda: _store_horizon(db, user_id, plan["id"], built, kept),
+        lambda: _store_horizon(db, user_id, plan["id"], built, kept, carried),
         lambda: db.update("plans", user_id, plan["id"], update),
     )
     gone = set(stale) | {t["id"] for t in missed}
@@ -450,13 +511,45 @@ def refresh_rows(db: Database, user_id: str, plan: dict, tasks: list[dict], topi
     return updated or {**plan, **update}, tasks_now, topics_now
 
 
-def _store_horizon(db: Database, user_id: str, plan_id: str, built: BuiltPlan, kept_per_day: dict) -> list[dict]:
+def carried_from(missed: list[dict], stale: list[dict]) -> dict[tuple[str, bool], str]:
+    """(topic, is_review) -> the earliest day its work was missed. Sources: tasks missed in this re-plan, today's
+    tasks moved by "day off", and labels on future tasks about to be rebuilt (so a label survives a second
+    re-plan until that work is done)."""
+    out: dict[tuple[str, bool], str] = {}
+
+    def add(task: dict, day: str) -> None:
+        if task.get("topic_id"):
+            key = (task["topic_id"], task["kind"] == "review")
+            out[key] = min(out.get(key, day), day)
+
+    for task in missed:
+        add(task, str(task["date"])[:10])
+    for task in stale:
+        if task["details"].get("carried_from"):
+            add(task, task["details"]["carried_from"])
+    return out
+
+
+def _store_horizon(db: Database, user_id: str, plan_id: str, built: BuiltPlan, kept_per_day: dict,
+                   carried: dict[tuple[str, bool], str] | None = None) -> list[dict]:
+    """Store the next PLANNER_HORIZON_DAYS of tasks. The first new task for each topic whose work was missed says
+    so (`details.carried_from`), so moved work is visible instead of silently re-appearing."""
     end = today() + timedelta(days=settings.PLANNER_HORIZON_DAYS)
-    return db.insert_many("plan_tasks", user_id, [{
-        "plan_id": plan_id, "date": t.date.isoformat(), "position": t.position + kept_per_day.get(t.date, 0),
-        "kind": t.kind, "subject": t.subject, "topic_id": t.topic_id, "title": t.title, "minutes": t.minutes,
-        "details": t.details, "status": "todo",
-    } for t in built.schedule.tasks if t.date < end])
+    carried = dict(carried or {})
+    rows = []
+    for t in built.schedule.tasks:
+        if t.date >= end:
+            continue
+        details = dict(t.details)
+        key = (t.topic_id, t.kind == "review")
+        if t.topic_id and key in carried:
+            details["carried_from"] = carried.pop(key)
+        rows.append({
+            "plan_id": plan_id, "date": t.date.isoformat(), "position": t.position + kept_per_day.get(t.date, 0),
+            "kind": t.kind, "subject": t.subject, "topic_id": t.topic_id, "title": t.title, "minutes": t.minutes,
+            "details": details, "status": "todo",
+        })
+    return db.insert_many("plan_tasks", user_id, rows)
 
 
 def _ingest_interviews(db: Database, user_id: str, plan: dict, topic_rows: list[dict], interviews: list[dict],

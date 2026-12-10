@@ -1299,6 +1299,60 @@
         ]
       }
     },
+    "/api/v2/plans/current/day-off": {
+      "post": {
+        "tags": [
+          "planner-v2"
+        ],
+        "summary": "Day Off",
+        "description": "\"I can't study today\": today's open tasks move to the coming days.",
+        "operationId": "day_off_api_v2_plans_current_day_off_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDetail"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v2/plans/current/catch-up/seen": {
+      "post": {
+        "tags": [
+          "planner-v2"
+        ],
+        "summary": "Catch Up Seen",
+        "description": "Hide the \"you missed ...\" card until something else is missed.",
+        "operationId": "catch_up_seen_api_v2_plans_current_catch_up_seen_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDetail"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v2/plans/current/checkins": {
       "post": {
         "tags": [
@@ -2133,6 +2187,76 @@
         ],
         "title": "BusyRange"
       },
+      "CatchUp": {
+        "properties": {
+          "missed_tasks": {
+            "type": "integer",
+            "title": "Missed Tasks"
+          },
+          "missed_minutes": {
+            "type": "integer",
+            "title": "Missed Minutes"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "first_day": {
+            "type": "string",
+            "format": "date",
+            "title": "First Day"
+          },
+          "last_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Day"
+          },
+          "day_off": {
+            "type": "boolean",
+            "title": "Day Off",
+            "default": false
+          },
+          "moved_tasks": {
+            "type": "integer",
+            "title": "Moved Tasks",
+            "default": 0
+          },
+          "first_moved": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Moved"
+          },
+          "last_moved": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Moved"
+          }
+        },
+        "type": "object",
+        "required": [
+          "missed_tasks",
+          "missed_minutes",
+          "days",
+          "first_day",
+          "last_day"
+        ],
+        "title": "CatchUp",
+        "description": "Missed work not yet acknowledged, and where the re-plan put it."
+      },
       "Check": {
         "properties": {
           "id": {
@@ -2707,6 +2831,30 @@
             },
             "type": "array",
             "title": "Insights"
+          },
+          "weekly": {
+            "items": {
+              "$ref": "#/components/schemas/WeekStudy"
+            },
+            "type": "array",
+            "title": "Weekly"
+          },
+          "interviews": {
+            "items": {
+              "$ref": "#/components/schemas/InterviewPoint"
+            },
+            "type": "array",
+            "title": "Interviews"
+          },
+          "catch_up": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatchUp"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -3436,6 +3584,34 @@
         ],
         "title": "InterviewOverview",
         "description": "Compact summary for the dashboard, planner and coach chat."
+      },
+      "InterviewPoint": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "track": {
+            "type": "string",
+            "title": "Track"
+          },
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          },
+          "at": {
+            "type": "string",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "track",
+          "score",
+          "at"
+        ],
+        "title": "InterviewPoint"
       },
       "InterviewReport": {
         "properties": {
@@ -4266,6 +4442,16 @@
             },
             "type": "array",
             "title": "Upcoming Tasks"
+          },
+          "catch_up": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatchUp"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -6228,6 +6414,30 @@
           "finishes"
         ],
         "title": "WeekMilestone"
+      },
+      "WeekStudy": {
+        "properties": {
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start"
+          },
+          "planned_minutes": {
+            "type": "integer",
+            "title": "Planned Minutes"
+          },
+          "done_minutes": {
+            "type": "integer",
+            "title": "Done Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "week_start",
+          "planned_minutes",
+          "done_minutes"
+        ],
+        "title": "WeekStudy"
       }
     },
     "securitySchemes": {

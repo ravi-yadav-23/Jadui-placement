@@ -10,6 +10,7 @@ import { CheckinCard, ProgressView, RoadmapView, TailoringCard, WeekView } from 
 import Link from 'next/link'
 import { formatDay } from '@/lib/utils'
 import { UpdatingBadge } from '@/components/ui/UpdatingBadge'
+import { CatchUpCard } from '@/features/planner/components/CatchUpCard'
 
 type Tab = 'week' | 'roadmap' | 'progress'
 
@@ -52,6 +53,7 @@ function Planner() {
           </Button>
           <ButtonLink href="/dashboard/planner/setup" variant="secondary" size="sm"><SlidersHorizontal className="h-3.5 w-3.5" /> Edit answers</ButtonLink>
         </>} />
+      {data.catch_up && !saved && <div className="mb-6"><CatchUpCard catchUp={data.catch_up} onTrack={data.feasibility.on_track} /></div>}
       {data.checkin_due && !saved && <div className="mb-6"><CheckinCard /></div>}
       {data.tailoring?.status === 'pending' && tab === 'week' && <div className="mb-6"><TailoringCard plan={data} /></div>}
       {!!data.new_gaps?.length && (

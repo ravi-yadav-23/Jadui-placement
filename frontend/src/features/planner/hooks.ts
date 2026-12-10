@@ -136,3 +136,15 @@ export function useCheckin() {
     onSuccess: invalidate,
   })
 }
+
+/** "I can't study today": today's open tasks move to the coming days. */
+export function useDayOff() {
+  const invalidate = useInvalidatePlanner()
+  return useMutation({ mutationFn: () => api<PlanDetail>('/plans/current/day-off', { method: 'POST' }), onSuccess: invalidate })
+}
+
+/** Hide the "you missed ..." card until something else is missed. */
+export function useCatchUpSeen() {
+  const invalidate = useInvalidatePlanner()
+  return useMutation({ mutationFn: () => api<PlanDetail>('/plans/current/catch-up/seen', { method: 'POST' }), onSuccess: invalidate })
+}
