@@ -24,12 +24,14 @@ export function useCoachMessages() {
   return useQuery({ queryKey: ['coach'], queryFn: () => api<CoachMessage[]>('/coach/messages') })
 }
 
+/** `page` is the path the student has open, so the coach can answer "why is this low?" about that page. */
 export function useSendMessage() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (content: string) => api<CoachMessage>('/coach/messages', { method: 'POST', body: JSON.stringify({ content }) }),
+    mutationFn: ({ content, page }: { content: string; page?: string }) =>
+      api<CoachMessage>('/coach/messages', { method: 'POST', body: JSON.stringify({ content, page }) }),
     // Show the question immediately; the server stores it together with the reply.
-    onMutate: (content) => {
+    onMutate: ({ content }) => {
       const previous = client.getQueryData<CoachMessage[]>(['coach']) ?? []
       const pending: CoachMessage = { id: 'pending', role: 'user', content, actions: [], created_at: new Date().toISOString() }
       client.setQueryData(['coach'], [...previous, pending])

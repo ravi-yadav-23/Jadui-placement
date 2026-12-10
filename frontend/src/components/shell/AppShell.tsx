@@ -9,6 +9,7 @@ import { Segmented, Spinner } from '@/components/ui'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useTheme, type Theme } from '@/features/auth/theme'
 import { cn } from '@/lib/utils'
+import { CoachProvider } from '@/features/coach/CoachPanel'
 import { Logo } from './Logo'
 
 export const NAV = [
@@ -39,33 +40,35 @@ export default function AppShell({ children }: { children: ReactNode }) {
   if (loading || !user) return <Spinner label="Loading…" className="justify-center py-32" />
 
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[232px_1fr]">
-      <aside className="sticky top-0 hidden h-screen flex-col border-r border-border bg-surface md:flex">
-        <SidebarContent pathname={pathname} />
-      </aside>
+    <CoachProvider>
+      <div className="min-h-screen md:grid md:grid-cols-[232px_1fr]">
+        <aside className="sticky top-0 hidden h-screen flex-col border-r border-border bg-surface md:flex">
+          <SidebarContent pathname={pathname} />
+        </aside>
 
-      <div className="sticky top-0 z-20 flex h-12 items-center justify-between border-b border-border bg-surface px-4 md:hidden">
-        <Logo href="/dashboard" />
-        <button onClick={() => setOpen(true)} className="rounded p-1.5 text-fg-muted hover:bg-subtle" aria-label="Open menu">
-          <Menu className="h-5 w-5" />
-        </button>
-      </div>
-      {open && (
-        <div className="fixed inset-0 z-30 md:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-72 flex-col border-r border-border bg-surface">
-            <button onClick={() => setOpen(false)} className="absolute right-3 top-3 rounded p-1.5 text-fg-muted hover:bg-subtle" aria-label="Close menu">
-              <X className="h-5 w-5" />
-            </button>
-            <SidebarContent pathname={pathname} />
-          </aside>
+        <div className="sticky top-0 z-20 flex h-12 items-center justify-between border-b border-border bg-surface px-4 md:hidden">
+          <Logo href="/dashboard" />
+          <button onClick={() => setOpen(true)} className="rounded p-1.5 text-fg-muted hover:bg-subtle" aria-label="Open menu">
+            <Menu className="h-5 w-5" />
+          </button>
         </div>
-      )}
+        {open && (
+          <div className="fixed inset-0 z-30 md:hidden">
+            <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
+            <aside className="absolute inset-y-0 left-0 flex w-72 flex-col border-r border-border bg-surface">
+              <button onClick={() => setOpen(false)} className="absolute right-3 top-3 rounded p-1.5 text-fg-muted hover:bg-subtle" aria-label="Close menu">
+                <X className="h-5 w-5" />
+              </button>
+              <SidebarContent pathname={pathname} />
+            </aside>
+          </div>
+        )}
 
-      <main className="min-w-0 px-4 py-6 sm:px-8 sm:py-8">
-        <div className="mx-auto max-w-5xl">{children}</div>
-      </main>
-    </div>
+        <main className="min-w-0 px-4 py-6 sm:px-8 sm:py-8">
+          <div className="mx-auto max-w-5xl pb-16">{children}</div>
+        </main>
+      </div>
+    </CoachProvider>
   )
 }
 

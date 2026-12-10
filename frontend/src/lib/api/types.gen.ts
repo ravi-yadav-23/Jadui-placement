@@ -741,7 +741,7 @@ export interface components {
              * Page
              * @description open_page only
              */
-            page?: ("today" | "planner" | "roadmap" | "interview" | "resume" | "settings") | null;
+            page?: ("today" | "planner" | "roadmap" | "progress" | "plan_setup" | "interview" | "resume" | "settings") | null;
             /**
              * Task Id
              * @description mark_task_done / move_task: an id from the context's tasks
@@ -875,6 +875,13 @@ export interface components {
             open_gaps: components["schemas"]["GapItem"][];
             /** Activity */
             activity: components["schemas"]["ActivityItem"][];
+            /** Heatmap */
+            heatmap?: components["schemas"]["HeatDay"][];
+            journey?: components["schemas"]["Journey"] | null;
+            /** Subjects */
+            subjects?: components["schemas"]["SubjectProgress"][];
+            /** Insights */
+            insights?: components["schemas"]["Insight"][];
         };
         /** Delivery */
         Delivery: {
@@ -1037,6 +1044,32 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HeatDay */
+        HeatDay: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Minutes */
+            minutes: number;
+        };
+        /** Insight */
+        Insight: {
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "success" | "warning" | "info";
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+            /** Ask */
+            ask: string;
+            /** Href */
+            href?: string | null;
         };
         /** InterviewDetail */
         InterviewDetail: {
@@ -1248,6 +1281,47 @@ export interface components {
             keywords?: string[];
             /** Responsibilities */
             responsibilities?: string[];
+        };
+        /**
+         * Journey
+         * @description Where you are between the plan's start and your target date.
+         */
+        Journey: {
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * Target Date
+             * Format: date
+             */
+            target_date: string;
+            /** Days Left */
+            days_left: number;
+            /** Time Percent */
+            time_percent: number;
+            /** Done Percent */
+            done_percent: number;
+            /** Phases */
+            phases: components["schemas"]["JourneyPhase"][];
+        };
+        /** JourneyPhase */
+        JourneyPhase: {
+            /** Name */
+            name: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Current */
+            current: boolean;
         };
         /** KnockoutDraft */
         KnockoutDraft: {
@@ -1825,6 +1899,11 @@ export interface components {
         SendMessage: {
             /** Content */
             content: string;
+            /**
+             * Page
+             * @description Path the student has open, e.g. /dashboard/planner
+             */
+            page?: string | null;
         };
         /** SetupStep */
         SetupStep: {
@@ -1865,6 +1944,19 @@ export interface components {
              * @default 0
              */
             done_minutes: number;
+        };
+        /** SubjectProgress */
+        SubjectProgress: {
+            /** Subject */
+            subject: string;
+            /** Label */
+            label: string;
+            /** Planned Minutes */
+            planned_minutes: number;
+            /** Done Minutes */
+            done_minutes: number;
+            /** Interview Score */
+            interview_score?: number | null;
         };
         /** TailoredBullet */
         TailoredBullet: {

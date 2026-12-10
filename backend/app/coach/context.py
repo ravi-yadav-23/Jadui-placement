@@ -6,6 +6,7 @@ coach may use in actions (checked in service.py).
 
 from __future__ import annotations
 
+import re
 from datetime import timedelta
 
 from app.core.db import Database
@@ -63,3 +64,46 @@ def build_context(db: Database, user_id: str) -> dict:
                                        "gaps": report.get("gaps", [])[:4]}
     context["interview_trend"] = dashboard.interview_trend
     return context
+
+
+PAGE_NAMES = {
+    "/dashboard": "Today (dashboard)", "/dashboard/planner": "the study planner",
+    "/dashboard/planner/setup": "the plan setup questions", "/dashboard/interview": "the mock interview list",
+    "/dashboard/resume": "the resume page", "/dashboard/settings": "settings", "/dashboard/coach": "the coach page",
+}
+_INTERVIEW = re.compile(r"^/dashboard/interview/([A-Za-z0-9-]{1,64})$")
+_ANALYSIS = re.compile(r"^/dashboard/resume/analysis/([A-Za-z0-9-]{1,64})$")
+
+
+def page_focus(db: Database, user_id: str, page: str | None) -> dict | None:
+    """What the student has open when they ask, so "why did I score low here?" has an answer. Only the student's
+    own rows can be loaded (every read is scoped to `user_id`); an unknown path is just named, not trusted."""
+    if not page:
+        return None
+    path = page.split("?")[0].rstrip("/") or "/dashboard"
+    if match := _INTERVIEW.match(path):
+        row = db.find_one("interviews", user_id, id=match.group(1))
+        report = (row or {}).get("report")
+        if not row or not report:
+            return {"page": "a mock interview that is not finished yet"}
+        return {"page": "a mock interview report", "interview": {
+            "track": row["track"], "score": row.get("score"), "topics": report.get("topics", {}),
+            "gaps": report.get("gaps", [])[:5],
+            "questions": [{"question": q.get("question", "")[:200], "topic": q.get("topic"), "score": q.get("score"),
+                           "missed": q.get("missed", [])[:3], "skipped": q.get("skipped", False)}
+                          for q in report.get("questions", [])[:8]]}}
+    if match := _ANALYSIS.match(path):
+        row = db.find_one("resume_analyses", user_id, id=match.group(1))
+        result = (row or {}).get("result")
+        if not row or not result:
+            return {"page": "a resume analysis that is not finished yet"}
+        if row["mode"] == "jd":
+            return {"page": "a resume vs job description match", "jd_match": {
+                "score": row.get("overall_score"), "job": result.get("jd_title"), "company": result.get("jd_company"),
+                "tier": result.get("tier"), "missing_keywords": result.get("missing_keywords", [])[:8],
+                "keywords_to_surface": result.get("keywords_to_surface", [])[:8], "gaps": result.get("gaps", [])[:5],
+                "unmet_requirements": [r.get("text") or r.get("requirement") for r in result.get("requirements", [])
+                                       if r.get("status") in ("missing", "partial", "listed_only")][:6]}}
+        return {"page": "a resume review", "resume_review": {
+            "score": row.get("overall_score"), "top_actions": result.get("top_actions", [])[:3]}}
+    return {"page": PAGE_NAMES.get(path, "another page of the app")}

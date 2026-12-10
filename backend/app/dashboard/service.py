@@ -16,6 +16,7 @@ from collections import defaultdict
 from datetime import timedelta
 
 from app.core.db import Database, parallel
+from app.dashboard import insights as connected
 from app.dashboard.schemas import (
     ActivityItem,
     DashboardOverview,
@@ -27,6 +28,7 @@ from app.dashboard.schemas import (
 )
 from app.interview.summary import overview as interview_overview
 from app.planner import service as planner
+from app.planner.builder import allocation
 from app.planner.schemas import PlannerOverview
 from app.planner.summary import overview_of as planner_overview_of
 from app.resume.summary import overview as resume_overview
@@ -46,7 +48,8 @@ def overview(db: Database, user_id: str) -> DashboardOverview:
         lambda: db.list("skill_gaps", user_id, columns="skill,source,resolved_at,created_at", limit=300),
         lambda: db.list("resume_analyses", user_id, columns="id,mode,status,overall_score,completed_at,created_at",
                         limit=10),
-        lambda: db.list("interviews", user_id, columns="id,track,status,score,completed_at,created_at", limit=10),
+        lambda: db.list("interviews", user_id, columns="id,track,status,score,report,completed_at,created_at",
+                        limit=10),
     )
     if active is not None:
         active = planner.refreshed(db, user_id, active)
@@ -73,16 +76,34 @@ def overview(db: Database, user_id: str) -> DashboardOverview:
     score = round(sum(p.value * p.weight for p in scored) / sum(p.weight for p in scored)) if len(scored) >= 2 else None
 
     open_gaps = [g for g in gaps if not g.get("resolved_at")]
+    trend = [r.score for r in reversed(interviews.recent[:8])]
+    today = planner.today()
+    journey = subjects = None
+    new_gaps: list[str] = []
+    if plan is not None:
+        alloc = allocation(planner._topics(active.topics), plan["settings"]["weights"])
+        journey = connected.journey(plan, alloc, today)
+        subjects = connected.subjects(alloc, connected.topic_scores(interview_rows))
+        known = {g.lower() for g in (plan.get("profile_snapshot") or {}).get("include_gaps", [])}
+        new_gaps = list(dict.fromkeys(g["skill"] for g in open_gaps if g["created_at"] > plan["created_at"]
+                                      and g["skill"].lower() not in known and planner._is_topic_gap(g)))[:6]
     return DashboardOverview(
         readiness=Readiness(score=score, parts=parts, formula=FORMULA),
         setup=_setup(resume.resume_count, interviews.completed_count, plan is not None, latest_review is not None),
         next_actions=_next_actions(plan, checkins, plan_summary, resume.resume_count, latest_review,
                                    interviews.recent),
         today=plan_summary,
-        interview_trend=[r.score for r in reversed(interviews.recent[:8])],
+        interview_trend=trend,
         latest_resume_score=latest_review,
         open_gaps=[GapItem(skill=s, source=src) for s, src in {g["skill"]: g["source"] for g in open_gaps}.items()][:8],
         activity=_activity(analyses, interview_rows, plan, tasks),
+        heatmap=connected.heatmap(tasks, today) if plan is not None else [],
+        journey=journey,
+        subjects=subjects or [],
+        insights=connected.insights(
+            today=today, tasks=tasks, journey_=journey, plan_rate=plan_rate, streak=plan_summary.streak_days,
+            scores=connected.topic_scores(interview_rows), interview_trend=trend, resume_score=latest_review,
+            new_gaps=new_gaps, last_interview_at=interviews.recent[0].created_at if interviews.recent else None),
     )
 
 

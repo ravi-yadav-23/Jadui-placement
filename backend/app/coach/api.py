@@ -18,7 +18,7 @@ def messages(user: CurrentUser = Depends(get_current_user), db: Database = Depen
 @router.post("/coach/messages", response_model=CoachMessage)
 def send(body: SendMessage, user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
     """Ask the coach. Returns its reply, with 0-3 proposed actions (buttons) that only run when clicked."""
-    return service.send(db, user.id, body.content)
+    return service.send(db, user.id, body.content, body.page)
 
 
 @router.delete("/coach/messages", status_code=204)

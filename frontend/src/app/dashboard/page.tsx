@@ -1,11 +1,13 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowRight, Check, CircleDashed, FileText, Flame, Mic, CalendarCheck, Sparkles } from 'lucide-react'
+import { ArrowRight, Check, CircleDashed, FileText, Flame, Mic, CalendarCheck, MessageSquare, Sparkles } from 'lucide-react'
 
-import { Badge, ButtonLink, Card, CardHeader, EmptyState, Progress, Skeleton, Sparkline, Notice } from '@/components/ui'
+import { Badge, Button, ButtonLink, Card, CardHeader, EmptyState, Progress, Skeleton, Sparkline, Notice } from '@/components/ui'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useDashboard } from '@/features/coach/hooks'
+import { useCoach } from '@/features/coach/CoachPanel'
+import { InsightsRow, JourneyCard, StudyHeatmap, SubjectsCard } from '@/features/dashboard/ConnectedCards'
 import { UpdatingBadge } from '@/components/ui/UpdatingBadge'
 import { TaskRow } from '@/features/planner/components/TaskRow'
 import type { DashboardOverview } from '@/lib/api/types'
@@ -23,13 +25,19 @@ export default function TodayPage() {
   const { user } = useAuth()
   const dashboard = useDashboard()
   const data = dashboard.data
+  const { setOpen } = useCoach()
 
   return (
     <>
-      <header className="mb-6">
-        <p className="text-sm text-fg-muted">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-        <h1 className="mt-1 text-2xl">{greeting()}, {user?.name}</h1>
-        {dashboard.isPlaceholderData && <div className="mt-2"><UpdatingBadge /></div>}
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm text-fg-muted">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <h1 className="mt-1 text-2xl">{greeting()}, {user?.name}</h1>
+          {dashboard.isPlaceholderData && <div className="mt-2"><UpdatingBadge /></div>}
+        </div>
+        <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
+          <MessageSquare className="h-3.5 w-3.5 text-primary" /> Ask coach
+        </Button>
       </header>
 
       {dashboard.error && <Notice className="mb-6">{dashboard.error.message}</Notice>}
@@ -37,9 +45,12 @@ export default function TodayPage() {
       {data && (
         <div className="space-y-6">
           {data.setup.some((s) => !s.done) && <SetupChecklist steps={data.setup} />}
+          <InsightsRow insights={data.insights ?? []} />
+          {data.journey && <JourneyCard journey={data.journey} />}
           <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-            <div className="space-y-6">
+            <div className="min-w-0 space-y-6">
               <TodayTasks data={data} readOnly={dashboard.isPlaceholderData} />
+              {data.journey && <StudyHeatmap days={data.heatmap ?? []} />}
               <NextActions data={data} />
             </div>
             <div className="space-y-6">
@@ -48,8 +59,9 @@ export default function TodayPage() {
             </div>
           </div>
           <div className="grid gap-6 lg:grid-cols-2">
-            <ActivityCard data={data} />
+            <SubjectsCard subjects={data.subjects ?? []} />
             <GapsCard data={data} />
+            <ActivityCard data={data} />
           </div>
         </div>
       )}
@@ -232,16 +244,21 @@ function ActivityCard({ data }: { data: DashboardOverview }) {
 }
 
 function GapsCard({ data }: { data: DashboardOverview }) {
+  const { ask } = useCoach()
   const source = { jd_match: 'JD match', resume_review: 'Resume', interview: 'Interview' } as Record<string, string>
   return (
     <Card>
-      <CardHeader title="Open skill gaps" description="Found by your resume review, JD matches and mock interviews." />
+      <CardHeader title="Open skill gaps" description="Found by your resume review, JD matches and mock interviews. Click one to ask the coach." />
       {data.open_gaps.length === 0 ? (
         <p className="px-5 py-6 text-sm text-fg-muted">No open gaps. Run a JD match or a mock interview to find what to work on.</p>
       ) : (
         <ul className="flex flex-wrap gap-2 px-5 py-4">
           {data.open_gaps.map((g) => (
-            <li key={g.skill}><Badge tone="warning" className="px-2 py-1">{g.skill} <span className="font-normal opacity-70">· {source[g.source] ?? g.source}</span></Badge></li>
+            <li key={g.skill}>
+              <button type="button" onClick={() => ask(`How do I close my gap in ${g.skill}? Is it in my plan?`)} title="Ask the coach about this gap">
+                <Badge tone="warning" className="px-2 py-1 hover:ring-1 hover:ring-warning">{g.skill} <span className="font-normal opacity-70">· {source[g.source] ?? g.source}</span></Badge>
+              </button>
+            </li>
           ))}
         </ul>
       )}

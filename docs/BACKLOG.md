@@ -191,3 +191,16 @@ email codes only reach Supabase team members.
 - [ ] **Fresh start**: wipe test users and data in Supabase before inviting real users (deletes the demo account
       too). To keep a password demo account, re-create it in Supabase → Authentication → Users → Add user
       (email + password, auto-confirm), then sign in with "Sign in with a password instead" and redo the demo steps.
+
+## Connected dashboard + coach everywhere (2026-12-10)
+
+Done: the Today page has insights (rule-based, no AI: weakest interview topic vs. the plan, behind schedule, new
+gaps, resume score, no recent mock, score trend, streak), each with "Ask coach"; a road-to-target card (phases, time
+passed vs. plan done); a 12-week study heatmap; subjects with their mock-interview score. The coach opens as a side
+panel on every page ("Ask coach"), is sent the page you have open (on an interview report or resume analysis it sees
+that result, scoped to your own rows), and uses prompt `coach.v2`.
+
+- [ ] Coach v2 has only been run with the fake model: try 10 real questions on production (report page, planner,
+      dashboard) before the users arrive, and compare with v1 if answers look worse.
+- [ ] Next ideas: a coach action that adds a gap to the plan in one click (today it sends you to plan setup);
+      weekly email digest once the email provider is set up.

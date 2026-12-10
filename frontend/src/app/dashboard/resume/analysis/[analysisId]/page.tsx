@@ -8,6 +8,7 @@ import JdMatchView from '@/features/resume/components/JdMatchView'
 import { ErrorBox, Spinner, formatDate } from '@/features/resume/components/ui'
 import VersionCompare from '@/features/resume/components/VersionCompare'
 import { useAnalysis } from '@/features/resume/hooks'
+import { AskCoachStrip } from '@/features/coach/AskCoachStrip'
 
 /** Results of one analysis. Polls while the background job is running. */
 export default function AnalysisPage({ params }: { params: { analysisId: string } }) {
@@ -29,6 +30,10 @@ export default function AnalysisPage({ params }: { params: { analysisId: string 
 
       {data?.status === 'done' && data.result && (
         <>
+          <AskCoachStrip title={data.result.kind === 'jd' ? 'Ask the coach about this match' : 'Ask the coach about this review'}
+            questions={data.result.kind === 'jd'
+              ? ['Which gaps matter most for this job?', 'Should I add the missing skills to my plan?']
+              : ['What should I fix first?', 'Help me rewrite my weakest bullet']} />
           {data.result.kind === 'jd' ? <JdMatchView match={data.result} /> : <GeneralReviewView review={data.result} />}
           <VersionCompare current={data} />
           <p className="text-xs text-muted">

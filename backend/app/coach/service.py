@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 from datetime import date
 
-from app.coach.context import build_context
+from app.coach.context import build_context, page_focus
 from app.coach.schemas import CoachAction, CoachDraft
 from app.core.config import settings
 from app.core.db import Database
@@ -30,10 +30,12 @@ def list_messages(db: Database, user_id: str, limit: int = 50) -> list[dict]:
     return sorted(rows, key=lambda r: r["created_at"])
 
 
-def send(db: Database, user_id: str, content: str) -> dict:
+def send(db: Database, user_id: str, content: str, page: str | None = None) -> dict:
     # Two rows per exchange (question + reply), so the daily message limit counts pairs.
     enforce_daily_limit(db, user_id, "coach_messages", settings.COACH_DAILY_MESSAGES * 2)
     context = build_context(db, user_id)
+    if focus := page_focus(db, user_id, page):
+        context["open_page"] = focus
     history = list_messages(db, user_id, limit=HISTORY_MESSAGES)
     draft = get_llm(db, user_id).structured("coach", CoachDraft, {
         "context_json": json.dumps(context, indent=1, default=str),

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel
+import datetime as dt
+from typing import Literal
+
+from pydantic import BaseModel, Field
 
 from app.planner.schemas import PlannerOverview
 
@@ -46,6 +49,46 @@ class GapItem(BaseModel):
     source: str
 
 
+
+
+class HeatDay(BaseModel):
+    date: dt.date
+    minutes: int
+
+
+class JourneyPhase(BaseModel):
+    name: str
+    start: dt.date
+    end: dt.date
+    current: bool
+
+
+class Journey(BaseModel):
+    """Where you are between the plan's start and your target date."""
+    start_date: dt.date
+    target_date: dt.date
+    days_left: int
+    time_percent: int          # share of the days between start and target that have passed
+    done_percent: int          # share of the plan's study minutes done
+    phases: list[JourneyPhase]
+
+
+class SubjectProgress(BaseModel):
+    subject: str
+    label: str
+    planned_minutes: int
+    done_minutes: int
+    interview_score: int | None = None     # mock-interview average for OS / DBMS / CN / OOP
+
+
+class Insight(BaseModel):
+    tone: Literal["success", "warning", "info"]
+    title: str
+    text: str
+    ask: str                   # a question for the coach, one click away
+    href: str | None = None
+
+
 class DashboardOverview(BaseModel):
     readiness: Readiness
     setup: list[SetupStep]
@@ -55,3 +98,7 @@ class DashboardOverview(BaseModel):
     latest_resume_score: int | None
     open_gaps: list[GapItem]
     activity: list[ActivityItem]
+    heatmap: list[HeatDay] = Field(default_factory=list)    # last 12 weeks + this one, oldest first
+    journey: Journey | None = None
+    subjects: list[SubjectProgress] = Field(default_factory=list)
+    insights: list[Insight] = Field(default_factory=list)

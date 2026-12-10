@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-Page = Literal["today", "planner", "roadmap", "interview", "resume", "settings"]
+Page = Literal["today", "planner", "roadmap", "progress", "plan_setup", "interview", "resume", "settings"]
 
 
 class CoachAction(BaseModel):
@@ -39,3 +39,4 @@ class CoachMessage(BaseModel):
 
 class SendMessage(BaseModel):
     content: str = Field(min_length=1, max_length=2000)
+    page: str | None = Field(None, max_length=200, description="Path the student has open, e.g. /dashboard/planner")

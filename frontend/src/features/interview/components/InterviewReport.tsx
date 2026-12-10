@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { scoreColor } from '@/features/resume/components/ui'
 import { BANDS, SCORE_FORMULA, topicLabel } from '../labels'
 import TurnFeedback from './TurnFeedback'
+import { AskCoachStrip } from '@/features/coach/AskCoachStrip'
 
 /** End-of-interview report: score, dimensions, topics, every question with its answers, delivery, gaps. */
 export default function InterviewReport({ interview, report }: { interview: InterviewDetail; report: Report }) {
@@ -37,6 +38,9 @@ export default function InterviewReport({ interview, report }: { interview: Inte
           )}
         </div>
       </section>
+
+      <AskCoachStrip title="Ask the coach about this interview"
+        questions={['Why did I lose marks here?', 'What should I study first, and is it in my plan?']} />
 
       {(report.gaps ?? []).length > 0 && (
         <section className="card-base">

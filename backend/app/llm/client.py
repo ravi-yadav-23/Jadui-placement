@@ -56,7 +56,7 @@ PROMPT_VERSIONS: dict[str, str] = {
     "interview_plan": "v1",
     "interview_judge": "v1",
     "planner_tailor": "v1",
-    "coach": "v1",
+    "coach": "v2",   # v2: knows the open page, connects plan / interviews / resume
 }
 
 

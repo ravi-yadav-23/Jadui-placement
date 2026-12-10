@@ -2237,6 +2237,8 @@
                   "today",
                   "planner",
                   "roadmap",
+                  "progress",
+                  "plan_setup",
                   "interview",
                   "resume",
                   "settings"
@@ -2674,6 +2676,37 @@
             },
             "type": "array",
             "title": "Activity"
+          },
+          "heatmap": {
+            "items": {
+              "$ref": "#/components/schemas/HeatDay"
+            },
+            "type": "array",
+            "title": "Heatmap"
+          },
+          "journey": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Journey"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/SubjectProgress"
+            },
+            "type": "array",
+            "title": "Subjects"
+          },
+          "insights": {
+            "items": {
+              "$ref": "#/components/schemas/Insight"
+            },
+            "type": "array",
+            "title": "Insights"
           }
         },
         "type": "object",
@@ -3156,6 +3189,69 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HeatDay": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "minutes"
+        ],
+        "title": "HeatDay"
+      },
+      "Insight": {
+        "properties": {
+          "tone": {
+            "type": "string",
+            "enum": [
+              "success",
+              "warning",
+              "info"
+            ],
+            "title": "Tone"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "ask": {
+            "type": "string",
+            "title": "Ask"
+          },
+          "href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Href"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tone",
+          "title",
+          "text",
+          "ask"
+        ],
+        "title": "Insight"
       },
       "InterviewDetail": {
         "properties": {
@@ -3832,6 +3928,80 @@
           "title"
         ],
         "title": "JobRequirements"
+      },
+      "Journey": {
+        "properties": {
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "target_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Target Date"
+          },
+          "days_left": {
+            "type": "integer",
+            "title": "Days Left"
+          },
+          "time_percent": {
+            "type": "integer",
+            "title": "Time Percent"
+          },
+          "done_percent": {
+            "type": "integer",
+            "title": "Done Percent"
+          },
+          "phases": {
+            "items": {
+              "$ref": "#/components/schemas/JourneyPhase"
+            },
+            "type": "array",
+            "title": "Phases"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start_date",
+          "target_date",
+          "days_left",
+          "time_percent",
+          "done_percent",
+          "phases"
+        ],
+        "title": "Journey",
+        "description": "Where you are between the plan's start and your target date."
+      },
+      "JourneyPhase": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "start",
+          "end",
+          "current"
+        ],
+        "title": "JourneyPhase"
       },
       "KnockoutDraft": {
         "properties": {
@@ -5357,6 +5527,19 @@
             "maxLength": 2000,
             "minLength": 1,
             "title": "Content"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page",
+            "description": "Path the student has open, e.g. /dashboard/planner"
           }
         },
         "type": "object",
@@ -5458,6 +5641,45 @@
           "planned_minutes"
         ],
         "title": "SubjectAllocation"
+      },
+      "SubjectProgress": {
+        "properties": {
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "planned_minutes": {
+            "type": "integer",
+            "title": "Planned Minutes"
+          },
+          "done_minutes": {
+            "type": "integer",
+            "title": "Done Minutes"
+          },
+          "interview_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interview Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject",
+          "label",
+          "planned_minutes",
+          "done_minutes"
+        ],
+        "title": "SubjectProgress"
       },
       "TailoredBullet": {
         "properties": {

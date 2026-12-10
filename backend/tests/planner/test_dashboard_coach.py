@@ -101,3 +101,82 @@ def test_delete_my_data_removes_everything(client, db):
     for table in ("plans", "plan_tasks", "plan_topics", "planner_profiles", "coach_messages"):
         assert db.list(table, "user-a") == []
     assert db.list("plans", "user-b")                                 # other users untouched
+
+
+# ---------- connected dashboard: heatmap, journey, subjects, insights ----------
+
+def test_dashboard_shows_heatmap_journey_and_subjects_once_there_is_a_plan(client):
+    client.post("/api/v2/plans", json=PROFILE, headers=auth())
+    tasks = client.get("/api/v2/plans/current/tasks", headers=auth()).json()
+    first = next(t for t in tasks if t["date"] == MONDAY.isoformat())
+    client.patch(f"/api/v2/tasks/{first['id']}", json={"status": "done"}, headers=auth())
+    body = client.get("/api/v2/dashboard", headers=auth()).json()
+
+    heat = {d["date"]: d["minutes"] for d in body["heatmap"]}
+    assert len(body["heatmap"]) == 12 * 7 + MONDAY.weekday() + 1       # 12 full weeks + this week so far
+    assert heat[MONDAY.isoformat()] == first["minutes"]
+    assert body["journey"]["days_left"] > 0 and sum(p["current"] for p in body["journey"]["phases"]) == 1
+    assert body["subjects"] and all(s["planned_minutes"] > 0 for s in body["subjects"])
+    assert 1 <= len(body["insights"]) <= 3
+
+
+def test_weak_interview_topic_insight_says_when_the_plan_covers_it():
+    from app.dashboard.insights import insights
+
+    tasks = [{"date": MONDAY + timedelta(days=3), "subject": "os", "status": "todo", "minutes": 60}]
+    found = insights(today=MONDAY, tasks=tasks, journey_=None, plan_rate=None, streak=0, scores={"os": 45, "dbms": 80},
+                     interview_trend=[45], resume_score=None, new_gaps=[], last_interview_at=MONDAY.isoformat())
+    assert found[0].title == "OS is your weakest interview topic (45/100)"
+    assert found[0].text == "Your plan has OS on Thursday."
+    assert "OS" in found[0].ask
+
+    none_planned = insights(today=MONDAY, tasks=[], journey_=None, plan_rate=None, streak=0, scores={"os": 45},
+                            interview_trend=[], resume_score=None, new_gaps=[], last_interview_at=MONDAY.isoformat())
+    assert none_planned[0].text == "Your plan has no OS in the next 7 days."
+
+
+def test_insights_are_capped_and_good_news_comes_last():
+    from app.dashboard.insights import insights
+
+    found = insights(today=MONDAY, tasks=[], journey_=None, plan_rate=30, streak=5, scores={"cn": 40},
+                     interview_trend=[40, 70], resume_score=50, new_gaps=["Docker", "Redis", "Kafka"],
+                     last_interview_at=None)
+    assert len(found) == 3
+    assert [i.tone for i in found] == ["warning", "warning", "info"]
+    assert found[2].title == "New gaps not in your plan yet: Docker, Redis and 1 more"
+
+
+def test_coach_sees_the_open_interview_report_but_never_another_users(db):
+    from app.coach.context import page_focus
+
+    report = {"topics": {"os": 40}, "gaps": ["OS: Deadlocks"], "dimensions": {},
+              "questions": [{"question": "What is a deadlock?", "topic": "os", "score": 40,
+                             "missed": ["Coffman conditions"]}]}
+    mine = db.insert("interviews", "user-a", {"track": "fundamentals", "status": "completed", "score": 40,
+                                              "report": report})
+    theirs = db.insert("interviews", "user-b", {"track": "fundamentals", "status": "completed", "score": 90,
+                                                "report": report})
+    focus = page_focus(db, "user-a", f"/dashboard/interview/{mine['id']}")
+    assert focus["interview"]["questions"][0]["missed"] == ["Coffman conditions"]
+    assert "interview" not in page_focus(db, "user-a", f"/dashboard/interview/{theirs['id']}")
+    assert page_focus(db, "user-a", "/dashboard/planner?tab=roadmap") == {"page": "the study planner"}
+    assert page_focus(db, "user-a", "/dashboard/interview/../../etc") == {"page": "another page of the app"}
+
+
+def test_coach_accepts_the_open_page(client):
+    reply = client.post("/api/v2/coach/messages", json={"content": "What next?", "page": "/dashboard/planner"},
+                        headers=auth())
+    assert reply.status_code == 200 and reply.json()["role"] == "assistant"
+
+
+def test_journey_covers_the_time_before_a_replan():
+    from app.dashboard.insights import journey
+    from app.planner.schemas import SubjectAllocation
+
+    plan = {"start_date": MONDAY - timedelta(days=30), "target_date": MONDAY + timedelta(days=60),
+            "roadmap": {"phases": [{"name": "Core", "start": MONDAY, "end": MONDAY + timedelta(days=60)}]}}
+    alloc = [SubjectAllocation(subject="dsa", label="DSA", weight=100, planned_minutes=1000, done_minutes=250)]
+    result = journey(plan, alloc, MONDAY)
+    assert [p.name for p in result.phases] == ["Done so far", "Core"]
+    assert result.phases[0].end == MONDAY - timedelta(days=1)
+    assert (result.time_percent, result.done_percent, result.days_left) == (33, 25, 60)
