@@ -36,7 +36,7 @@ from app.interview.bank import load_bank  # noqa: E402
 from app.interview.evaluate import judge_answer  # noqa: E402
 from app.interview.planner import _from_bank  # noqa: E402
 from app.llm.client import PROMPT_VERSIONS, get_llm  # noqa: E402
-from evals.common import patient  # noqa: E402
+from evals.common import cache_note, patient  # noqa: E402
 
 PAD = (" To elaborate further on what I just said, as I mentioned before, basically, {text} "
        "So yes, to summarise my answer again in other words: {text}")
@@ -54,7 +54,8 @@ def pct(value: float) -> str:
 
 def evaluate(cases: list[dict], runs: int) -> str:
     db = InMemoryDatabase()                     # only collects llm_calls logs
-    llm = patient(get_llm(db, None))  # retries when every model is busy; fallbacks show in the per-model table
+    # retries when every model is busy and caches answers on disk, so a run cut off by the daily quota resumes
+    llm = patient(get_llm(db, None), None if settings.LLM_PROVIDER == "fake" else "interview")
     bank = {q.id: q for q in load_bank()}
 
     def judge(question, text):
@@ -131,6 +132,8 @@ def evaluate(cases: list[dict], runs: int) -> str:
         ok = [r for r in rows if r["ok"]]
         lines.append(f"| {purpose} | {model} | {len(rows)} | {len(ok)} | {_avg(ok, 'latency_ms'):.0f} ms | "
                      f"{_avg(ok, 'input_tokens'):.0f} / {_avg(ok, 'output_tokens'):.0f} |")
+    if note := cache_note(llm):
+        lines += ["", note]
     return "\n".join(lines) + "\n"
 
 

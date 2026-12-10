@@ -41,7 +41,7 @@ from app.resume.pipeline.scoring import general_score, jd_score  # noqa: E402
 from app.resume.pipeline.structure import normalize, structure_resume  # noqa: E402
 from app.resume.pipeline.taxonomy import normalize_skill  # noqa: E402
 from app.resume.schemas import Check  # noqa: E402
-from evals.common import patient  # noqa: E402
+from evals.common import cache_note, patient  # noqa: E402
 from tests.resume.builders import single_column_pdf  # noqa: E402
 
 TIERS = ["not_a_fit", "stretch", "good", "strong"]
@@ -66,7 +66,8 @@ def pct(value: float) -> str:
 
 def evaluate(cases: dict, runs: int) -> str:
     db = InMemoryDatabase()                      # only used to collect llm_calls logs
-    llm = patient(get_llm(db, None))  # retries when every model is busy; fallbacks show in the per-model table
+    # retries when every model is busy and caches answers on disk, so a run cut off by the daily quota resumes
+    llm = patient(get_llm(db, None), None if settings.LLM_PROVIDER == "fake" else "resume")
     lines = [f"# Resume screener eval — {date.today()}", "",
              f"Model: `{'fake' if settings.LLM_PROVIDER == 'fake' else settings.LLM_PRIMARY_MODEL}` · "
              f"prompts: {', '.join(f'{k} {v}' for k, v in PROMPT_VERSIONS.items())} · general-review runs: {runs}", ""]
@@ -154,6 +155,8 @@ def evaluate(cases: dict, runs: int) -> str:
         ok = [r for r in rows if r["ok"]]
         lines.append(f"| {purpose} | {model} | {len(rows)} | {len(ok)} | {_avg(ok, 'latency_ms'):.0f} ms | "
                      f"{_avg(ok, 'input_tokens'):.0f} / {_avg(ok, 'output_tokens'):.0f} |")
+    if note := cache_note(llm):
+        lines += ["", note]
     return "\n".join(lines) + "\n"
 
 
