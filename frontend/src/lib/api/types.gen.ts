@@ -2400,6 +2400,11 @@ export interface components {
             target_companies?: string[];
             /** Include Gaps */
             include_gaps?: string[];
+            /**
+             * Questionnaire Version
+             * @default 1
+             */
+            questionnaire_version: number;
         };
         /** ProfileResponse */
         ProfileResponse: {

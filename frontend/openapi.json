@@ -6733,6 +6733,13 @@
             "type": "array",
             "maxItems": 20,
             "title": "Include Gaps"
+          },
+          "questionnaire_version": {
+            "type": "integer",
+            "maximum": 9.0,
+            "minimum": 1.0,
+            "title": "Questionnaire Version",
+            "default": 1
           }
         },
         "type": "object",

@@ -16,7 +16,7 @@ export default function AnalysisPage({ params }: { params: { analysisId: string 
   const data = analysis.data
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6">
       {data && (
         <Link href={`/dashboard/resume/${data.resume_id}`} className="flex items-center gap-1 text-sm text-muted hover:text-fg">
           <ArrowLeft className="h-4 w-4" /> Back to resume
@@ -34,11 +34,11 @@ export default function AnalysisPage({ params }: { params: { analysisId: string 
             questions={data.result.kind === 'jd'
               ? ['Which gaps matter most for this job?', 'Should I add the missing skills to my plan?']
               : ['What should I fix first?', 'Help me rewrite my weakest bullet']} />
-          {data.result.kind === 'jd' ? <JdMatchView match={data.result} /> : <GeneralReviewView review={data.result} />}
+          {data.result.kind === 'jd' ? <JdMatchView match={data.result} /> : <GeneralReviewView review={data.result} analysisId={data.id} />}
           <VersionCompare current={data} />
-          <p className="text-xs text-muted">
-            Analysed {formatDate(data.completed_at ?? data.created_at)} · model {data.model ?? 'n/a'} · prompts{' '}
-            {Object.entries(data.prompt_versions ?? {}).map(([name, version]) => `${name} ${version}`).join(', ')}
+          <p className="text-xs text-fg-subtle"
+            title={`Model ${data.model ?? 'n/a'}; prompts ${Object.entries(data.prompt_versions ?? {}).map(([name, version]) => `${name} ${version}`).join(', ')}`}>
+            Reviewed {formatDate(data.completed_at ?? data.created_at)}
           </p>
         </>
       )}

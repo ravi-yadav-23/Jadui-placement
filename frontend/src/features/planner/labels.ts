@@ -83,3 +83,11 @@ export const PROJECT_WORRIES = {
   git: { label: 'Git and GitHub', effect: 'Git workflow becomes a must-do topic' },
   resume: { label: 'Writing it on my resume', effect: 'More time on bullets with real numbers' },
 } as const
+
+/** The role from your planner answers as a job title; the backend uses the same words when a role field is blank. */
+const ROLE_TITLES = { sde: 'Software Engineer (SDE)', backend: 'Backend Engineer', frontend: 'Frontend Engineer',
+  fullstack: 'Full-stack Engineer', data: 'Data / ML Engineer' } as const
+export function roleTitle(p?: { target_role?: keyof typeof ROLE_TITLES | null; status?: string; goal?: string | null } | null) {
+  if (!p?.target_role) return null
+  return ROLE_TITLES[p.target_role] + (p.status === 'student' && p.goal === 'internship' ? ' intern' : '')
+}

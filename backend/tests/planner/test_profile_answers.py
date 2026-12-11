@@ -58,3 +58,16 @@ def test_never_finishing_makes_the_second_feature_optional():
     t = topics(profile(project_worries=["finishing", "original"]))
     assert t["project.second"].priority == "nice" and "focus_because" not in t["project.second"].details
     assert "smallest version" in t["project.core"].details["how"]
+
+
+def test_project_tech_follows_your_language():
+    from app.planner.text import role_tech
+    java = role_tech(profile(language="java", target_role="backend"), [])
+    assert java[:2] == ["Java", "Spring Boot"] and "FastAPI" not in java and "Python" not in java
+    assert "FastAPI" in role_tech(profile(language="java", target_role="backend"), ["FastAPI"])   # you use it
+    assert "Python" in role_tech(profile(language="cpp", target_role="data"), [])                 # data is Python
+
+
+def test_old_answers_are_marked_for_a_check():
+    assert profile().questionnaire_version == 1
+    assert profile(questionnaire_version=2).questionnaire_version == 2

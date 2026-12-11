@@ -12,6 +12,8 @@ import { useCreateInterview } from '../hooks'
 import { TOPICS, TRACKS, type TopicKey, type TrackKey } from '../labels'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { DemoNote } from '@/features/demo/TryDemo'
+import { usePlannerProfile } from '@/features/planner/hooks'
+import { roleTitle } from '@/features/planner/labels'
 
 /** Setup form: track, questions, mode, and the resume / JD the questions come from. */
 export default function TrackPicker() {
@@ -32,6 +34,7 @@ export default function TrackPicker() {
   const [resumeId, setResumeId] = useState('')
   const [jdId, setJdId] = useState('')
   const [role, setRole] = useState('')
+  const planRole = roleTitle(usePlannerProfile().data?.profile)
 
   const usesTopics = track === 'fundamentals' || track === 'mixed'
   const usesResume = track === 'resume' || track === 'mixed' || track === 'jd'
@@ -101,7 +104,7 @@ export default function TrackPicker() {
         <label className="text-sm text-muted">
           Target role (optional)
           <input value={role} onChange={(e) => setRole(e.target.value)} maxLength={120}
-            placeholder="e.g. Backend SDE intern" className="input-base mt-1" />
+            placeholder={planRole ? `Empty = your plan's role: ${planRole}` : 'e.g. Backend SDE intern'} className="input-base mt-1" />
         </label>
         <label className="text-sm text-muted">
           Questions: <b className="text-fg">{count}</b> <span className="text-xs">(+ a cross-question when an answer stays shallow)</span>

@@ -90,6 +90,9 @@ class PlannerProfile(BaseModel):
     target_companies: list[str] = Field(default_factory=list, max_length=6)
     # Step 5: what we already know
     include_gaps: list[str] = Field(default_factory=list, max_length=20)
+    # 1 = answered before 2026-12-11, when language, study time and other answers came pre-filled (study time was
+    # never asked); 2 = every answer was picked by you. The planner asks version-1 users to check their answers.
+    questionnaire_version: int = Field(1, ge=1, le=9)
 
     @model_validator(mode="after")
     def _conditional(self):

@@ -5,6 +5,7 @@
   3. Grounding: each bullet must actually appear in the resume. Extraction LLMs sometimes
      "improve" or invent bullets; those get grounded=False and are excluded from scoring.
   4. Numbers the LLM read (CGPA, graduation year) must appear in the text, else they're dropped.
+  5. A bullet the LLM cut at a line break ("...using Speech-to-Text and") is completed from the original text.
 """
 
 import re
@@ -17,6 +18,28 @@ from app.resume.schemas import Bullet, Contacts, EntryDraft, ProfileDraft, Resum
 
 MAX_LLM_CHARS = 12_000
 GROUNDING_THRESHOLD = 90  # rapidfuzz partial_ratio, 0-100
+# A bullet ending on one of these (or a comma) was cut mid-sentence
+DANGLING = {"and", "or", "with", "using", "to", "for", "of", "in", "on", "by", "the", "a", "an", "via", "from", "into",
+            "across", "that", "which", "while", "&"}
+NEXT_ITEM = re.compile(r"\n\s*(?:[•●◦▪■*\-–]|\d+[.)])\s|\n\s*\n")
+MAX_CONTINUATION = 240
+
+
+def complete_bullet(text: str, raw: str) -> str:
+    """If `text` stops mid-sentence, add the rest of that bullet from the original text: up to the next bullet
+    marker, blank line or full stop. Only for clear cuts (a dangling word or comma), so a short bullet stays as is."""
+    words = text.rstrip().split()
+    if not words or not (text.rstrip().endswith(",") or words[-1].lower() in DANGLING):
+        return text
+    found = re.search(r"\s+".join(re.escape(w) for w in words), raw, re.IGNORECASE)
+    if not found:
+        return text
+    rest = raw[found.end():found.end() + MAX_CONTINUATION]
+    stop = NEXT_ITEM.search(rest)
+    rest = rest[:stop.start()] if stop else rest
+    end = re.search(r"[.!?](?=\s|$)", rest)
+    rest = re.sub(r"\s+", " ", rest[:end.end()] if end else rest).strip()
+    return f"{text.rstrip()} {rest}" if rest else text
 
 
 def normalize(text: str) -> str:
@@ -37,15 +60,21 @@ def is_grounded(bullet: str, normalized_source: str) -> bool:
     return fuzz.partial_ratio(needle, normalized_source) >= GROUNDING_THRESHOLD
 
 
-def _bullets(prefix: str, texts: list[str], source: str) -> list[Bullet]:
-    return [Bullet(id=f"{prefix}.b{i}", text=t.strip(), grounded=is_grounded(t, source))
-            for i, t in enumerate(texts) if t.strip()]
+def _bullets(prefix: str, texts: list[str], source: str, raw: str = "") -> list[Bullet]:
+    out = []
+    for i, t in enumerate(texts):
+        if not t.strip():
+            continue
+        grounded = is_grounded(t, source)
+        text = complete_bullet(t.strip(), raw) if grounded and raw else t.strip()
+        out.append(Bullet(id=f"{prefix}.b{i}", text=text, grounded=grounded))
+    return out
 
 
-def _entries(prefix: str, drafts: list[EntryDraft], source: str) -> list[dict]:
+def _entries(prefix: str, drafts: list[EntryDraft], source: str, raw: str = "") -> list[dict]:
     return [
         {**draft.model_dump(exclude={"bullets"}), "id": f"{prefix}{i}",
-         "bullets": _bullets(f"{prefix}{i}", draft.bullets, source)}
+         "bullets": _bullets(f"{prefix}{i}", draft.bullets, source, raw)}
         for i, draft in enumerate(drafts)
     ]
 
@@ -65,11 +94,11 @@ def build_profile(draft: ProfileDraft, raw_text: str) -> ResumeProfile:
         summary=draft.summary,
         location=draft.location,
         education=education,
-        experience=_entries("exp", draft.experience, source),
-        projects=_entries("proj", draft.projects, source),
+        experience=_entries("exp", draft.experience, source, raw_text),
+        projects=_entries("proj", draft.projects, source, raw_text),
         skills=_dedupe(draft.skills),
         certifications=draft.certifications,
-        achievements=_bullets("ach", draft.achievements, source),
+        achievements=_bullets("ach", draft.achievements, source, raw_text),
     )
 
 

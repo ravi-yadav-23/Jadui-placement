@@ -2,7 +2,7 @@ from app.llm.client import LLMClient
 from app.llm.providers import FakeProvider
 from app.resume.pipeline.contacts import extract_contacts
 from app.resume.pipeline.redact import redact
-from app.resume.pipeline.structure import build_profile, is_grounded, normalize, structure_resume
+from app.resume.pipeline.structure import build_profile, complete_bullet, is_grounded, normalize, structure_resume
 from app.resume.schemas import ProfileDraft
 from tests.resume import builders
 from tests.resume.builders import SAMPLE_RESUME
@@ -93,3 +93,14 @@ def test_llm_outage_fails_the_resume_but_keeps_the_checks(client, monkeypatch):
     assert detail["status"] == "failed"
     assert detail["error"].startswith("The AI service is unavailable")
     assert detail["checks"]  # parse health is still shown
+
+
+def test_a_bullet_cut_at_a_line_break_is_completed_from_the_file():
+    raw = ("ACHIEVEMENTS\n"
+           "• 2nd Place, University Hackathon - Launched an AI complaint system using Speech-to-Text and\n"
+           "  sentiment analysis to route 500+ complaints. Judged by 12 mentors\n"
+           "• Top 1500, Google The Big Code - Cleared 2 rounds")
+    cut = "2nd Place, University Hackathon - Launched an AI complaint system using Speech-to-Text and"
+    assert complete_bullet(cut, raw).endswith("Speech-to-Text and sentiment analysis to route 500+ complaints.")
+    assert complete_bullet("Top 1500, Google The Big Code - Cleared 2 rounds", raw).endswith("Cleared 2 rounds")
+    assert complete_bullet("Built a thing with", "Built a thing with\n• Next bullet") == "Built a thing with"

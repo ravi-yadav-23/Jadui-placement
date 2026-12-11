@@ -138,15 +138,15 @@ function StudySection() {
   const profile = usePlannerProfile()
   const answers = profile.data?.profile
   return (
-    <Section id="study" title="Study plan" description="Your planner answers. Changing them builds a new plan; finished work is kept in the old one."
+    <Section id="study" title="Study plan" description="Your planner answers. Editing them updates your plan and keeps what you have finished."
       action={<ButtonLink href="/dashboard/planner/setup" variant="secondary" size="sm">{answers ? 'Edit answers' : 'Set up'}</ButtonLink>}>
       {answers ? (
         <dl className="grid gap-x-6 gap-y-3 px-5 py-4 text-sm sm:grid-cols-2">
           <Item label="Status" value={answers.status === 'student' ? `Student, year ${answers.year}` : answers.status === 'professional' ? `Professional, ${answers.experience_years} yrs` : 'Graduate'} />
-          <Item label="Target role" value={ROLES[answers.target_role ?? 'sde'].label} />
+          <Item label="Target role" value={answers.target_role ? ROLES[answers.target_role].label : 'Not answered'} />
           <Item label="Companies" value={(answers.company_types ?? []).map((c) => COMPANIES[c].label).join(', ')} />
           <Item label="Time" value={`${answers.weekday_hours} h weekdays, ${answers.weekend_hours} h weekend days`} />
-          <Item label="Language" value={LANGUAGES[answers.language ?? 'python']} />
+          <Item label="Language" value={answers.language ? LANGUAGES[answers.language] : 'Not answered'} />
           <Item label="Target date" value={answers.target_date ? formatDay(answers.target_date) : 'Suggested from your year'} />
         </dl>
       ) : <p className="px-5 py-4 text-sm text-fg-muted">Not set up yet.</p>}

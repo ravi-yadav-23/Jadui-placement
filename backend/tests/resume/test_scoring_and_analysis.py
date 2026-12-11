@@ -94,3 +94,11 @@ def test_cannot_analyse_or_read_someone_elses_resume(client, user):
     assert client.post("/api/v2/analyses", json={"resume_id": resume_id}, headers=auth(user)).status_code == 404
     analysis_id = client.post("/api/v2/analyses", json={"resume_id": resume_id}, headers=auth()).json()["id"]
     assert client.get(f"/api/v2/analyses/{analysis_id}", headers=auth(user)).status_code == 404
+
+
+def test_general_review_without_a_role_uses_the_study_plan_role(client, db):
+    db.insert("planner_profiles", "user-a", {"answers": {"target_role": "data", "status": "graduate"}})
+    resume_id = ready_resume(client)
+    resp = client.post("/api/v2/analyses", json={"resume_id": resume_id}, headers=auth())
+    detail = client.get(f"/api/v2/analyses/{resp.json()['id']}", headers=auth()).json()
+    assert detail["target_role"] == "Data / ML Engineer"

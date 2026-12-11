@@ -381,3 +381,26 @@ Not done / check:
 - GeeksforGeeks, CodeChef, HackerRank and Code360 links go to the site's practice page, not a topic list
   (their topic-filter URLs aren't stable enough to rely on).
 - E2E planner tests share one test user, so they can race when run with many local workers; CI runs one worker.
+
+## Assumed defaults elsewhere + resume review page (2026-12-11)
+
+Done:
+- Planner profiles carry `questionnaire_version`. Version 1 (made before the no-assumed-answers wizard) shows a
+  "check your answers" banner on the planner; the wizard flags pre-filled answers and asks study time again.
+- A blank target role in a mock interview or a general resume review uses the role from the study plan
+  ("Backend Engineer intern"), not "Software Engineer"; both forms say so in the placeholder.
+- Project-idea tech follows the coding language: other languages' stacks (FastAPI for a Java user) are left out
+  unless the resume or stack lists them.
+- Calendar reminder time is a themed menu (30-minute steps) instead of the browser's time picker.
+- Settings says editing answers updates the plan (it used to say "builds a new plan").
+- Resume review page: score ring with a verdict (Good from 75, strong from 85), compact sub-score rows with their
+  own explanation, "Fix these first" with bullet ids turned into links to the bullet, "What's working",
+  resume-wide findings as callouts, rewrites with fill-in blanks (Copy gives the finished bullet), "Mark fixed"
+  per bullet with a progress count (kept in the browser), section names instead of raw keys, model details moved
+  to a tooltip.
+- Resume parsing completes a bullet the AI cut at a line break (it ends on "and", "using", a comma...) from the
+  file's text. Applies to resumes uploaded from now on; re-upload an older resume to fix its bullets.
+
+Not done / check:
+- "Mark fixed" lives in the browser only (not synced across devices).
+- The JD match page got the new score card; its other sections are unchanged.

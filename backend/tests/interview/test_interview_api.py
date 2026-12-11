@@ -213,3 +213,11 @@ def test_summary_for_other_pillars(client):
     assert summary["completed_count"] == 1
     assert summary["recent"][0]["score"] == detail["score"]
     assert "os" in summary["topic_averages"]
+
+
+def test_a_blank_role_uses_the_role_in_your_study_plan(client, db):
+    db.insert("planner_profiles", "user-a", {"answers": {"target_role": "backend", "status": "student",
+                                                         "goal": "internship"}})
+    assert start(client).json()["target_role"] == "Backend Engineer intern"
+    assert start(client, target_role="Data Analyst").json()["target_role"] == "Data Analyst"
+    assert start(client, user="user-b").json()["target_role"] is None      # no plan: no guessed role

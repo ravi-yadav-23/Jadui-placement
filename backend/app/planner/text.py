@@ -19,10 +19,45 @@ ROLE_TECH = {
     "fullstack": ["TypeScript", "React", "Next.js", "Node.js", "PostgreSQL", "Docker", "REST APIs"],
     "data": ["Python", "Pandas", "SQL", "scikit-learn", "PostgreSQL", "Airflow", "Streamlit"],
 }
+# Ecosystem-specific tech: only offered for project ideas when it matches your coding language (or you already use it)
+LANGUAGE_TECH = {"python": ["Python", "FastAPI", "Celery", "Pandas", "scikit-learn", "Airflow", "Streamlit"],
+                 "java": ["Java", "Spring Boot"], "javascript": ["Node.js"], "go": ["Go"], "cpp": ["C++"]}
+ROLE_TITLES = {"sde": "Software Engineer (SDE)", "backend": "Backend Engineer", "frontend": "Frontend Engineer",
+               "fullstack": "Full-stack Engineer", "data": "Data / ML Engineer"}
 LEVEL_WORDS = {"entry": "an entry-level role", "mid": "a mid-level (1-3 years) role",
                "senior": "a senior (3-5 years) role"}
 ROLE_WORDS = {"sde": "software engineering", "backend": "backend engineering", "frontend": "frontend engineering",
               "fullstack": "full-stack engineering", "data": "data / ML engineering"}
+
+
+def role_tech(profile: PlannerProfile, known: list[str]) -> list[str]:
+    """Tech a project idea may use: what you already know, then the role's usual tech minus other languages'
+    ecosystems (a Java user isn't sent to FastAPI). JavaScript stays for frontend and full-stack roles."""
+    mine = {t.lower() for t in known}
+    foreign = {t for lang, techs in LANGUAGE_TECH.items() if lang != profile.language for t in techs}
+    if profile.target_role in ("frontend", "fullstack"):
+        foreign -= set(LANGUAGE_TECH["javascript"])
+    if profile.target_role == "data":            # data roles are Python and SQL whatever your DSA language is
+        foreign -= set(LANGUAGE_TECH["python"])
+    usual = [t for t in ROLE_TECH[profile.target_role] if t not in foreign or t.lower() in mine]
+    lang = LANGUAGE_TECH[profile.language]       # your language first (frontend stays JavaScript, data stays Python)
+    own = [] if profile.target_role in ("frontend", "data") else \
+        [lang[0], *(t for t in lang[1:] if t in ROLE_TECH[profile.target_role])]
+    return list(dict.fromkeys([*known, *own, *usual]))
+
+
+def planner_role(db, user_id: str) -> str | None:
+    """A blank target role (mock interview, resume review) means the role in your study plan, not a generic one."""
+    row = db.find_one("planner_profiles", user_id)
+    return role_title(row["answers"]) if row else None
+
+
+def role_title(answers: dict | None) -> str | None:
+    """The role from your planner answers, as a job title ("Backend Engineer intern"), or None without a plan."""
+    if not answers or answers.get("target_role") not in ROLE_TITLES:
+        return None
+    intern = answers.get("status") == "student" and answers.get("goal") == "internship"
+    return ROLE_TITLES[answers["target_role"]] + (" intern" if intern else "")
 
 
 # ---------- Summary ----------

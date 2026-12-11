@@ -124,7 +124,7 @@ export default function JdMatchView({ match }: { match: JdMatch }) {
         <p className="mt-1 text-fg">{match.tier_message}</p>
       </section>
 
-      <ScoreCard
+      <ScoreCard showVerdict={false}
         title={`Match: ${match.jd_title}${match.jd_company ? ` · ${match.jd_company}` : ''}`}
         score={match.overall_score}
         subScores={match.sub_scores}

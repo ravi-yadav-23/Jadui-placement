@@ -5,7 +5,7 @@ import { Suspense } from 'react'
 import { CalendarCheck, RefreshCw, SlidersHorizontal } from 'lucide-react'
 
 import { Button, ButtonLink, EmptyState, Notice, PageHeader, Spinner, Tabs } from '@/components/ui'
-import { useCurrentPlan, useReplan } from '@/features/planner/hooks'
+import { useCurrentPlan, usePlannerProfile, useReplan } from '@/features/planner/hooks'
 import { CheckinCard, ProgressView, RoadmapView, TailoringCard, WeekView } from '@/features/planner/components/PlanViews'
 import Link from 'next/link'
 import { formatDay } from '@/lib/utils'
@@ -25,6 +25,7 @@ export default function PlannerPage() {
 function Planner() {
   const plan = useCurrentPlan()
   const replan = useReplan()
+  const profile = usePlannerProfile()
   const { demo } = useAuth()
   const router = useRouter()
   const params = useSearchParams()
@@ -45,6 +46,7 @@ function Planner() {
   }
 
   const data = plan.data
+  const oldAnswers = Boolean(profile.data?.profile && (profile.data.profile.questionnaire_version ?? 1) < 2)
   const saved = plan.isPlaceholderData   // last visit's copy on screen while the fresh one loads
   return (
     <>
@@ -58,6 +60,13 @@ function Planner() {
           <CalendarButton />
           <ButtonLink href="/dashboard/planner/setup" variant="secondary" size="sm"><SlidersHorizontal className="h-3.5 w-3.5" /> Edit answers</ButtonLink>
         </>} />
+      {oldAnswers && !demo && (
+        <Notice tone="warning" className="mb-6" data-testid="check-answers">
+          <p>Your plan was made when some setup answers came pre-filled (like your coding language and how comfortable
+            you are with it). If any of them aren&apos;t yours, the plan is built on a guess.</p>
+          <ButtonLink href="/dashboard/planner/setup" size="sm" variant="secondary" className="mt-2">Check my answers</ButtonLink>
+        </Notice>
+      )}
       {data.ended && !saved && !demo && <div className="mb-6"><PlanEndCard plan={data} /></div>}
       {data.changes && !saved && !demo && <div className="mb-6"><ChangesCard plan={data} /></div>}
       {(data.catch_up_mode || data.catch_up_offer) && !saved && !demo && <div className="mb-6"><CatchUpWeekCard plan={data} /></div>}

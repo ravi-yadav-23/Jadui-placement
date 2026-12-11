@@ -28,6 +28,7 @@ from app.interview.planner import build_plan, split_counts
 from app.interview.report import build_report
 from app.interview.schemas import AnswerRequest, CreateInterview, PlannedQuestion, TurnOut
 from app.llm.client import PROMPT_VERSIONS, get_llm
+from app.planner.text import planner_role
 from app.resume.jd import get_jd
 from app.resume.service import enforce_daily_limit, get_resume, is_stale
 
@@ -55,7 +56,7 @@ def create_interview(db: Database, user_id: str, request: CreateInterview) -> tu
         "mode": request.mode,
         "resume_id": request.resume_id,
         "jd_id": request.jd_id if request.track == "jd" else None,
-        "target_role": request.target_role,
+        "target_role": (request.target_role or "").strip() or planner_role(db, user_id),
         "settings": {"question_count": request.question_count, "topics": request.topics,
                      "difficulty": request.difficulty, "seed": random.randint(1, 10**9)},
         "status": "planning",

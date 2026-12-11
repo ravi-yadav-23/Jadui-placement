@@ -30,8 +30,10 @@ const INTROS = [
   "Here's your plan and every answer it's built from. Anything wrong? Change it before you create the plan.",
 ] as const
 
+const QUESTIONNAIRE_VERSION = 2   // version 1 pre-filled some answers (see the backend PlannerProfile)
+
 const DEFAULTS: Form = {
-  company_types: [], target_level: 'entry', busy: [], blockers: [], ratings: {}, projects_deployed: false, worries: [],
+  questionnaire_version: QUESTIONNAIRE_VERSION, company_types: [], target_level: 'entry', busy: [], blockers: [], ratings: {}, projects_deployed: false, worries: [],
   target_companies: [], include_gaps: [], stack: [], platforms: [], strong_areas: [], project_worries: [],
 }
 
@@ -45,6 +47,7 @@ export function SetupWizard() {
   const current = useCurrentPlan()
   const [step, setStep] = useState(0)
   const [fromPreview, setFromPreview] = useState(false)   // came back from the preview to change one answer
+  const [prefilled, setPrefilled] = useState(false)       // saved answers include ones the old wizard filled in
   const [form, setForm] = useState<Form | null>(null)
   // With a plan already running, new answers update THAT plan (progress kept). "Start over" archives it instead.
   const params = useSearchParams()
@@ -55,7 +58,11 @@ export function SetupWizard() {
   useEffect(() => {
     if (!saved.data || form) return
     const s = saved.data.suggestions
-    setForm(saved.data.profile ? { ...DEFAULTS, ...saved.data.profile } : {
+    // Answers from version 1: study time was never asked (it was always "evening"), so it must be picked now.
+    const old = saved.data.profile && (saved.data.profile.questionnaire_version ?? 1) < QUESTIONNAIRE_VERSION
+    setPrefilled(Boolean(old))
+    setForm(saved.data.profile ? { ...DEFAULTS, ...saved.data.profile, ...(old ? { study_time: undefined } : {}),
+      questionnaire_version: QUESTIONNAIRE_VERSION } : {
       ...DEFAULTS,
       projects: s.projects ?? undefined,
       stack: (s.stack ?? []).slice(0, 10),
@@ -91,6 +98,13 @@ export function SetupWizard() {
             : INTROS[step]}
         </p>
       </div>
+
+      {prefilled && step < STEPS.length - 1 && (
+        <Notice tone="warning" className="mb-4" data-testid="prefilled-note">
+          When you first set up, some answers came pre-filled (your coding language and comfort, subject ratings,
+          hours and more). Check each one on the way through; the preview lists them all.
+        </Notice>
+      )}
 
       <Card className="p-5 sm:p-6">
         {step === 0 && <AboutYou form={form} set={set} />}

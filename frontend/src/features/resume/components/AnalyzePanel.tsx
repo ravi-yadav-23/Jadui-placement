@@ -7,12 +7,15 @@ import { Briefcase, FileSearch, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useCreateAnalysis, useCreateJd, useJd, useJds } from '../hooks'
 import { ErrorBox, StatusBadge } from './ui'
+import { usePlannerProfile } from '@/features/planner/hooks'
+import { roleTitle } from '@/features/planner/labels'
 
 /** Start a general review, or match against a saved / newly pasted job description. */
 export default function AnalyzePanel({ resumeId }: { resumeId: string }) {
   const router = useRouter()
   const [mode, setMode] = useState<'general' | 'jd'>('general')
   const [targetRole, setTargetRole] = useState('')
+  const planRole = roleTitle(usePlannerProfile().data?.profile)
   const [jdText, setJdText] = useState('')
   const [jdId, setJdId] = useState<string | null>(null)
 
@@ -51,7 +54,7 @@ export default function AnalyzePanel({ resumeId }: { resumeId: string }) {
       </div>
 
       {mode === 'general' ? (
-        <input className="input-base" placeholder="Target role (optional), e.g. Backend Engineer"
+        <input className="input-base" placeholder={planRole ? `Target role (optional). Empty = your plan's role: ${planRole}` : 'Target role (optional), e.g. Backend Engineer'}
           value={targetRole} onChange={(e) => setTargetRole(e.target.value)} />
       ) : (
         <div className="space-y-3">

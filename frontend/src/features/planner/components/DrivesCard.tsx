@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { CalendarDays, Copy, Check, Flag, Plus, RefreshCw, Trash2 } from 'lucide-react'
 
-import { Button, Card, DatePicker, Dialog, Field, Input, Notice, Segmented } from '@/components/ui'
+import { Button, Card, DatePicker, Dialog, Field, Input, Notice, Segmented, Select } from '@/components/ui'
 import type { Drive, PlanDetail } from '@/lib/api/types'
 import { formatDay, isoDate } from '@/lib/utils'
 import { useCalendarLink, useCalendarSettings, useSetDrives } from '../hooks'
@@ -120,7 +120,9 @@ function CalendarDialog({ onClose }: { onClose: () => void }) {
         <div className="space-y-4 text-sm">
           <Field label="Reminder time (India time)" htmlFor="reminder-time" hint="Your study block starts then, and calendar apps alert you.">
             <div className="flex gap-2">
-              <Input id="reminder-time" type="time" className="max-w-[9rem]" value={time ?? data.reminder_time} onChange={(e) => setTime(e.target.value)} />
+              <Select id="reminder-time" className="max-w-[9rem]" value={time ?? data.reminder_time} onChange={(e) => setTime(e.target.value)}>
+                {reminderTimes(data.reminder_time).map((t) => <option key={t} value={t}>{clockLabel(t)}</option>)}
+              </Select>
               <Button size="sm" variant="secondary" disabled={!time || time === data.reminder_time} loading={change.isPending && !!time}
                 onClick={() => time && change.mutate({ reminder_time: time }, { onSuccess: () => setTime(null) })}>Save</Button>
             </div>
@@ -146,4 +148,15 @@ function CalendarDialog({ onClose }: { onClose: () => void }) {
       )}
     </Dialog>
   )
+}
+
+/** Reminder times every 30 minutes from 5 am to 11:30 pm, plus your saved time if it's off the grid. */
+function reminderTimes(current: string) {
+  const grid = Array.from({ length: 38 }, (_, i) => `${String(5 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
+  return grid.includes(current) ? grid : [...grid, current].sort()
+}
+
+function clockLabel(hhmm: string) {
+  const [h, m] = hhmm.split(':').map(Number)
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`
 }

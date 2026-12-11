@@ -36,7 +36,7 @@ from app.planner.schemas import (
     Tailoring,
 )
 from app.planner.selection import allowed_depths, eligible
-from app.planner.text import LEVEL_WORDS, ROLE_TECH, ROLE_WORDS, SUBJECT_WORDS
+from app.planner.text import LEVEL_WORDS, ROLE_WORDS, SUBJECT_WORDS, role_tech
 
 log = logging.getLogger(__name__)
 
@@ -83,6 +83,10 @@ def candidate_facts(profile: PlannerProfile, weeks: float) -> dict:
         "interview_history": HISTORY_WORDS[profile.interview_history], "weeks_available": round(weeks),
         "dsa_language": profile.language,
     }
+    if profile.project_worries:
+        facts["project_worries"] = profile.project_worries
+    if profile.problems_solved != "0" and profile.strong_areas:
+        facts["dsa_solved_most"] = profile.strong_areas
     if profile.status == "student":
         facts["year_of_study"] = profile.year
         facts["goal"] = profile.goal
@@ -130,7 +134,7 @@ def tailor(llm, profile: PlannerProfile, topics: list[PlanTopic], resume: dict, 
            weeks: float, cut: list[str]) -> tuple[Tailoring, TailorText]:
     labels = {s: sub.label for s, sub in load_curriculum().items()}
     subjects = list(dict.fromkeys(t.subject for t in topics))
-    allowed_tech = list(dict.fromkeys([*profile.stack, *resume.get("skills", []), *ROLE_TECH[profile.target_role]]))
+    allowed_tech = role_tech(profile, [*profile.stack, *resume.get("skills", [])])
     payload = {
         "candidate": candidate_facts(profile, weeks), "resume_facts": resume, "catalog": catalog(profile, topics),
         "phases": phases, "subjects": [labels[s] for s in subjects], "allowed_tech": allowed_tech,

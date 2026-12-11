@@ -28,7 +28,11 @@ test('upload -> parse health -> general review -> JD match', async ({ page }) =>
   await expect(page.getByTestId('overall-score')).toBeVisible()
   const weakBullet = page.getByTestId('bullet-feedback').filter({ hasText: 'Responsible for writing unit tests' })
   await expect(weakBullet).toContainText('Weak opening verb')
-  await expect(weakBullet.locator('mark')).toHaveText('[X]')   // placeholder, never an invented number
+  const blank = weakBullet.getByRole('textbox', { name: 'Fill in blank 1' })   // a blank, never an invented number
+  await expect(blank).toHaveValue('')
+  await blank.fill('30')
+  await weakBullet.getByRole('button', { name: 'Mark fixed' }).click()
+  await expect(page.getByTestId('fixed-progress')).toContainText('1 of')
 
   // JD match.
   await page.goto(resumeUrl)

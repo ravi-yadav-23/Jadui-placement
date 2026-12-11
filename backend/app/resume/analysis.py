@@ -16,6 +16,7 @@ from app.core.config import settings
 from app.core.db import Database, utc_now
 from app.core.errors import AppError
 from app.llm.client import PROMPT_VERSIONS, get_llm
+from app.planner.text import planner_role
 from app.resume.jd import get_jd
 from app.resume.pipeline.knockouts import check_knockouts
 from app.resume.pipeline.lint import lint_resume, unsupported_skills
@@ -53,6 +54,8 @@ def input_hash(profile: dict, request: CreateAnalysis, jd_text_hash: str | None)
 
 def create_analysis(db: Database, user_id: str, request: CreateAnalysis) -> tuple[dict, bool]:
     """Returns (row, is_new). is_new=False means a cached finished analysis was returned."""
+    if request.mode == "general" and not (request.target_role or "").strip():
+        request = request.model_copy(update={"target_role": planner_role(db, user_id)})
     resume = get_resume(db, user_id, request.resume_id)
     if resume["status"] != "ready" or not resume.get("profile"):
         raise AppError("not_ready", "The resume is still being processed.", 409)
