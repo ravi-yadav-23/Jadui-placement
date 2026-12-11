@@ -715,6 +715,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/plans/current/drives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Drives
+         * @description Your upcoming drives / OAs / interviews: the plan works back from each date.
+         */
+        put: operations["set_drives_api_v2_plans_current_drives_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/planner/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Calendar Link
+         * @description Your private calendar feed link (subscribe once; the blocks move when the plan moves).
+         */
+        get: operations["calendar_link_api_v2_planner_calendar_get"];
+        /** Calendar Settings */
+        put: operations["calendar_settings_api_v2_planner_calendar_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/planner/calendar/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Calendar Reset
+         * @description A new link: the old one stops working (if you shared it by mistake).
+         */
+        post: operations["calendar_reset_api_v2_planner_calendar_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/dashboard": {
         parameters: {
             query?: never;
@@ -1099,6 +1160,23 @@ export interface components {
             busy?: components["schemas"]["BusyRange"][];
         };
         /**
+         * CalendarLink
+         * @description A private calendar feed of your study blocks and drives (Google Calendar: "From URL").
+         */
+        CalendarLink: {
+            /** Url */
+            url: string;
+            /** Webcal Url */
+            webcal_url: string;
+            /** Reminder Time */
+            reminder_time: string;
+        };
+        /** CalendarSettings */
+        CalendarSettings: {
+            /** Reminder Time */
+            reminder_time?: string | null;
+        };
+        /**
          * CatchUp
          * @description Missed work not yet acknowledged, and where the re-plan put it.
          */
@@ -1421,6 +1499,53 @@ export interface components {
              * @description One sentence tied to the chosen anchor
              */
             reason: string;
+        };
+        /**
+         * Drive
+         * @description A placement drive, online assessment or interview on a known date: the plan works back from it.
+         */
+        Drive: {
+            /** Company */
+            company: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Round
+             * @default test
+             * @enum {string}
+             */
+            round: "test" | "interview";
+        };
+        /** DriveOut */
+        DriveOut: {
+            /** Company */
+            company: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Round
+             * @enum {string}
+             */
+            round: "test" | "interview";
+            /** Format */
+            format: string;
+            /** Format Label */
+            format_label: string;
+            /** About */
+            about: string;
+            /** Days Left */
+            days_left: number;
+        };
+        /** DrivesUpdate */
+        DrivesUpdate: {
+            /** Drives */
+            drives?: components["schemas"]["Drive"][];
         };
         /** EducationDraft */
         EducationDraft: {
@@ -2044,6 +2169,9 @@ export interface components {
             catch_up_mode?: components["schemas"]["CatchUpMode"] | null;
             /** Catch Up Offer */
             catch_up_offer?: ("behind" | "missed" | "new_week") | null;
+            /** Drives */
+            drives?: components["schemas"]["DriveOut"][];
+            time_log?: components["schemas"]["TimeLog"] | null;
         };
         /**
          * PlanEnd
@@ -2157,6 +2285,8 @@ export interface components {
             status: "student" | "graduate" | "professional";
             /** Degree */
             degree?: ("btech" | "bca" | "mca" | "mtech" | "bsc" | "other") | null;
+            /** Branch */
+            branch?: ("cse" | "it" | "ece" | "eee" | "mech" | "civil" | "other") | null;
             /** Year */
             year?: number | null;
             /** Graduation */
@@ -2182,7 +2312,7 @@ export interface components {
              */
             target_level: "entry" | "mid" | "senior";
             /** Company Types */
-            company_types: ("service" | "product" | "top_product")[];
+            company_types: ("service" | "product" | "top_product" | "core")[];
             /** Target Date */
             target_date?: string | null;
             /** Weekday Hours */
@@ -2197,6 +2327,8 @@ export interface components {
             rest_day: "none" | "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
             /** Busy */
             busy?: components["schemas"]["BusyRange"][];
+            /** Drives */
+            drives?: components["schemas"]["Drive"][];
             /**
              * Study Time
              * @default evening
@@ -2772,13 +2904,16 @@ export interface components {
         };
         /**
          * TaskFeedback
-         * @description The one-tap rating after ticking a task: how long it really took and how it felt.
+         * @description The one-tap rating after ticking a task: how long it really took and how it felt (reviews: how well you
+         *     recalled it, which plans the next review).
          */
         TaskFeedback: {
             /** Actual Minutes */
             actual_minutes?: number | null;
             /** Felt */
             felt?: ("easy" | "ok" | "hard") | null;
+            /** Recall */
+            recall?: ("again" | "hard" | "good" | "easy") | null;
         };
         /** TaskMove */
         TaskMove: {
@@ -2830,6 +2965,22 @@ export interface components {
              */
             status: "todo" | "done" | "skipped";
         };
+        /**
+         * TimeLog
+         * @description Planned vs actual time on the tasks you timed or rated in the last 14 days.
+         */
+        TimeLog: {
+            /** Tasks */
+            tasks: number;
+            /** Planned Minutes */
+            planned_minutes: number;
+            /** Actual Minutes */
+            actual_minutes: number;
+            /** By Subject */
+            by_subject?: {
+                [key: string]: unknown;
+            }[];
+        };
         /** TopicOut */
         TopicOut: {
             /** Topic Id */
@@ -2853,6 +3004,16 @@ export interface components {
              * @default false
              */
             hard: boolean;
+            /**
+             * Mastery
+             * @default not_started
+             * @enum {string}
+             */
+            mastery: "not_started" | "learning" | "familiar" | "proficient" | "mastered";
+            /** Recall */
+            recall?: number | null;
+            /** Next Review */
+            next_review?: string | null;
             /**
              * Dropped
              * @default false
@@ -4353,6 +4514,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlannerOverview"];
+                };
+            };
+        };
+    };
+    set_drives_api_v2_plans_current_drives_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrivesUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calendar_link_api_v2_planner_calendar_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarLink"];
+                };
+            };
+        };
+    };
+    calendar_settings_api_v2_planner_calendar_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calendar_reset_api_v2_planner_calendar_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarLink"];
                 };
             };
         };

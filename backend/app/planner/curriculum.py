@@ -26,7 +26,7 @@ LEVELS = ["entry", "mid", "senior"]
 Level = Literal["entry", "mid", "senior"]
 Priority = Literal["must", "should", "nice"]
 Depth = Literal["core", "deep", "extra"]
-CompanyType = Literal["service", "product", "top_product"]
+CompanyType = Literal["service", "product", "top_product", "core"]
 
 
 class Resource(BaseModel):
@@ -60,6 +60,8 @@ class Topic(BaseModel):
     track: Literal["build", "deepen"] | None = None           # projects only
     only_if: Literal["language_basics"] | None = None
     interview: dict | None = None                             # practice topics: which mock interview to open
+    kind: Literal["practice", "learn", "mock"] | None = None  # task kind when it isn't the subject's usual one
+    branches: list[str] = Field(default_factory=list)         # core subject: only for these branches (ece / eee)
 
     @model_validator(mode="after")
     def _minutes(self):

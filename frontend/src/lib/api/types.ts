@@ -53,6 +53,10 @@ export type PlanForecast = Schemas['PlanForecast']
 export type PlanChanges = Schemas['PlanChanges']
 export type SubjectPace = Schemas['SubjectPace']
 export type TaskFeedback = Schemas['TaskFeedback']
+export type Drive = Schemas['Drive']
+export type DriveOut = Schemas['DriveOut']
+export type TimeLog = Schemas['TimeLog']
+export type CalendarLink = Schemas['CalendarLink']
 
 // Dashboard + coach (v2)
 export type DashboardOverview = Schemas['DashboardOverview']

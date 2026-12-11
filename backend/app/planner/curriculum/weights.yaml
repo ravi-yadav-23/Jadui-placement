@@ -1,12 +1,15 @@
-# Share of study time per subject (%). Each row must add up to 100.
+# Share of study time per subject (%). Each row must add up to 100. Aptitude is in every entry row: it gates
+# most campus online tests, product companies included.
 # CS fundamentals are split across os / dbms / cn / oop. These are starting defaults: edit and re-run the
 # persona eval (python -m evals.planner.run) to see the effect. Your answers then shift them a little
 # (the area you worry about most, how your last interviews went): see selection.subject_weights.
 
 entry:
   service:     {dsa: 25, os: 6, dbms: 7, cn: 6, oop: 6, projects: 10, aptitude: 25, practice: 10, role: 5}
-  product:     {dsa: 38, os: 6, dbms: 7, cn: 6, oop: 6, lld: 5, hld: 3, projects: 14, practice: 10, role: 5}
-  top_product: {dsa: 42, os: 5, dbms: 5, cn: 5, oop: 5, lld: 10, hld: 4, projects: 9, practice: 10, role: 5}
+  product:     {dsa: 34, os: 6, dbms: 7, cn: 6, oop: 6, lld: 5, hld: 3, projects: 12, aptitude: 6, practice: 10, role: 5}
+  top_product: {dsa: 40, os: 5, dbms: 5, cn: 5, oop: 5, lld: 10, hld: 4, projects: 7, aptitude: 4, practice: 10, role: 5}
+  # ECE / EEE students aiming at core companies: their branch subjects plus the aptitude that gates the tests.
+  core:        {core: 40, aptitude: 25, dsa: 8, oop: 5, projects: 7, practice: 15}
 
 # 1-3 years of experience. Company type changes DSA difficulty and subtopic depth, not the mix.
 mid:    {dsa: 30, os: 2, dbms: 3, cn: 2, oop: 3, lld: 20, hld: 15, projects: 5, practice: 15, role: 5}

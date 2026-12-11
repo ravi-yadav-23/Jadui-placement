@@ -106,6 +106,17 @@ subjects:
           - {id: subqueries, title: "Subqueries and correlated subqueries (Nth highest salary)", minutes: 25}
           - {id: window, title: "Window functions: ROW_NUMBER, RANK, running totals", minutes: 25, depth: deep}
           - {id: views, title: "Views, stored procedures and triggers", minutes: 15, depth: deep}
+      - id: dbms.sql_practice
+        title: "SQL problem set: 15 query problems, timed"
+        kind: practice
+        priority: should
+        prerequisites: [dbms.sql]
+        aliases: [sql practice, sql problems, sql queries]
+        resource: {title: "LeetCode SQL 50 (free study plan)", url: "https://leetcode.com/studyplan/top-sql-50/"}
+        subtopics:
+          - {id: basic, title: "Select, filters and joins: five problems", minutes: 45}
+          - {id: aggregate, title: "Grouping and aggregates: five problems", minutes: 45}
+          - {id: advanced, title: "Subqueries and window functions: five problems", minutes: 60}
       - id: dbms.indexing
         title: Indexing and B+ trees
         prerequisites: [dbms.sql]

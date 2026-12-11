@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     # --- Planner v2 ---
     PLANNER_BUFFER: float = 0.15        # plan with 85% of the hours you state (planning fallacy)
     PLANNER_HORIZON_DAYS: int = 14      # dated tasks are kept this far ahead; the rest is weekly milestones
+    APP_URL: str = "https://jadui-placement.vercel.app"   # the web app, linked from calendar events
     # Let Gemini check current hiring demand with Google Search while tailoring a plan (one call per plan).
     PLANNER_WEB_SEARCH: bool = True
 

@@ -8,7 +8,7 @@ import { Badge, Button, Card, Checkbox, ChoiceCard, Field, Input, Notice, Progre
 import type { PlannerProfile, PlanPreview, ProfileSuggestions } from '@/lib/api/types'
 import { cn, formatDay, formatMinutes, isoDate } from '@/lib/utils'
 import { useCreatePlan, useCurrentPlan, usePlannerProfile, usePreviewPlan, useUpdatePlan } from '../hooks'
-import { BLOCKERS, COMPANIES, HISTORY, LANGUAGES, RATING_LABELS, RATING_SUBJECTS, ROLES, subjectLabel, WORRIES } from '../labels'
+import { BLOCKERS, BRANCHES, COMPANIES, HISTORY, LANGUAGES, RATING_LABELS, RATING_SUBJECTS, ROLES, subjectLabel, WORRIES } from '../labels'
 
 type Form = PlannerProfile
 const STEPS = ['About you', 'Your goal', 'Your week', 'How you study', 'Where you stand', 'What we already know', 'Preview'] as const
@@ -136,6 +136,7 @@ function validate(step: number, f: Form): string | null {
   if (step === 0 && f.status === 'student' && (!f.year || !f.goal)) return 'Choose your year and goal'
   if (step === 0 && f.status === 'professional' && (f.experience_years === null || f.experience_years === undefined)) return 'Choose your experience'
   if (step === 1 && !f.company_types?.length) return 'Choose at least one company type'
+  if (step === 1 && f.company_types?.includes('core') && f.branch !== 'ece' && f.branch !== 'eee') return 'The core-company track is for ECE and EEE: choose your branch in step 1, or untick core'
   if (step === 2 && f.weekday_hours * 5 + f.weekend_hours * 2 < 1) return 'Plan at least one hour per week'
   return null
 }
@@ -175,6 +176,14 @@ function AboutYou({ form, set }: StepProps) {
           <Select value={form.degree ?? 'btech'} onChange={(e) => set({ degree: e.target.value as Form['degree'] })} aria-label="Degree" className="max-w-xs">
             <option value="btech">B.Tech / BE</option><option value="bca">BCA</option><option value="mca">MCA</option>
             <option value="mtech">M.Tech</option><option value="bsc">B.Sc</option><option value="other">Other</option>
+          </Select>
+        </Section>
+      )}
+      {form.status !== 'professional' && (form.degree ?? 'btech') in { btech: 1, mtech: 1 } && (
+        <Section title="Branch" hint="ECE and EEE students can add a core-company track (their branch subjects) in the next step.">
+          <Select value={form.branch ?? ''} onChange={(e) => set({ branch: (e.target.value || null) as Form['branch'] })} aria-label="Branch" className="max-w-xs">
+            <option value="">Choose your branch</option>
+            {(Object.keys(BRANCHES) as (keyof typeof BRANCHES)[]).map((b) => <option key={b} value={b}>{BRANCHES[b]}</option>)}
           </Select>
         </Section>
       )}
@@ -241,7 +250,7 @@ function Target({ form, set }: StepProps) {
       ) : <p className="mt-6 text-sm text-fg-muted">Students and graduates prepare for entry-level roles.</p>}
       <Section title="Which kind of companies?" hint="Pick all that apply. Service companies add aptitude; product companies go deeper in each subject.">
         <div className="grid gap-2 sm:grid-cols-3">
-          {(Object.keys(COMPANIES) as (keyof typeof COMPANIES)[]).map((c) => (
+          {(Object.keys(COMPANIES) as (keyof typeof COMPANIES)[]).filter((c) => c !== 'core' || form.branch === 'ece' || form.branch === 'eee' || types.includes('core')).map((c) => (
             <ChoiceCard key={c} selected={types.includes(c)} onClick={() => set({ company_types: toggle(types, c) })} title={COMPANIES[c].label} description={COMPANIES[c].hint} />
           ))}
         </div>

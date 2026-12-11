@@ -2,20 +2,22 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { BookOpen, CalendarClock, Check, ChevronDown, ExternalLink, Mic, PlayCircle, SkipForward, Undo2, X, XCircle } from 'lucide-react'
+import { BookOpen, CalendarClock, Check, ChevronDown, ExternalLink, Mic, PlayCircle, SkipForward, Timer, Undo2, X, XCircle } from 'lucide-react'
 
 import { Badge, Button, Dialog, Field, Input, Notice } from '@/components/ui'
 import type { PlanTask } from '@/lib/api/types'
 import { cn, formatMinutes, formatWeekday, isoDate } from '@/lib/utils'
 import { useDropTask, useMoveTask, useTaskFeedback, useUpdateTask } from '../hooks'
 import { KINDS, subjectLabel } from '../labels'
+import { startFocus, useFocusTimer } from '../focusTimer'
 import { useAuth } from '@/features/auth/AuthProvider'
 
 type Resource = { title: string; url: string; kind?: 'video' | 'written' }
 type Details = {
   problems?: string[]; resource?: Resource; resources?: Resource[]; how?: string; missed?: boolean; pinned?: boolean
   carried_from?: string; day_off?: boolean; late?: boolean; dropped?: boolean; set_aside?: boolean
-  actual_minutes?: number; felt?: 'easy' | 'ok' | 'hard'; work?: number
+  actual_minutes?: number; felt?: 'easy' | 'ok' | 'hard'; work?: number; memory?: number; grade?: string
+  drive?: { company: string; date: string }
   interview?: { track: string; topics?: string[] }
   covers?: { title: string; flag?: 'focus' | 'review' }[]
   added_because?: string
@@ -40,12 +42,13 @@ export function TaskRow({ task, readOnly: locked = false, late = false }: { task
   const [moving, setMoving] = useState(false)
   const [dropping, setDropping] = useState(false)
   const [asking, setAsking] = useState(false)    // the one-tap "how did it go?" row, right after ticking
+  const timer = useFocusTimer()
   // Optimistic status: the checkbox responds instantly; it rolls back if the request fails.
   const [status, setStatus] = useState(task.status)
   useEffect(() => { setStatus(task.status) }, [task.status])
   const setTo = (next: PlanTask['status']) => {
     setStatus(next)
-    setAsking(next === 'done' && !task.details?.felt)
+    setAsking(next === 'done' && !task.details?.felt && !task.details?.grade)
     update.mutate({ id: task.id, status: next }, { onError: () => { setStatus(task.status); setAsking(false) } })
   }
   const details = task.details as Details
@@ -79,7 +82,12 @@ export function TaskRow({ task, readOnly: locked = false, late = false }: { task
             {details.set_aside && !details.dropped && <Badge>Set aside: missed three times</Badge>}
             {details.missed && !gone && <Badge tone="warning">{details.day_off ? 'Day off: moved' : 'Missed: moved to later days'}</Badge>}
             {details.late && done && <Badge tone="success">Done late</Badge>}
-            {done && details.felt === 'hard' && task.kind !== 'review' && <Badge title="An extra early review was added">Felt hard</Badge>}
+            {done && details.felt === 'hard' && task.kind !== 'review' && <Badge title="Its first review comes sooner">Felt hard</Badge>}
+            {task.kind === 'review' && status === 'todo' && details.memory != null && (
+              <Badge tone={details.memory < 80 ? 'warning' : 'neutral'} title="Chance you still remember it on this day, from your past reviews">Memory ~{details.memory}%</Badge>
+            )}
+            {details.drive && <Badge tone="primary">For {details.drive.company}, {formatWeekday(details.drive.date)}</Badge>}
+            {timer?.taskId === task.id && <Badge tone="primary"><Timer className="h-3 w-3" aria-hidden /> Timing</Badge>}
             {details.carried_from && status === 'todo' && <Badge tone="primary" data-testid="carried">Moved from {formatWeekday(details.carried_from)}</Badge>}
             {skipped && !details.missed && !gone && <Badge>Skipped</Badge>}
             {details.pinned && <Badge>Moved</Badge>}
@@ -94,6 +102,7 @@ export function TaskRow({ task, readOnly: locked = false, late = false }: { task
         </div>
         {!readOnly && status === 'todo' && (
           <div className="flex shrink-0 gap-0.5 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+            {!timer && <IconButton label="Start focus timer" onClick={() => startFocus(task)}><Timer className="h-4 w-4" /></IconButton>}
             <IconButton label="Move to another day" onClick={() => setMoving(true)}><CalendarClock className="h-4 w-4" /></IconButton>
             <IconButton label="Skip" onClick={() => setTo('skipped')}><SkipForward className="h-4 w-4" /></IconButton>
             <IconButton label="Remove from plan" onClick={() => setDropping(true)}><XCircle className="h-4 w-4" /></IconButton>
@@ -113,7 +122,9 @@ export function TaskRow({ task, readOnly: locked = false, late = false }: { task
 }
 
 const TIMES = [[0.6, 'less'], [1, 'as planned'], [1.5, 'longer'], [2, 'about double']] as const
-const FELT = { learn: [['easy', 'Easy'], ['ok', 'OK'], ['hard', 'Hard']], review: [['easy', 'Remembered it'], ['ok', 'Mostly'], ['hard', 'Forgot a lot']] } as const
+const FELT = [['easy', 'Easy'], ['ok', 'OK'], ['hard', 'Hard']] as const
+// Reviews: FSRS grades. The next review is planned from this (forgot: in a day or two; easy: much later).
+const RECALL = [['again', 'Forgot'], ['hard', 'Hard to recall'], ['good', 'Recalled'], ['easy', 'Easy']] as const
 
 /**
  * "How did it go?" after ticking: one tap for the time it really took, one for how it felt. Each tap is saved
@@ -147,18 +158,21 @@ function FeedbackRow({ task, ready, onClose }: { task: PlanTask; ready: boolean;
               })}
             </div>
           )}
-          <div role="group" aria-label={review ? 'How much you remembered' : 'How it felt'} className="flex flex-wrap items-center gap-1.5">
+          <div role="group" aria-label={review ? 'How well you recalled it' : 'How it felt'} className="flex flex-wrap items-center gap-1.5">
             <span className="mr-1 text-xs text-fg-muted">{review ? 'Recall' : 'Felt'}</span>
-            {FELT[review ? 'review' : 'learn'].map(([value, label]) => (
+            {(review ? RECALL : FELT).map(([value, label]) => (
               <button key={value} type="button" disabled={!ready || feedback.isPending} aria-pressed={felt === value}
                 className={chip(felt === value)}
-                onClick={() => { setFelt(value); feedback.mutate({ id: task.id, felt: value }) }}>
+                onClick={() => {
+                  setFelt(value)
+                  feedback.mutate(review ? { id: task.id, recall: value as 'again' } : { id: task.id, felt: value as 'ok' })
+                }}>
                 {label}
               </button>
             ))}
           </div>
           {finished && !feedback.isPending && !feedback.error && (
-            <p className="inline-flex items-center gap-1 text-xs text-success"><Check className="h-3.5 w-3.5" aria-hidden /> Saved. Your plan sizes the coming sessions with this.</p>
+            <p className="inline-flex items-center gap-1 text-xs text-success"><Check className="h-3.5 w-3.5" aria-hidden /> {review ? 'Saved. Your next review of this is planned from it.' : 'Saved. Your plan sizes the coming sessions with this.'}</p>
           )}
           {feedback.error && <p className="text-xs text-danger">{feedback.error.message}</p>}
         </div>

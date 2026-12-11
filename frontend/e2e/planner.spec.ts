@@ -115,3 +115,33 @@ test('after ticking a task one tap says how it went, and the coach adds time wit
   await page.getByTestId('coach-action-apply').click()
   await expect(action).toBeDisabled()
 })
+
+test('a drive date, the calendar link and the focus timer', async ({ page }) => {
+  await page.goto('/dashboard/planner/setup')
+  await expect(page.getByRole('heading', { name: 'About you' })).toBeVisible()
+  for (let step = 0; step < 6; step++) await page.getByTestId('wizard-next').click()
+  await page.getByTestId('create-plan').click()
+  await expect(page).toHaveURL(/\/dashboard\/planner$/)
+  await expect(page.getByTestId('tailoring-pending')).toBeHidden({ timeout: 15_000 })
+
+  await page.getByTestId('add-drive').click()
+  await page.getByLabel('Company or test').fill('TCS NQT')
+  const day = new Date(Date.now() + 12 * 86_400_000 + 330 * 60_000).toISOString().slice(0, 10)
+  await page.getByLabel('Date').fill(day)
+  await page.getByTestId('save-drive').click()
+  await expect(page.getByTestId('drives-card')).toContainText('TCS NQT')
+  await expect(page.getByTestId('drives-card')).toContainText('Service-company test')
+
+  await page.getByTestId('calendar-button').click()
+  await expect(page.getByTestId('calendar-url')).toHaveValue(/\/api\/v2\/calendar\/.+\.ics$/)
+  await page.getByRole('button', { name: 'Close' }).last().click()
+
+  const row = page.getByTestId('task-row').filter({ has: page.getByRole('checkbox', { checked: false }) }).first()
+  const label = await row.getByRole('checkbox').getAttribute('aria-label')
+  await row.hover()
+  await row.getByRole('button', { name: 'Start focus timer' }).click()
+  await expect(page.getByTestId('focus-bar')).toBeVisible()
+  await page.getByTestId('focus-finish').click()
+  await expect(page.getByTestId('focus-bar')).toBeHidden()
+  await expect(page.getByRole('checkbox', { name: label!.replace('as done', 'as not done') })).toBeChecked()
+})

@@ -13,6 +13,7 @@ import { CoachProvider } from '@/features/coach/CoachPanel'
 import { DemoBanner } from '@/features/demo/TryDemo'
 import { useMe } from '@/features/metrics/hooks'
 import { Logo } from './Logo'
+import { FocusBar } from '@/features/planner/focusTimer'
 
 export const NAV = [
   { href: '/dashboard', label: 'Today', icon: Home },
@@ -29,7 +30,7 @@ function isActive(pathname: string, href: string) {
 
 /** Signed-in layout: sidebar on desktop, top bar + drawer on mobile. Redirects to sign-in without a session. */
 export default function AppShell({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuth()
+  const { user, loading, demo } = useAuth()
   const router = useRouter()
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
@@ -69,6 +70,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         <main className="min-w-0 px-4 py-6 sm:px-8 sm:py-8">
           <DemoBanner />
           <div className="mx-auto max-w-5xl pb-16">{children}</div>
+          {!demo && <FocusBar />}
         </main>
       </div>
     </CoachProvider>

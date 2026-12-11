@@ -10,7 +10,7 @@ import { useCheckin, usePlanTasks } from '../hooks'
 import { PHASE_HINT, subjectLabel } from '../labels'
 import { TaskRow } from './TaskRow'
 import { DayOffButton } from './CatchUpCard'
-import { PaceCard } from './LiveCards'
+import { MASTERY, PaceCard, TimeLogCard } from './LiveCards'
 
 function addDays(iso: string, days: number) {
   const d = new Date(`${iso}T00:00:00`)
@@ -286,8 +286,9 @@ export function ProgressView({ plan }: { plan: PlanDetail }) {
         </ul>
       </Card>
       <PaceCard plan={plan} />
+      <TimeLogCard plan={plan} />
       <Card>
-        <CardHeader title="Topics" />
+        <CardHeader title="Topics" description="Mastery comes from your ratings, reviews and mock scores: Familiar (finished), Proficient (recalled well), Mastered (strong reviews and a good mock). Memory is the chance you still remember a topic today." />
         <ul className="divide-y divide-border">
           {plan.topics.map((t) => {
             const [tone, label] = STATUS[t.status as keyof typeof STATUS] ?? STATUS.planned
@@ -296,9 +297,12 @@ export function ProgressView({ plan }: { plan: PlanDetail }) {
                 <span className="w-24 shrink-0 text-xs text-fg-subtle">{subjectLabel(t.subject)}</span>
                 <span className={cn('min-w-0 flex-1', t.status === 'cut' && 'text-fg-subtle line-through')}>{t.title}</span>
                 {t.source !== 'curriculum' && t.source !== 'checkpoint' && <Badge tone="warning">{t.source === 'interview_gap' ? 'From a mock interview' : 'From your gaps'}</Badge>}
-                {t.hard && t.status !== 'cut' && <Badge title="You rated it hard: it gets an extra early review">Hard: extra review</Badge>}
+                {t.hard && t.status !== 'cut' && <Badge title="You rated it hard: its first review comes sooner">Felt hard</Badge>}
                 {t.closed_by_score != null && <Badge tone="success">Closed by a {t.closed_by_score} mock score</Badge>}
-                <Badge tone={tone}>{t.dropped ? 'Removed' : label}</Badge>
+                {t.recall != null && <span className="tabular hidden text-xs text-fg-subtle sm:inline" title={t.next_review ? `Next review ${formatDay(t.next_review)}` : undefined}>Memory {t.recall}%</span>}
+                {t.status === 'done' && t.mastery && t.mastery !== 'not_started'
+                  ? <Badge tone={MASTERY[t.mastery][0]} data-testid="mastery">{MASTERY[t.mastery][1]}</Badge>
+                  : <Badge tone={tone}>{t.dropped ? 'Removed' : label}</Badge>}
               </li>
             )
           })}

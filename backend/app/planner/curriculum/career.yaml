@@ -109,6 +109,18 @@ subjects:
           - {id: star, title: "The STAR format with one worked example", minutes: 20}
           - {id: stories, title: "Six stories: conflict, failure, deadline, leadership, learning fast, feedback", minutes: 70}
           - {id: questions_to_ask, title: "Questions to ask the interviewer; salary and relocation answers", minutes: 20}
+      - id: practice.english
+        title: "Spoken and written English for interviews and tests"
+        priority: should
+        companies: [service, core]
+        levels: [entry]
+        aliases: [english, communication, spoken english, versant, essay, email writing]
+        resource: {title: "BBC Learning English (free)", url: "https://www.bbc.co.uk/learningenglish"}
+        subtopics:
+          - {id: speak, title: "Speak for one minute on a simple topic, record it, listen and repeat once better", minutes: 30}
+          - {id: read_aloud, title: "Read a paragraph aloud and repeat sentences you hear (some tests do this by computer)", minutes: 20}
+          - {id: email, title: "Write a short formal email: request, reply, apology", minutes: 25}
+          - {id: essay, title: "A 200-word essay in 20 minutes (some service tests include one)", minutes: 25}
       - {id: practice.mock_resume, title: "Mock interview: resume deep-dive", minutes: 45,
          prerequisites: [practice.intro], interview: {track: resume}}
       - {id: practice.mock_hr, title: "Mock interview: HR / behavioral", minutes: 45, prerequisites: [practice.hr],

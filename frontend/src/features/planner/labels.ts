@@ -2,7 +2,7 @@
 
 export const SUBJECTS: Record<string, string> = {
   dsa: 'DSA', os: 'OS', dbms: 'DBMS', cn: 'Networks', oop: 'OOP', lld: 'LLD', hld: 'System design',
-  projects: 'Projects', aptitude: 'Aptitude', practice: 'Interview practice', role: 'Role skills',
+  projects: 'Projects', aptitude: 'Aptitude', practice: 'Interview practice', role: 'Role skills', core: 'Core (ECE/EEE)',
 }
 export const subjectLabel = (s: string) => SUBJECTS[s] ?? s
 
@@ -29,14 +29,16 @@ export const COMPANIES = {
   service: { label: 'Service-based', hint: 'TCS, Infosys, Wipro… aptitude + fundamentals' },
   product: { label: 'Product / startups', hint: 'DSA rounds, projects, fundamentals' },
   top_product: { label: 'Top product', hint: 'FAANG-level: harder DSA, early LLD' },
+  core: { label: 'Core (ECE / EEE)', hint: 'Electronics, power, embedded: branch subjects + aptitude' },
 } as const
+export const BRANCHES = { cse: 'CSE', it: 'IT', ece: 'ECE', eee: 'EEE', mech: 'Mechanical', civil: 'Civil', other: 'Other' } as const
 /** "What usually gets in the way?" Each answer shows what it changes, so the question never feels like a quiz. */
 export const BLOCKERS = {
   irregular_schedule: { label: 'My days are unpredictable', effect: 'A bigger buffer: we plan with less of your time' },
   motivation: { label: 'I lose motivation', effect: 'Shorter sessions (45 min max) and small daily wins' },
   dont_know_what: { label: "I don't know what to study next", effect: 'Every session lists exactly what to cover' },
   stuck_on_problems: { label: 'I get stuck on problems too long', effect: 'Time-boxed practice with a when-to-look-at-the-answer rule' },
-  forgetting: { label: 'I forget what I studied', effect: 'One extra early review for every topic' },
+  forgetting: { label: 'I forget what I studied', effect: 'Reviews come a little sooner, before you forget' },
   distractions: { label: 'My phone distracts me', effect: 'One clear task per session, nothing open-ended' },
 } as const
 export const HISTORY = {

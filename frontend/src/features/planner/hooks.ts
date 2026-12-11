@@ -6,7 +6,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { api, ApiError } from '@/lib/api/client'
 import { readSnapshot, removeSnapshot, writeSnapshot } from '@/lib/snapshot'
 import { isoDate } from '@/lib/utils'
-import type { CheckinRequest, PlanAdjust, PlanDetail, PlannerProfile, PlanPreview, PlanTask, ProfileResponse, TaskFeedback } from '@/lib/api/types'
+import type { CalendarLink, CheckinRequest, Drive, PlanAdjust, PlanDetail, PlannerProfile, PlanPreview, PlanTask, ProfileResponse, TaskFeedback } from '@/lib/api/types'
 
 export const plannerKeys = {
   profile: ['planner-profile'] as const,
@@ -244,4 +244,25 @@ export function useDropTopic() {
 export function useTopicPriority() {
   return usePlanChange(({ topicId, priority }: { topicId: string; priority: 'must' | 'should' | 'nice' }) =>
     api<PlanDetail>(`/plans/current/topics/${encodeURIComponent(topicId)}`, { method: 'PATCH', body: JSON.stringify({ priority }) }))
+}
+
+/** Your upcoming drives / OAs / interviews: the plan works back from each date. */
+export function useSetDrives() {
+  return usePlanChange((drives: Drive[]) =>
+    api<PlanDetail>('/plans/current/drives', { method: 'PUT', body: JSON.stringify({ drives }) }))
+}
+
+/** The private calendar feed link (and reminder time). */
+export function useCalendarLink(enabled: boolean) {
+  return useQuery({ queryKey: ['calendar-link'], queryFn: () => api<CalendarLink>('/planner/calendar'), enabled, staleTime: 60_000 })
+}
+
+export function useCalendarSettings() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (change: { reminder_time?: string; reset?: boolean }) => change.reset
+      ? api<CalendarLink>('/planner/calendar/reset', { method: 'POST' })
+      : api<CalendarLink>('/planner/calendar', { method: 'PUT', body: JSON.stringify({ reminder_time: change.reminder_time }) }),
+    onSuccess: (link) => client.setQueryData(['calendar-link'], link),
+  })
 }

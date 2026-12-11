@@ -1,8 +1,9 @@
 """The scheduler: turns topics + subject weights + your calendar into dated tasks (plan §5). Pure and deterministic.
 
 For each day, in order:
-  1. Spaced reviews that are due (+2, +7, +21 days after finishing a topic; +1, +3, +7, +21 if you said you
-     forget what you study), 15 min each, at most 20% of the day.
+  0. Fixed tasks for an upcoming drive or OA (timed practice in its format, light revision the day before).
+  1. Spaced reviews that are due (FSRS, see fsrs.py: when the chance you still remember a topic falls to 90%),
+     the most forgotten first, 15 min each, at most 20% of the day.
   2. Learning sessions until the day is full. The next subject is the one furthest BEHIND its share
      ("deficit" = weight × minutes scheduled so far − minutes this subject got), so subjects interleave
      and the mix matches the weights. A topic only starts once its prerequisites are finished.
@@ -21,6 +22,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
+from app.planner import fsrs
 from app.planner.schemas import Phase, PlanTopic, Roadmap, WeekMilestone
 
 REVIEW_OFFSETS = (2, 7, 21)
@@ -65,10 +67,9 @@ class Unit:
 @dataclass
 class Review:
     due: date
-    topic_id: str
-    subject: str
-    title: str
+    topic: PlanTopic
     stage: int
+    state: dict            # FSRS memory state before this review
 
 
 @dataclass
@@ -91,12 +92,19 @@ class Settings:
     guided: bool = False             # "I don't know what to study next": every session says how to run it
     pace: dict[str, float] = field(default_factory=dict)   # learned: how long this subject really takes you
     no_new_until: date | None = None  # catch-up week: no new topics until this day (finish what you started)
+    retention: float = fsrs.RETENTION   # reviews come when recall would drop below this
+    skill: dict[str, float] = field(default_factory=dict)  # mastery rating per topic id (+ "dsa" overall)
+    fixed: dict[date, list[tuple]] = field(default_factory=dict)   # drive prep: (kind, subject, title, min, details)
+    boosts: list[tuple[date, date, set]] = field(default_factory=list)   # (from, to, subjects) get twice their share
 
     def per_problem(self) -> float:
         return self.minutes_per_problem * self.pace.get("dsa", 1.0)
 
     def catching_up(self, day: date) -> bool:
         return self.no_new_until is not None and day <= self.no_new_until
+
+    def boosted(self, day: date) -> set:
+        return set().union(*(subjects for start, end, subjects in self.boosts if start <= day <= end))
 
     def session_for(self, subject: str) -> int:
         if subject in LONG_SESSION:
@@ -116,7 +124,7 @@ def build_schedule(topics: list[PlanTopic], calendar: list[tuple[date, int]], fi
             continue
         if topic.status == "done" or remaining <= 0:
             finished[topic.topic_id] = topic.learned_on or date.min   # done before this plan
-            reviews += _pending_reviews(topic, _offsets(topic, settings))
+            reviews += _pending_reviews(topic, settings)
             continue
         queues[topic.subject].append(Unit(topic, remaining, max(topic.learn_minutes - topic.done_minutes, 0)))
 
@@ -129,8 +137,12 @@ def build_schedule(topics: list[PlanTopic], calendar: list[tuple[date, int]], fi
     for day, capacity in calendar:
         capacity -= settings.reserved.get(day, 0)
         day_tasks: list[TaskDraft] = []
+        for kind, subject, title, minutes, details in settings.fixed.get(day, []):
+            if minutes <= capacity:
+                day_tasks.append(TaskDraft(day, 0, kind, subject, None, title, minutes, dict(details)))
+                capacity -= minutes
         share = CATCH_UP_REVIEW_SHARE if settings.catching_up(day) else MAX_REVIEW_SHARE
-        remaining = capacity - _place_reviews(day, capacity, reviews, day_tasks, share)
+        remaining = capacity - _place_reviews(day, capacity, reviews, day_tasks, share, settings.retention)
         tried: set[str] = set()
         while remaining >= MIN_SESSION:
             subject = _pick_subject(queues, day, finished, in_plan, allocated, settings, tried)
@@ -152,8 +164,8 @@ def build_schedule(topics: list[PlanTopic], calendar: list[tuple[date, int]], fi
                 queues[subject].pop(0)
                 finished[unit.topic.topic_id] = day
                 if subject in REVIEWABLE:
-                    reviews += [Review(day + timedelta(days=off), unit.topic.topic_id, subject, unit.topic.title, i + 1)
-                                for i, off in enumerate(_offsets(unit.topic, settings))]
+                    state = fsrs.init(fsrs.first_grade(unit.topic.details), day)
+                    reviews.append(Review(fsrs.due(state, settings.retention), unit.topic, 1, state))
         all_learned = not any(queues.values())
         if (final_start and day >= final_start) or (all_learned and day != learning_end):
             final_counter = _fill_final_day(day, remaining, settings, final_counter, day_tasks)
@@ -167,32 +179,53 @@ def build_schedule(topics: list[PlanTopic], calendar: list[tuple[date, int]], fi
 
 # ---------- Reviews ----------
 
-def _pending_reviews(topic: PlanTopic, offsets: tuple[int, ...] = REVIEW_OFFSETS) -> list[Review]:
+def _pending_reviews(topic: PlanTopic, settings: Settings) -> list[Review]:
+    """The next review of a topic learned before this (re-)plan. A review you already moved to a day counts as
+    done ("good") on that day, so the next one is planned after it."""
     if topic.subject not in REVIEWABLE or not topic.learned_on:
         return []
-    return [Review(topic.learned_on + timedelta(days=offsets[stage]), topic.topic_id, topic.subject,
-                   topic.title, stage + 1) for stage in range(topic.review_stage, len(offsets))]
+    state = fsrs.state_of(topic.details, topic.learned_on, topic.review_stage, settings.retention)
+    stage = topic.review_stage + 1
+    if pinned := topic.details.get("pinned_review"):
+        state, stage = fsrs.review(state, fsrs.GOOD, fsrs._d(pinned)), stage + 1
+    return [Review(fsrs.due(state, settings.retention), topic, stage, state)]
 
 
-def _offsets(topic: PlanTopic, settings: Settings) -> tuple[int, ...]:
-    """A topic you rated hard gets the extra early review too."""
-    return EXTRA_REVIEW_OFFSETS if topic.details.get("hard") else settings.review_offsets
+def _review_details(review: Review, day: date) -> dict:
+    """What to do in a review: recall prompts from the topic's subtopics (CS), or re-solving a problem you did (DSA)."""
+    topic = review.topic
+    memory = round(100 * fsrs.retrievability(review.state, day))   # % chance you still remember it that day
+    details: dict = {"stage": review.stage, "memory": memory}
+    if topic.subject == "dsa" and topic.details.get("suggested"):
+        problems = topic.details["suggested"]
+        details["problems"] = [problems[(review.stage - 1) % len(problems)]]
+        details["how"] = ("Re-solve this problem without looking at your old code, in 20 minutes. Then rate how it "
+                          "went: the next review is planned from that.")
+    else:
+        prompts = [s["title"] for s in topic.details.get("subtopics") or []][:4]
+        if prompts:
+            details["covers"] = [{"title": p} for p in prompts]
+        details["how"] = ("Close your notes and explain each point above out loud in a minute, then check. Rate how "
+                          "much you remembered: the next review is planned from that.")
+    return details
 
 
 def _place_reviews(day: date, capacity: int, reviews: list[Review], out: list[TaskDraft],
-                   share: float = MAX_REVIEW_SHARE) -> int:
-    """Due reviews first, the longest overdue (most likely forgotten) first, within a share of the day (20%; 35% in
-    a catch-up week). Ones that don't fit wait for the next day."""
+                   share: float = MAX_REVIEW_SHARE, retention: float = fsrs.RETENTION) -> int:
+    """Due reviews, the most forgotten (lowest chance of recall) first, within a share of the day (20%; 35% in a
+    catch-up week). Ones that don't fit wait for the next day. Each placed review counts as "good" when planning
+    the one after it; your real rating re-plans it."""
     budget = int(capacity * share)
     used = 0
-    for review in sorted((r for r in reviews if r.due <= day), key=lambda r: r.due):
+    due = sorted((r for r in reviews if r.due <= day), key=lambda r: fsrs.retrievability(r.state, day))
+    for review in due:
         if used + REVIEW_MINUTES > budget:
             break
-        out.append(TaskDraft(day, 0, "review", review.subject, review.topic_id, f"Review: {review.title}",
-                             REVIEW_MINUTES, {"stage": review.stage,
-                                              "how": "Explain it out loud in two minutes, then check your notes "
-                                                     "or redo one problem without looking."}))
+        out.append(TaskDraft(day, 0, "review", review.topic.subject, review.topic.topic_id,
+                             f"Review: {review.topic.title}", REVIEW_MINUTES, _review_details(review, day)))
         reviews.remove(review)
+        after = fsrs.review(review.state, fsrs.GOOD, day)
+        reviews.append(Review(fsrs.due(after, retention), review.topic, review.stage + 1, after))
         used += REVIEW_MINUTES
     return used
 
@@ -220,8 +253,11 @@ def _pick_subject(queues, day, finished, in_plan, allocated, settings: Settings,
         return None
     total = sum(allocated.values()) + 1
 
-    def deficit(subject: str) -> float:
-        weight = weights.get(subject, 0.05) * (2 if weekend and subject in LONG_SUBJECTS else 1)
+    boosted = settings.boosted(day)
+
+    def deficit(subject: str) -> float:   # a drive coming up doubles the share of the subjects it tests
+        weight = weights.get(subject, 0.05) * (2 if weekend and subject in LONG_SUBJECTS else 1) \
+            * (2 if subject in boosted else 1)
         return weight * total - allocated[subject]
 
     return max(candidates, key=lambda s: (deficit(s), -list(weights).index(s) if s in weights else -99))
@@ -235,6 +271,15 @@ def _next_session(unit: Unit, room: int, settings: Settings):
         if room < unit.remaining:
             return None
         return ("checkpoint", topic.subject, topic.topic_id, topic.title, unit.remaining, details)
+    if task_kind := topic.details.get("task_kind"):   # e.g. timed OA practice, SQL problem sets
+        longest = settings.session_for(topic.subject)
+        size = min(unit.remaining, longest, room)
+        if size < _min(unit):
+            return None
+        part = f" (part {_part(unit, topic.planned_minutes - unit.remaining, longest)})" \
+            if topic.planned_minutes > longest else ""
+        _cover(details, topic, topic.planned_minutes - unit.remaining, size, topic.planned_minutes)
+        return (task_kind, topic.subject, topic.topic_id, topic.title + part, size, details)
 
     if topic.subject == "dsa" and unit.learn_left > 0:
         size = min(unit.learn_left, settings.session, room)
@@ -254,9 +299,11 @@ def _next_session(unit: Unit, room: int, settings: Settings):
         return None
     if topic.subject == "dsa":
         problems = max(1, round(size / settings.per_problem()))
-        start = round(unit.practice_done / settings.per_problem())
+        suggested = topic.details.get("suggested") or []
+        skip = easy_problems_to_skip(len(suggested), settings.skill.get(topic.topic_id, settings.skill.get("dsa", 0.0)))
+        start = min(round(unit.practice_done / settings.per_problem()) + skip, max(len(suggested) - problems, 0))
         unit.practice_done += size
-        details["problems"] = (topic.details.get("suggested") or [])[start:start + problems]
+        details["problems"] = suggested[start:start + problems]
         noun = "problem" if problems == 1 else "problems"
         return ("practice", "dsa", topic.topic_id, f"{topic.title}: solve {problems} {noun} in {settings.language}",
                 size, details)
@@ -269,6 +316,24 @@ def _next_session(unit: Unit, room: int, settings: Settings):
     if settings.guided and kind == "learn" and "how" not in details:
         details["how"] = GUIDED_HOW
     return (kind, topic.subject, topic.topic_id, topic.title + part, size, details)
+
+
+TARGET_SUCCESS = 0.85      # practice works best at about 85% expected success (Wilson et al. 2019)
+TOO_EASY = 0.93            # problems you'd almost surely solve are skipped
+
+
+def easy_problems_to_skip(count: int, skill: float) -> int:
+    """Suggested problems go from easy to hard (difficulty -1.5 .. +1.5 on the mastery scale). Leading problems
+    whose expected success at your skill is above TOO_EASY are skipped, so practice starts near TARGET_SUCCESS."""
+    if count < 2:
+        return 0
+    skip = 0
+    for i in range(count - 1):
+        difficulty = -1.5 + 3.0 * i / (count - 1)
+        if 1 / (1 + math.exp(-(skill - difficulty))) <= TOO_EASY:
+            break
+        skip += 1
+    return min(skip, count // 2)
 
 
 def _part(unit: Unit, done: int, session: int) -> int:

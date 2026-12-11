@@ -8,7 +8,8 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 Level = Literal["entry", "mid", "senior"]
-CompanyType = Literal["service", "product", "top_product"]
+CompanyType = Literal["service", "product", "top_product", "core"]   # core: ECE/EEE core-engineering companies
+Branch = Literal["cse", "it", "ece", "eee", "mech", "civil", "other"]
 RatingKey = Literal["dsa", "os", "dbms", "cn", "oop", "system_design", "aptitude"]
 Weekday = Literal["none", "mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 # What usually gets in the way of studying (each one changes the plan a little; see selection.py / builder.py)
@@ -31,11 +32,19 @@ class BusyRange(BaseModel):
         return self
 
 
+class Drive(BaseModel):
+    """A placement drive, online assessment or interview on a known date: the plan works back from it."""
+    company: str = Field(min_length=1, max_length=40)
+    date: date
+    round: Literal["test", "interview"] = "test"
+
+
 class PlannerProfile(BaseModel):
     """The answers to the five-step questionnaire. Conditional fields are checked in `_conditional`."""
     # Step 1: about you
     status: Literal["student", "graduate", "professional"]
     degree: Literal["btech", "bca", "mca", "mtech", "bsc", "other"] | None = None
+    branch: Branch | None = None                                 # engineering branch (core track: ECE / EEE)
     year: int | None = Field(None, ge=1, le=5)                  # students only
     graduation: str | None = Field(None, pattern=r"^\d{4}-\d{2}$")  # "2028-06"
     goal: Literal["internship", "placement"] | None = None      # students only
@@ -52,6 +61,7 @@ class PlannerProfile(BaseModel):
     weekend_hours: float = Field(ge=0, le=10)
     rest_day: Weekday = "none"
     busy: list[BusyRange] = Field(default_factory=list, max_length=20)
+    drives: list[Drive] = Field(default_factory=list, max_length=10)   # drives / OAs / interviews with dates
     study_time: Literal["morning", "afternoon", "evening", "night"] = "evening"
     # How you study (defaults keep plans made before these questions existed valid)
     session_minutes: Literal[30, 45, 60, 90] = 60                # longest sitting before you need a break
@@ -81,6 +91,8 @@ class PlannerProfile(BaseModel):
         if any(not 0 <= v <= 4 for v in self.ratings.values()):
             raise ValueError("Ratings go from 0 (never studied) to 4 (strong)")
         self.target_companies = [c.strip()[:40] for c in self.target_companies if c.strip()]
+        if "core" in self.company_types and self.branch not in ("ece", "eee"):
+            raise ValueError("The core-company track covers ECE and EEE: choose your branch, or untick core companies")
         self.blockers = list(dict.fromkeys(self.blockers))
         self.worries = list(dict.fromkeys(self.worries))
         return self
@@ -258,7 +270,10 @@ class TopicOut(BaseModel):
     planned_minutes: int
     done_minutes: int
     status: str
-    hard: bool = False                  # you rated it hard: it gets an extra early review
+    hard: bool = False                  # you rated it hard: its first review comes sooner
+    mastery: Literal["not_started", "learning", "familiar", "proficient", "mastered"] = "not_started"
+    recall: int | None = None           # % chance you still remember it today (learned topics in reviewed subjects)
+    next_review: date | None = None
     dropped: bool = False               # you removed it from the plan
     closed_by_score: int | None = None  # a strong mock-interview score finished it
 
@@ -294,6 +309,24 @@ class PlanForecast(BaseModel):
     days_off: int | None = None         # finish_date - learning_end (negative = early)
     basis: Literal["recent", "planned"]  # your last two weeks, or (for a new plan) your planned hours
     minutes_per_day: int
+
+
+class DriveOut(BaseModel):
+    company: str
+    date: date
+    round: Literal["test", "interview"]
+    format: str
+    format_label: str
+    about: str
+    days_left: int
+
+
+class TimeLog(BaseModel):
+    """Planned vs actual time on the tasks you timed or rated in the last 14 days."""
+    tasks: int
+    planned_minutes: int
+    actual_minutes: int
+    by_subject: list[dict] = Field(default_factory=list)   # {subject, label, planned_minutes, actual_minutes}
 
 
 class PlanChanges(BaseModel):
@@ -336,6 +369,8 @@ class PlanDetail(PlanPreview):
     pace: list[SubjectPace] = Field(default_factory=list)
     catch_up_mode: CatchUpMode | None = None                   # a week of reviews and unfinished work, no new topics
     catch_up_offer: Literal["behind", "missed", "new_week"] | None = None   # why a catch-up week is suggested now
+    drives: list[DriveOut] = Field(default_factory=list)
+    time_log: TimeLog | None = None
 
 
 class BusyUpdate(BaseModel):
@@ -361,9 +396,26 @@ class TaskUpdate(BaseModel):
 
 
 class TaskFeedback(BaseModel):
-    """The one-tap rating after ticking a task: how long it really took and how it felt."""
+    """The one-tap rating after ticking a task: how long it really took and how it felt (reviews: how well you
+    recalled it, which plans the next review)."""
     actual_minutes: int | None = Field(None, ge=1, le=600)
     felt: Literal["easy", "ok", "hard"] | None = None
+    recall: Literal["again", "hard", "good", "easy"] | None = None
+
+
+class DrivesUpdate(BaseModel):
+    drives: list[Drive] = Field(default_factory=list, max_length=10)
+
+
+class CalendarSettings(BaseModel):
+    reminder_time: str | None = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")   # "19:30", India time
+
+
+class CalendarLink(BaseModel):
+    """A private calendar feed of your study blocks and drives (Google Calendar: "From URL")."""
+    url: str
+    webcal_url: str
+    reminder_time: str
 
 
 class CatchUpModeRequest(BaseModel):

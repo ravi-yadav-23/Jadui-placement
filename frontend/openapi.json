@@ -2011,6 +2011,151 @@
         ]
       }
     },
+    "/api/v2/plans/current/drives": {
+      "put": {
+        "tags": [
+          "planner-v2"
+        ],
+        "summary": "Set Drives",
+        "description": "Your upcoming drives / OAs / interviews: the plan works back from each date.",
+        "operationId": "set_drives_api_v2_plans_current_drives_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrivesUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v2/planner/calendar": {
+      "get": {
+        "tags": [
+          "planner-v2"
+        ],
+        "summary": "Calendar Link",
+        "description": "Your private calendar feed link (subscribe once; the blocks move when the plan moves).",
+        "operationId": "calendar_link_api_v2_planner_calendar_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarLink"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "planner-v2"
+        ],
+        "summary": "Calendar Settings",
+        "operationId": "calendar_settings_api_v2_planner_calendar_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarLink"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v2/planner/calendar/reset": {
+      "post": {
+        "tags": [
+          "planner-v2"
+        ],
+        "summary": "Calendar Reset",
+        "description": "A new link: the old one stops working (if you shared it by mistake).",
+        "operationId": "calendar_reset_api_v2_planner_calendar_reset_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarLink"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v2/dashboard": {
       "get": {
         "tags": [
@@ -2972,6 +3117,48 @@
         "title": "BusyUpdate",
         "description": "Breaks from today on (exams, travel, festivals). Replaces the plan's upcoming breaks; past ones are kept."
       },
+      "CalendarLink": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "webcal_url": {
+            "type": "string",
+            "title": "Webcal Url"
+          },
+          "reminder_time": {
+            "type": "string",
+            "title": "Reminder Time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "webcal_url",
+          "reminder_time"
+        ],
+        "title": "CalendarLink",
+        "description": "A private calendar feed of your study blocks and drives (Google Calendar: \"From URL\")."
+      },
+      "CalendarSettings": {
+        "properties": {
+          "reminder_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reminder Time"
+          }
+        },
+        "type": "object",
+        "title": "CalendarSettings"
+      },
       "CatchUp": {
         "properties": {
           "missed_tasks": {
@@ -3885,6 +4072,99 @@
           "reason"
         ],
         "title": "DimensionScore"
+      },
+      "Drive": {
+        "properties": {
+          "company": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Company"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "round": {
+            "type": "string",
+            "enum": [
+              "test",
+              "interview"
+            ],
+            "title": "Round",
+            "default": "test"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company",
+          "date"
+        ],
+        "title": "Drive",
+        "description": "A placement drive, online assessment or interview on a known date: the plan works back from it."
+      },
+      "DriveOut": {
+        "properties": {
+          "company": {
+            "type": "string",
+            "title": "Company"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "round": {
+            "type": "string",
+            "enum": [
+              "test",
+              "interview"
+            ],
+            "title": "Round"
+          },
+          "format": {
+            "type": "string",
+            "title": "Format"
+          },
+          "format_label": {
+            "type": "string",
+            "title": "Format Label"
+          },
+          "about": {
+            "type": "string",
+            "title": "About"
+          },
+          "days_left": {
+            "type": "integer",
+            "title": "Days Left"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company",
+          "date",
+          "round",
+          "format",
+          "format_label",
+          "about",
+          "days_left"
+        ],
+        "title": "DriveOut"
+      },
+      "DrivesUpdate": {
+        "properties": {
+          "drives": {
+            "items": {
+              "$ref": "#/components/schemas/Drive"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Drives"
+          }
+        },
+        "type": "object",
+        "title": "DrivesUpdate"
       },
       "EducationDraft": {
         "properties": {
@@ -5758,6 +6038,23 @@
               }
             ],
             "title": "Catch Up Offer"
+          },
+          "drives": {
+            "items": {
+              "$ref": "#/components/schemas/DriveOut"
+            },
+            "type": "array",
+            "title": "Drives"
+          },
+          "time_log": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeLog"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -6031,6 +6328,26 @@
             ],
             "title": "Degree"
           },
+          "branch": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "cse",
+                  "it",
+                  "ece",
+                  "eee",
+                  "mech",
+                  "civil",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch"
+          },
           "year": {
             "anyOf": [
               {
@@ -6132,7 +6449,8 @@
               "enum": [
                 "service",
                 "product",
-                "top_product"
+                "top_product",
+                "core"
               ]
             },
             "type": "array",
@@ -6185,6 +6503,14 @@
             "type": "array",
             "maxItems": 20,
             "title": "Busy"
+          },
+          "drives": {
+            "items": {
+              "$ref": "#/components/schemas/Drive"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Drives"
           },
           "study_time": {
             "type": "string",
@@ -7774,11 +8100,28 @@
               }
             ],
             "title": "Felt"
+          },
+          "recall": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "again",
+                  "hard",
+                  "good",
+                  "easy"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recall"
           }
         },
         "type": "object",
         "title": "TaskFeedback",
-        "description": "The one-tap rating after ticking a task: how long it really took and how it felt."
+        "description": "The one-tap rating after ticking a task: how long it really took and how it felt (reviews: how well you\nrecalled it, which plans the next review)."
       },
       "TaskMove": {
         "properties": {
@@ -7890,6 +8233,38 @@
         ],
         "title": "TaskUpdate"
       },
+      "TimeLog": {
+        "properties": {
+          "tasks": {
+            "type": "integer",
+            "title": "Tasks"
+          },
+          "planned_minutes": {
+            "type": "integer",
+            "title": "Planned Minutes"
+          },
+          "actual_minutes": {
+            "type": "integer",
+            "title": "Actual Minutes"
+          },
+          "by_subject": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "By Subject"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tasks",
+          "planned_minutes",
+          "actual_minutes"
+        ],
+        "title": "TimeLog",
+        "description": "Planned vs actual time on the tasks you timed or rated in the last 14 days."
+      },
       "TopicOut": {
         "properties": {
           "topic_id": {
@@ -7928,6 +8303,41 @@
             "type": "boolean",
             "title": "Hard",
             "default": false
+          },
+          "mastery": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "learning",
+              "familiar",
+              "proficient",
+              "mastered"
+            ],
+            "title": "Mastery",
+            "default": "not_started"
+          },
+          "recall": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recall"
+          },
+          "next_review": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Review"
           },
           "dropped": {
             "type": "boolean",

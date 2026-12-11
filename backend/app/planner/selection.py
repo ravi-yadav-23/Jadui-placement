@@ -34,7 +34,7 @@ PROMOTE = {"nice": "should", "should": "must", "must": "must"}
 BOOST = 0.05                      # share added for a worry or an interview signal
 WORRY_SUBJECTS = {"dsa": ["dsa"], "cs": CS_SUBJECTS, "design": ["lld", "hld"], "aptitude": ["aptitude"],
                   "communication": ["practice"], "projects": ["projects"]}
-DEPTHS = {"service": {"core"}, "product": {"core", "deep"}, "top_product": {"core", "deep", "extra"}}
+DEPTHS = {"service": {"core"}, "product": {"core", "deep"}, "top_product": {"core", "deep", "extra"}, "core": {"core"}}
 # Companies you name add their kind of interview to your plan (a TCS target brings aptitude, a Google target harder
 # DSA), even if you only ticked one company type. Matched on lower-case words in what you typed.
 COMPANY_KINDS = {
@@ -141,6 +141,8 @@ def eligible(topic: Topic, profile: PlannerProfile) -> bool:
         return False
     if topic.track and topic.track != project_track(profile):
         return False
+    if topic.branches and profile.branch not in topic.branches:
+        return False
     return not (topic.only_if == "language_basics" and profile.language_comfort > 2)
 
 
@@ -178,6 +180,8 @@ def select_topics(profile: PlannerProfile, gaps: list[tuple[str, str]], intervie
                 details["suggested"] = topic.suggested
             if topic.interview:
                 details["interview"] = topic.interview
+            if topic.kind:
+                details["task_kind"] = topic.kind
             if subject == "dsa" and "stuck_on_problems" in profile.blockers:
                 details["how"] = STUCK_HINT
             if topic.id in tailoring.add:
@@ -186,7 +190,8 @@ def select_topics(profile: PlannerProfile, gaps: list[tuple[str, str]], intervie
             plan.append(PlanTopic(
                 topic_id=topic.id, subject=subject, priority=PROMOTE[topic.priority] if hit else topic.priority,
                 title=topic.title.format(language=LANGUAGES[profile.language]), position=position,
-                planned_minutes=max(learn + practice, 10), learn_minutes=learn if subject == "dsa" else 0,
+                planned_minutes=max(learn + practice, 10),
+                learn_minutes=learn if subject == "dsa" and not topic.kind else 0,
                 prerequisites=topic.prerequisites, details=details, source=source,
             ))
 

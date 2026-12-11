@@ -328,5 +328,37 @@ Done (from the planner audit report, phase 2). The signals live in `backend/app/
 - **Forgiving streak.** Rest days, breaks and days with nothing planned never break it, and 2 missed days a week are
   forgiven; the dashboard shows the skip days left.
 
-Not done yet: a DSA interview track (so DSA scores could feed the plan the same way), using "felt" ratings to tune
-the difficulty of the next DSA problems, and push reminders.
+Not done yet: a DSA interview track (so DSA scores could feed the plan the same way). Problem difficulty and
+reminders followed in phase 3 (below).
+
+## Planner phase 3: smarter planning (2026-12-11)
+
+Done (from the planner audit report, phase 3):
+- **FSRS spaced reviews** (`backend/app/planner/fsrs.py`, FSRS-5 default parameters). Each learned topic has a
+  memory state (stability, difficulty); a review is due when recall would drop to 90% (93% for "I forget what I
+  study"), the most forgotten first. Reviews are rated Forgot / Hard to recall / Recalled / Easy; ticking alone
+  counts as "Recalled", and un-ticking restores the state from before. Review tasks show the chance you still
+  remember the topic, recall prompts from its subtopics (CS) or a problem to re-solve without looking (DSA).
+  Plans made before FSRS get a state worked out from when each topic was learned and the reviews done.
+- **Per-topic mastery** (`mastery.py`): an Elo-style rating from session ratings, review grades and mock scores,
+  shown as Familiar / Proficient / Mastered on the Progress tab with each topic's memory %. DSA practice skips the
+  warm-up problems a strong student would almost surely solve, so practice starts near 85% expected success.
+- **Drives and OAs** (`drives.py`): add "TCS NQT on 23 Dec" or "Amazon OA" (`PUT /plans/current/drives`). The plan
+  adds timed practice in the round's format on days -21, -14, -10, -7, -4 and -2, gives the tested subjects twice
+  their share for 3 weeks, keeps the day before light (an hour, with a revision task) and plans nothing on the day.
+  Formats (service-company test, coding OA, core-company test, interview) describe the usual shape of a round,
+  not a specific company's current paper.
+- **Fuller syllabus:** aptitude in every entry-level target (product 6%, top product 4%); a timed OA practice topic;
+  an SQL problem set (LeetCode SQL 50); spoken and written English for service / core targets; and a core track
+  for ECE / EEE (new branch question and "Core (ECE / EEE)" company type; circuits, digital, analog, signals,
+  communication, embedded, control, machines, power systems, power electronics).
+- **Calendar feed and reminder** (`calendar_feed.py`): a private iCalendar link (Planner, Calendar button) with one
+  study block a day at the reminder time you pick, an alert when it starts, and your drive dates. It updates when
+  the plan changes. The link is signed (no new secret or table); "make a new link" turns the old one off.
+- **Focus timer and planned vs real time:** start a timer on any task (25-minute blocks with a break nudge, survives
+  reloads); "Done" ticks the task and saves its real time, which also feeds your pace. The Progress tab compares
+  planned and real minutes per subject for the last 14 days.
+
+Not done yet: the weekly review email (needs an email provider account and API key, e.g. Resend, plus a daily job),
+push notifications in the browser, and recent company question lists (no source that can be verified and kept
+current).

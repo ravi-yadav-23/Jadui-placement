@@ -305,3 +305,16 @@ topics:
     subtopics:
       - {id: segment, title: "Segment tree: build, query, update", minutes: 30, depth: extra}
       - {id: fenwick, title: "Fenwick tree (binary indexed tree)", minutes: 20, depth: extra}
+
+  # Online assessments (OAs) are the first filter in most drives: timed, no hints, auto-judged.
+  - id: dsa.oa_timed
+    title: "Timed OA practice: two problems in 70-90 minutes, judged by hidden tests"
+    kind: practice
+    levels: [entry]
+    priority: should
+    prerequisites: [dsa.arrays_hashing, dsa.two_pointers, dsa.binary_search]
+    aliases: [online assessment, oa, coding test, hackerrank test]
+    resource: {title: "LeetCode weekly contests (past ones work as timed OAs)", url: "https://leetcode.com/contest/"}
+    subtopics:
+      - {id: first, title: "First timed set: read both problems first, solve the easier one, then the other", minutes: 90}
+      - {id: second, title: "Second timed set: edge cases and hidden tests (empty input, large n, overflow)", minutes: 90}

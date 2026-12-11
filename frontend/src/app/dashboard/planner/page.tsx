@@ -13,6 +13,7 @@ import { UpdatingBadge } from '@/components/ui/UpdatingBadge'
 import { CatchUpCard } from '@/features/planner/components/CatchUpCard'
 import { FitCard, PlanEndCard } from '@/features/planner/components/PlanChoices'
 import { CatchUpWeekCard, ChangesCard, ForecastBadge } from '@/features/planner/components/LiveCards'
+import { CalendarButton, DrivesCard } from '@/features/planner/components/DrivesCard'
 import { useAuth } from '@/features/auth/AuthProvider'
 
 type Tab = 'week' | 'roadmap' | 'progress'
@@ -54,6 +55,7 @@ function Planner() {
           <Button variant="secondary" size="sm" onClick={() => replan.mutate()} loading={replan.isPending} disabled={saved} title="Rebuild the coming days from today">
             {!replan.isPending && <RefreshCw className="h-3.5 w-3.5" />} Re-plan
           </Button>
+          <CalendarButton />
           <ButtonLink href="/dashboard/planner/setup" variant="secondary" size="sm"><SlidersHorizontal className="h-3.5 w-3.5" /> Edit answers</ButtonLink>
         </>} />
       {data.ended && !saved && !demo && <div className="mb-6"><PlanEndCard plan={data} /></div>}
@@ -73,6 +75,7 @@ function Planner() {
         <Tabs<Tab> value={tab} onChange={setTab} tabs={[
           { value: 'week', label: 'This week' }, { value: 'roadmap', label: 'Roadmap' }, { value: 'progress', label: 'Progress' }]} />
       </div>
+      {tab === 'week' && !saved && <div className="mb-6"><DrivesCard plan={data} readOnly={demo} /></div>}
       {tab === 'week' && <WeekView readOnly={demo || saved || data.tailoring?.status === 'pending'}
         placeholder={saved ? data.upcoming_tasks ?? [] : undefined} />}
       {tab === 'roadmap' && <RoadmapView plan={data} />}

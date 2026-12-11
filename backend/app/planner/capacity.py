@@ -46,8 +46,15 @@ def day_minutes(profile: PlannerProfile, day: date) -> int:
         return 0
     if any(r.start <= day <= r.end for r in profile.busy):
         return 0
+    if any(d.date == day for d in profile.drives):          # the drive itself: nothing else planned
+        return 0
     hours = profile.weekend_hours if day.weekday() >= 5 else profile.weekday_hours
+    if any(d.date == day + timedelta(days=1) for d in profile.drives):   # the day before: light
+        return min(int(hours * 60), DRIVE_EVE_MINUTES)
     return int(hours * 60)
+
+
+DRIVE_EVE_MINUTES = 60
 
 
 def build_calendar(profile: PlannerProfile, start: date, end: date, factor: float) -> list[tuple[date, int]]:

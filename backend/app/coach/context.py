@@ -52,6 +52,8 @@ def build_context(db: Database, user_id: str) -> dict:
                          "needed_by": str(forecast["learning_end"]), "minutes_per_day": forecast["minutes_per_day"],
                          "based_on": forecast["basis"]} if forecast else None,
             "catch_up_week_on": bool(view["catch_up_mode"]),
+            "drives": [{"company": d["company"], "date": d["date"], "round": d["round"], "format": d["format_label"]}
+                       for d in view["drives"]],
             "phase_now": next((p["name"] for p in plan["roadmap"]["phases"]
                                if str(p["start"]) <= today.isoformat() <= str(p["end"])), None),
             "next_milestones": [{"week": str(w["week_start"]), "finishes": w["finishes"][:3]}

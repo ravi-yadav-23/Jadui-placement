@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from fastapi import APIRouter, BackgroundTasks, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 
 from app.core.auth import CurrentUser, get_current_user
 from app.core.db import Database, get_db
@@ -10,8 +10,11 @@ from app.planner import service, summary
 from app.planner.builder import BuiltPlan
 from app.planner.schemas import (
     BusyUpdate,
+    CalendarLink,
+    CalendarSettings,
     CatchUpModeRequest,
     CheckinRequest,
+    DrivesUpdate,
     PlanAdjust,
     PlanDetail,
     PlannerOverview,
@@ -199,3 +202,44 @@ def move_task(task_id: str, move: TaskMove, user: CurrentUser = Depends(get_curr
 def planner_summary(user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
     """Today's tasks, this week's progress, streak and next milestone, for the dashboard and coach."""
     return summary.overview(db, user.id)
+
+
+@router.put("/plans/current/drives", response_model=PlanDetail)
+def set_drives(body: DrivesUpdate, user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
+    """Your upcoming drives / OAs / interviews: the plan works back from each date."""
+    service.set_drives(db, user.id, body.drives)
+    return service.current_view(db, user.id)
+
+
+def _base_url(request: Request) -> str:
+    """This API's public address (behind Render's proxy the request itself says http)."""
+    proto = request.headers.get("x-forwarded-proto", request.url.scheme).split(",")[0].strip()
+    host = request.headers.get("x-forwarded-host", request.headers.get("host", request.url.netloc))
+    return f"{proto}://{host}"
+
+
+@router.get("/planner/calendar", response_model=CalendarLink)
+def calendar_link(request: Request, user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
+    """Your private calendar feed link (subscribe once; the blocks move when the plan moves)."""
+    return service.calendar_link(db, user.id, _base_url(request))
+
+
+@router.put("/planner/calendar", response_model=CalendarLink)
+def calendar_settings(body: CalendarSettings, request: Request, user: CurrentUser = Depends(get_current_user),
+                      db: Database = Depends(get_db)):
+    service.set_calendar(db, user.id, reminder_time=body.reminder_time)
+    return service.calendar_link(db, user.id, _base_url(request))
+
+
+@router.post("/planner/calendar/reset", response_model=CalendarLink)
+def calendar_reset(request: Request, user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
+    """A new link: the old one stops working (if you shared it by mistake)."""
+    service.set_calendar(db, user.id, new_link=True)
+    return service.calendar_link(db, user.id, _base_url(request))
+
+
+@router.get("/calendar/{token}.ics", include_in_schema=False)
+def calendar_feed(token: str, db: Database = Depends(get_db)):
+    """The feed itself. No login: calendar apps can't sign in, so the signed token in the link is the key."""
+    return Response(service.calendar_ics(db, token), media_type="text/calendar; charset=utf-8",
+                    headers={"Cache-Control": "private, max-age=900"})

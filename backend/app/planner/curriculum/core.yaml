@@ -1,0 +1,103 @@
+# Core engineering track for ECE and EEE students aiming at core companies (electronics, power, embedded,
+# semiconductors, PSUs). Topics are filtered by branch (`branches`); some are shared. Minutes are learning time
+# from zero for the interview level (basics and standard numericals), not a full university course.
+subject: core
+label: Core engineering (ECE / EEE)
+resource: {title: "NPTEL (free IIT courses)", url: "https://nptel.ac.in/"}
+topics:
+  - id: core.circuits
+    title: "Electric circuits: network theorems, AC circuits and transients"
+    branches: [ece, eee]
+    aliases: [network theory, circuit analysis, kvl, kcl, thevenin]
+    subtopics:
+      - {id: laws, title: "KVL, KCL, nodal and mesh analysis", minutes: 40}
+      - {id: theorems, title: "Thevenin, Norton, superposition, maximum power transfer", minutes: 45}
+      - {id: ac, title: "AC circuits: phasors, impedance, power factor, resonance", minutes: 45}
+      - {id: transients, title: "RL, RC and RLC transients", minutes: 35}
+  - id: core.digital
+    title: "Digital electronics: logic, combinational and sequential circuits"
+    branches: [ece, eee]
+    aliases: [digital electronics, logic gates, flip flop, k-map]
+    subtopics:
+      - {id: numbers, title: "Number systems, codes and Boolean algebra", minutes: 30}
+      - {id: kmap, title: "Logic gates and K-map simplification", minutes: 35}
+      - {id: comb, title: "Combinational circuits: adders, multiplexers, decoders", minutes: 40}
+      - {id: seq, title: "Flip-flops, counters and shift registers", minutes: 45}
+  - id: core.analog
+    title: "Analog electronics: diodes, transistors and op-amps"
+    branches: [ece]
+    prerequisites: [core.circuits]
+    aliases: [analog electronics, bjt, mosfet, op-amp, opamp]
+    subtopics:
+      - {id: diodes, title: "Diodes, rectifiers and Zener regulators", minutes: 35}
+      - {id: bjt, title: "BJT and MOSFET basics, biasing and amplifiers", minutes: 50}
+      - {id: opamp, title: "Op-amp circuits: inverting, non-inverting, integrator, comparator", minutes: 40}
+  - id: core.signals
+    title: "Signals and systems"
+    branches: [ece]
+    aliases: [signals and systems, fourier, laplace, convolution]
+    subtopics:
+      - {id: basics, title: "Signal types, LTI systems and convolution", minutes: 40}
+      - {id: fourier, title: "Fourier series and transform; sampling theorem", minutes: 45}
+      - {id: laplace, title: "Laplace and Z transforms", minutes: 40, depth: deep}
+  - id: core.comm
+    title: "Communication systems: analog and digital"
+    branches: [ece]
+    prerequisites: [core.signals]
+    aliases: [communication systems, modulation, am fm]
+    subtopics:
+      - {id: analog, title: "AM, FM and their bandwidth", minutes: 35}
+      - {id: digital, title: "Sampling, PCM and digital modulation (ASK, FSK, PSK, QAM)", minutes: 45}
+      - {id: noise, title: "Noise, SNR and channel capacity basics", minutes: 25, depth: deep}
+  - id: core.embedded
+    title: "Microprocessors, microcontrollers and embedded C"
+    branches: [ece, eee]
+    prerequisites: [core.digital]
+    aliases: [microprocessor, microcontroller, "8085", "8086", "8051", embedded, arduino]
+    subtopics:
+      - {id: arch, title: "8085/8086 architecture and addressing modes", minutes: 40}
+      - {id: mcu, title: "Microcontrollers (8051 / ARM basics): timers, interrupts, GPIO", minutes: 45}
+      - {id: embedded_c, title: "Embedded C: bit manipulation, volatile, registers", minutes: 35}
+      - {id: protocols, title: "UART, SPI and I2C", minutes: 30, depth: deep}
+  - id: core.control
+    title: "Control systems"
+    branches: [ece, eee]
+    aliases: [control systems, transfer function, bode, root locus]
+    subtopics:
+      - {id: tf, title: "Transfer functions, block diagrams and feedback", minutes: 40}
+      - {id: time, title: "Time response: first and second order systems", minutes: 35}
+      - {id: stability, title: "Stability: Routh-Hurwitz, root locus and Bode plots", minutes: 50}
+  - id: core.machines
+    title: "Electrical machines: transformers, DC and induction machines"
+    branches: [eee]
+    prerequisites: [core.circuits]
+    aliases: [electrical machines, transformer, induction motor, dc machine]
+    subtopics:
+      - {id: transformers, title: "Transformers: working, equivalent circuit, losses, efficiency", minutes: 45}
+      - {id: dc, title: "DC generators and motors", minutes: 40}
+      - {id: induction, title: "Induction motors: slip, torque-speed curve, starting", minutes: 45}
+      - {id: synchronous, title: "Synchronous machines basics", minutes: 30, depth: deep}
+  - id: core.power
+    title: "Power systems: generation, transmission and protection"
+    branches: [eee]
+    prerequisites: [core.circuits]
+    aliases: [power systems, transmission, protection, relay, circuit breaker]
+    subtopics:
+      - {id: generation, title: "Generation and the grid; per-unit system", minutes: 35}
+      - {id: transmission, title: "Transmission lines: parameters and performance", minutes: 40}
+      - {id: protection, title: "Faults, relays and circuit breakers", minutes: 40}
+      - {id: load_flow, title: "Load flow basics", minutes: 30, depth: deep}
+  - id: core.power_electronics
+    title: "Power electronics"
+    branches: [eee]
+    prerequisites: [core.machines]
+    aliases: [power electronics, rectifier, inverter, chopper, scr]
+    subtopics:
+      - {id: devices, title: "SCR, MOSFET and IGBT as switches", minutes: 30}
+      - {id: converters, title: "Rectifiers, choppers and inverters", minutes: 45}
+  - id: core.interview
+    title: "Core technical interview: your final-year project and ten basics out loud"
+    kind: practice
+    branches: [ece, eee]
+    prerequisites: [core.circuits, core.digital]
+    minutes: 60

@@ -102,9 +102,13 @@ def test_hard_and_easy_change_reviews(client, db):
         "plan_id": plan["id"], "date": MONDAY.isoformat(), "position": 0, "kind": "review", "subject": "os",
         "topic_id": "os.extra", "title": "Review", "minutes": 15, "status": "todo", "details": {"stage": 2}})
     tick(client, review["id"])
-    assert db.get("plan_topics", "user-a", topic["id"])["review_stage"] == 2
-    rate(client, review["id"], felt="hard")             # didn't remember it: that review stays due
-    assert db.get("plan_topics", "user-a", topic["id"])["review_stage"] == 1
+    good = db.get("plan_topics", "user-a", topic["id"])["details"]["fsrs"]
+    assert good["reps"] == 2 and good["s"] > 5            # ticked = recalled ("good"): weeks until the next one
+    rate(client, review["id"], felt="hard")             # older "felt hard" on a review = forgot it
+    again = db.get("plan_topics", "user-a", topic["id"])["details"]["fsrs"]
+    assert again["s"] < good["s"] and again["lapses"] == 1
+    soon = [t for t in tasks(client) if t["topic_id"] == "os.extra" and t["kind"] == "review" and t["status"] == "todo"]
+    assert soon and soon[0]["date"] <= (MONDAY + timedelta(days=4)).isoformat()   # comes back within days
 
 
 # ---------- Mock scores feed the plan ----------

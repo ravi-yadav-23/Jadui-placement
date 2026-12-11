@@ -4,7 +4,7 @@ import { Gauge, LifeBuoy, Sparkles } from 'lucide-react'
 
 import { Badge, Button, Card, CardHeader, Notice } from '@/components/ui'
 import type { PlanDetail, PlanForecast } from '@/lib/api/types'
-import { formatDay } from '@/lib/utils'
+import { formatDay, formatMinutes } from '@/lib/utils'
 import { useCatchUpMode, useChangesSeen } from '../hooks'
 
 /** The header badge: when you'll finish at your real pace (falls back to the plan's own fit check). */
@@ -134,3 +134,38 @@ export function PaceCard({ plan }: { plan: PlanDetail }) {
     </Card>
   )
 }
+
+/** Progress tab: planned vs real time, from the focus timer and the "took about …" taps. */
+export function TimeLogCard({ plan }: { plan: PlanDetail }) {
+  const log = plan.time_log
+  if (!log) return null
+  const diff = log.actual_minutes - log.planned_minutes
+  return (
+    <Card data-testid="time-log">
+      <CardHeader title="Planned vs real time, last 14 days"
+        description={`${log.tasks} task${log.tasks === 1 ? '' : 's'} timed: ${formatMinutes(log.actual_minutes)} real against ${formatMinutes(log.planned_minutes)} planned (${diff >= 0 ? `${formatMinutes(diff)} more` : `${formatMinutes(-diff)} less`}).`} />
+      <ul className="space-y-3 p-5">
+        {(log.by_subject ?? []).map((row) => {
+          const planned = Number(row.planned_minutes), actual = Number(row.actual_minutes)
+          const max = Math.max(planned, actual, 1)
+          return (
+            <li key={String(row.subject)}>
+              <div className="flex justify-between text-sm"><span>{String(row.label)}</span>
+                <span className="tabular text-fg-muted">{formatMinutes(actual)} real / {formatMinutes(planned)} planned</span></div>
+              <div className="mt-1.5 space-y-1" aria-hidden>
+                <div className="h-1.5 rounded-full bg-fg-subtle/40" style={{ width: `${(planned / max) * 100}%` }} />
+                <div className="h-1.5 rounded-full bg-primary" style={{ width: `${(actual / max) * 100}%` }} />
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="px-5 pb-4 text-xs text-fg-subtle">Grey: planned. Green: real. Start the focus timer on a task to record its real time.</p>
+    </Card>
+  )
+}
+
+export const MASTERY = {
+  not_started: ['neutral', 'Not started'], learning: ['primary', 'Learning'], familiar: ['neutral', 'Familiar'],
+  proficient: ['primary', 'Proficient'], mastered: ['success', 'Mastered'],
+} as const

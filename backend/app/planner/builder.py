@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from app.core.config import settings
+from app.planner import drives, fsrs
 from app.planner.capacity import (
     build_calendar,
     default_target,
@@ -42,7 +43,12 @@ def session_length(profile: PlannerProfile) -> int:
     return profile.session_minutes
 
 
+def retention(profile: PlannerProfile) -> float:
+    return fsrs.FORGETFUL_RETENTION if "forgetting" in profile.blockers else fsrs.RETENTION
+
+
 def review_offsets(profile: PlannerProfile) -> tuple[int, ...]:
+    """Only used to estimate how many reviews a topic needs (the reviews themselves are planned by FSRS)."""
     return EXTRA_REVIEW_OFFSETS if "forgetting" in profile.blockers else REVIEW_OFFSETS
 MIN_TOP_UP = 60
 # Spare time goes to more practice in subjects that can absorb it, up to each subject's share (plan §5.2).
@@ -109,7 +115,7 @@ def top_ups(topics: list[PlanTopic], weights: dict[str, float], capacity: int,
 def schedule_topics(profile: PlannerProfile, topics: list[PlanTopic], weights: dict[str, float], start: date,
                     target: date, factor: float, per_problem: float,
                     reserved: dict[date, int] | None = None, pace: dict[str, float] | None = None,
-                    no_new_until: date | None = None) -> BuiltPlan:
+                    no_new_until: date | None = None, skill: dict[str, float] | None = None) -> BuiltPlan:
     """(Re)schedule from `start`. Topics cut earlier are reconsidered: more time can bring them back."""
     dropped = [t.model_copy() for t in topics if t.details.get("dropped")]   # you removed these: never brought back
     topics = [t.model_copy(update={"status": "planned"}) if t.status == "cut" else t.model_copy()
@@ -127,7 +133,9 @@ def schedule_topics(profile: PlannerProfile, topics: list[PlanTopic], weights: d
     settings = Settings(weights=weights, language=LANGUAGES[profile.language], minutes_per_problem=per_problem,
                         level=profile.level, reserved=reserved or {}, session=session_length(profile),
                         review_offsets=offsets, guided="dont_know_what" in profile.blockers,
-                        pace=pace or {}, no_new_until=no_new_until)
+                        pace=pace or {}, no_new_until=no_new_until, retention=retention(profile),
+                        skill=skill or {}, fixed=drives.prep_tasks(profile, start, target),
+                        boosts=drives.boosts(profile, start))
     schedule = build_schedule(topics, calendar, final_days, settings)
     must_left = [t for t in topics if t.topic_id in schedule.unscheduled and t.priority == "must"]
     feasible.on_track = not must_left
