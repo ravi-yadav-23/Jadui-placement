@@ -25,7 +25,7 @@ from app.planner.capacity import (
 from app.planner.curriculum import load_curriculum
 from app.planner.scheduler import EXTRA_REVIEW_OFFSETS, REVIEW_OFFSETS, Schedule, Settings, build_schedule
 from app.planner.schemas import Feasibility, PlannerProfile, PlanTopic, SubjectAllocation, Tailoring
-from app.planner.selection import LANGUAGES, minutes_per_problem, select_topics, subject_weights
+from app.planner.selection import LANGUAGES, minutes_per_problem, select_topics, skill_prior, subject_weights
 
 DEFAULT_FACTOR = 1 - settings.PLANNER_BUFFER  # plan with 85% of the stated hours (15% buffer)
 IRREGULAR_FACTOR = DEFAULT_FACTOR - 0.1       # "my schedule is unpredictable": a 25% buffer
@@ -134,7 +134,8 @@ def schedule_topics(profile: PlannerProfile, topics: list[PlanTopic], weights: d
                         level=profile.level, reserved=reserved or {}, session=session_length(profile),
                         review_offsets=offsets, guided="dont_know_what" in profile.blockers,
                         pace=pace or {}, no_new_until=no_new_until, retention=retention(profile),
-                        skill=skill or {}, fixed=drives.prep_tasks(profile, start, target),
+                        skill={**skill_prior(profile), **(skill or {})},
+                        fixed=drives.prep_tasks(profile, start, target),
                         boosts=drives.boosts(profile, start))
     schedule = build_schedule(topics, calendar, final_days, settings)
     must_left = [t for t in topics if t.topic_id in schedule.unscheduled and t.priority == "must"]

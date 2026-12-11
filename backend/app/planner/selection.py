@@ -7,6 +7,10 @@
   topic minutes = (subtopic minutes + DSA problems × minutes per problem) × knowledge factor
   knowledge factor by self-rating 0..4 = 1.0, 0.8, 0.55, 0.3, 0.15  (4 = a short review only)
   evidence wins: a matching skill gap or an interview score < 60 keeps the factor at 0.55 or more
+  coding answers  the level you usually solve at shortens the time per problem; the kinds you've solved most take
+                  x0.75 time and start past their easiest problems; your coding sites get a problem-list link
+  project worries the matching project step gets x1.25 time and a higher priority ("I never finish" instead makes
+                  the second feature optional, so one project gets finished)
 """
 
 from __future__ import annotations
@@ -44,6 +48,63 @@ COMPANY_KINDS = {
                     "salesforce", "adobe", "linkedin", "goldman", "de shaw", "d. e. shaw", "nvidia", "oracle",
                     "flipkart", "walmart", "intuit", "servicenow", "rubrik", "databricks"],
 }
+LEVEL_FACTOR = {"easy": 1.0, "easy_medium": 0.95, "medium": 0.85, "medium_hard": 0.75}
+# Starting DSA skill on the mastery scale (see mastery.py), before any of your own ratings exist
+LEVEL_SKILL = {"easy": 0.0, "easy_medium": 0.4, "medium": 1.0, "medium_hard": 1.6}
+STRONG_FACTOR, STRONG_SKILL = 0.75, 0.6
+AREA_TOPICS = {
+    "arrays": ["dsa.arrays_hashing", "dsa.two_pointers", "dsa.sliding_window"],
+    "search_sort": ["dsa.sorting", "dsa.binary_search"],
+    "lists_stacks": ["dsa.linked_list", "dsa.stack"],
+    "recursion": ["dsa.recursion", "dsa.backtracking"],
+    "trees": ["dsa.trees", "dsa.heaps", "dsa.tries"],
+    "graphs": ["dsa.graphs", "dsa.shortest_paths"],
+    "greedy": ["dsa.greedy_intervals"],
+    "dp": ["dsa.dp_1d", "dsa.dp_2d"],
+    "math": ["dsa.math", "dsa.bits"],
+}
+# Problem lists per topic. LeetCode and Codeforces filter by topic; the other sites get their practice page.
+LEETCODE_TAGS = {
+    "dsa.arrays_hashing": "hash-table", "dsa.sorting": "sorting", "dsa.math": "math",
+    "dsa.two_pointers": "two-pointers",
+    "dsa.sliding_window": "sliding-window", "dsa.stack": "stack", "dsa.binary_search": "binary-search",
+    "dsa.linked_list": "linked-list", "dsa.recursion": "recursion", "dsa.trees": "binary-tree",
+    "dsa.heaps": "heap-priority-queue", "dsa.backtracking": "backtracking", "dsa.graphs": "graph",
+    "dsa.shortest_paths": "shortest-path", "dsa.greedy_intervals": "greedy", "dsa.dp_1d": "dynamic-programming",
+    "dsa.dp_2d": "dynamic-programming", "dsa.tries": "trie", "dsa.bits": "bit-manipulation",
+    "dsa.advanced": "segment-tree",
+}
+CODEFORCES_TAGS = {
+    "dsa.arrays_hashing": "implementation", "dsa.sorting": "sortings", "dsa.math": "math",
+    "dsa.two_pointers": "two pointers", "dsa.sliding_window": "two pointers", "dsa.stack": "data structures",
+    "dsa.binary_search": "binary search", "dsa.recursion": "brute force", "dsa.trees": "trees",
+    "dsa.heaps": "data structures", "dsa.backtracking": "brute force", "dsa.graphs": "dfs and similar",
+    "dsa.shortest_paths": "shortest paths", "dsa.greedy_intervals": "greedy", "dsa.dp_1d": "dp", "dsa.dp_2d": "dp",
+    "dsa.tries": "strings", "dsa.bits": "bitmasks", "dsa.advanced": "data structures",
+}
+PLATFORM_PAGES = {
+    "gfg": ("GeeksforGeeks practice", "https://www.geeksforgeeks.org/explore"),
+    "codechef": ("CodeChef practice", "https://www.codechef.com/practice"),
+    "hackerrank": ("HackerRank problems", "https://www.hackerrank.com/domains/algorithms"),
+    "code360": ("Code360 problems", "https://www.naukri.com/code360/problems"),
+}
+MAX_PRACTICE_LINKS = 2
+PROJECT_FOCUS = {
+    "idea": ["project.scope"],
+    "original": ["project.scope", "project.second", "project.deepen_scale"],
+    "explaining": ["practice.intro", "project.deepen_review"],
+    "deploying": ["project.deploy"],
+    "testing": ["project.tests", "project.deepen_tests"],
+    "git": ["role.git"],
+    "resume": ["project.writeup", "project.deepen_writeup"],
+}
+PROJECT_WORRY_LABELS = {
+    "idea": "not knowing what to build", "original": "projects that look like tutorial copies",
+    "explaining": "explaining your project in interviews", "deploying": "deploying and hosting",
+    "testing": "code quality and tests", "git": "Git and GitHub", "resume": "writing projects on your resume",
+}
+FINISH_HOW = ("Finish small: get the smallest version working end to end first (one screen, one feature, real data), "
+              "then deploy it. The second feature is optional in your plan.")
 STUCK_HINT = ("Time-box each problem to 25 minutes. Stuck? Read only the approach, close it, and write the code "
               "yourself. Mark the problem to retry in a week.")
 
@@ -121,7 +182,50 @@ def allowed_depths(profile: PlannerProfile) -> set[str]:
 
 def minutes_per_problem(profile: PlannerProfile) -> float:
     stuck = STUCK_FACTOR if "stuck_on_problems" in profile.blockers else 1.0
-    return round(BASE_MINUTES_PER_PROBLEM * SOLVED_FACTOR[profile.problems_solved] * stuck, 1)
+    level = LEVEL_FACTOR[profile.problem_level] if profile.problem_level and profile.problems_solved != "0" else 1.0
+    return round(BASE_MINUTES_PER_PROBLEM * SOLVED_FACTOR[profile.problems_solved] * stuck * level, 1)
+
+
+def strong_topics(profile: PlannerProfile) -> set[str]:
+    """DSA topics in the kinds of problems you've solved the most (ignored if you've solved none)."""
+    if profile.problems_solved == "0":
+        return set()
+    return {t for area in profile.strong_areas for t in AREA_TOPICS[area]}
+
+
+def skill_prior(profile: PlannerProfile) -> dict[str, float]:
+    """Starting skill for picking practice problems, from your coding answers. Your own ratings replace it."""
+    if profile.problems_solved == "0":
+        return {}
+    base = LEVEL_SKILL[profile.problem_level] if profile.problem_level else 0.0
+    out = {"dsa": base} if base else {}
+    out.update({t: base + STRONG_SKILL for t in strong_topics(profile)})
+    return out
+
+
+def practice_links(topic_id: str, platforms: list[str]) -> list[dict]:
+    """A problem list on the coding sites you use, in the order you picked them."""
+    out = []
+    for platform in platforms:
+        if platform == "leetcode" and topic_id in LEETCODE_TAGS:
+            out.append({"title": "Problems on LeetCode", "url": f"https://leetcode.com/problem-list/{LEETCODE_TAGS[topic_id]}/"})
+        elif platform == "codeforces" and topic_id in CODEFORCES_TAGS:
+            out.append({"title": "Problems on Codeforces",
+                        "url": f"https://codeforces.com/problemset?tags={quote_plus(CODEFORCES_TAGS[topic_id])}"})
+        elif platform in PLATFORM_PAGES:
+            title, url = PLATFORM_PAGES[platform]
+            out.append({"title": title, "url": url})
+    return [{**link, "kind": "practice"} for link in out[:MAX_PRACTICE_LINKS]]
+
+
+def project_focus(profile: PlannerProfile) -> dict[str, str]:
+    """topic id -> why it gets more time, from what worries you about projects."""
+    out: dict[str, str] = {}
+    for worry in profile.project_worries:
+        for topic_id in PROJECT_FOCUS.get(worry, []):
+            reason = PROJECT_WORRY_LABELS[worry]
+            out[topic_id] = f"{out[topic_id]} and {reason}" if topic_id in out else reason
+    return {t: f"More time here because you said {r} worries you." for t, r in out.items()}
 
 
 def project_track(profile: PlannerProfile) -> str:
@@ -154,6 +258,10 @@ def select_topics(profile: PlannerProfile, gaps: list[tuple[str, str]], intervie
     weights = subject_weights(profile)
     difficulty, per_problem = dsa_difficulty(profile), minutes_per_problem(profile)
     depths = allowed_depths(profile)
+    strong, focus = strong_topics(profile), project_focus(profile)
+    finishing = "finishing" in profile.project_worries
+    if finishing:                     # "finish one project" wins over "add a feature of your own"
+        focus.pop("project.second", None)
     matched_gaps: set[str] = set()
     plan: list[PlanTopic] = []
 
@@ -170,6 +278,10 @@ def select_topics(profile: PlannerProfile, gaps: list[tuple[str, str]], intervie
             factor = _knowledge_factor(profile, subject, interview_scores, has_gap=bool(hit))
             if subject in CS_SUBJECTS and profile.degree in ("bca", "bsc", "other"):
                 factor *= NOT_TAUGHT_FACTOR
+            if topic.id in strong:
+                factor *= STRONG_FACTOR
+            if topic.id in focus:
+                factor *= FOCUS_FACTOR
             learn = round(base * factor)
             practice = round(topic.problems.get(difficulty, 0) * per_problem * factor)
             details = {**_resources(topic, curriculum[subject].label, profile.learn_by,
@@ -184,11 +296,20 @@ def select_topics(profile: PlannerProfile, gaps: list[tuple[str, str]], intervie
                 details["task_kind"] = topic.kind
             if subject == "dsa" and "stuck_on_problems" in profile.blockers:
                 details["how"] = STUCK_HINT
+            if subject == "dsa" and (links := practice_links(topic.id, profile.platforms)):
+                details["resources"] = details["resources"] + links
+            if topic.id in focus:
+                details["focus_because"] = focus[topic.id]
+            if finishing and topic.id == "project.core":
+                details["how"] = FINISH_HOW
             if topic.id in tailoring.add:
                 details["added_because"] = tailoring.add[topic.id]
             source = ("interview_gap" if hit[0][1] == "interview" else "resume_gap") if hit else "curriculum"
+            priority = PROMOTE[topic.priority] if hit or topic.id in focus else topic.priority
+            if finishing and topic.id == "project.second" and not hit:
+                priority = "nice"
             plan.append(PlanTopic(
-                topic_id=topic.id, subject=subject, priority=PROMOTE[topic.priority] if hit else topic.priority,
+                topic_id=topic.id, subject=subject, priority=priority,
                 title=topic.title.format(language=LANGUAGES[profile.language]), position=position,
                 planned_minutes=max(learn + practice, 10),
                 learn_minutes=learn if subject == "dsa" and not topic.kind else 0,

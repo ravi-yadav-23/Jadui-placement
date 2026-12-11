@@ -362,3 +362,22 @@ Done (from the planner audit report, phase 3):
 Not done yet: the weekly review email (needs an email provider account and API key, e.g. Resend, plus a daily job),
 push notifications in the browser, and recent company question lists (no source that can be verified and kept
 current).
+
+## Setup questionnaire: no assumed answers (2026-12-11)
+
+Done:
+- Nothing that shapes the plan is preselected for a new user (language, comfort, year, goal, role, company type,
+  hours, rest day, session length, learning style, subject ratings, coding and project history): each must be picked
+  before Continue unlocks. Study time ("when do you usually study?") is now asked; it sets the calendar reminder.
+- The preview lists every answer the plan is built from, with a "Change" link per step and "Back to preview".
+- New step "Coding and projects": problem level, the kinds of problems solved most (less time, easiest problems
+  skipped), coding sites (DSA tasks link to a LeetCode / Codeforces problem list by topic; other sites get their
+  practice page), and project worries (multi-select; each gives the matching project step more time, or makes the
+  second feature optional for "I never finish").
+- "Which parts worry you?" takes any number of answers (was two).
+- One themed date and month picker everywhere (the browser's own picker ignored the dark theme).
+
+Not done / check:
+- GeeksforGeeks, CodeChef, HackerRank and Code360 links go to the site's practice page, not a topic list
+  (their topic-filter URLs aren't stable enough to rely on).
+- E2E planner tests share one test user, so they can race when run with many local workers; CI runs one worker.

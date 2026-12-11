@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Check, ChevronDown, Lightbulb, Minus, Plus, Target, TrendingUp } from 'lucide-react'
 
-import { Badge, Button, Card, CardHeader, Field, Notice, Progress, Segmented, Spinner, Textarea } from '@/components/ui'
+import { Badge, Button, Card, CardHeader, DatePicker, Field, Notice, Progress, Segmented, Spinner, Textarea } from '@/components/ui'
 import type { PlanDetail, PlanTask } from '@/lib/api/types'
 import { cn, formatDay, formatMinutes, formatWeekday, isoDate } from '@/lib/utils'
 import { useCheckin, usePlanTasks } from '../hooks'
@@ -334,8 +334,8 @@ export function CheckinCard() {
             { value: 'too_easy', label: 'Too easy' }, { value: 'right', label: 'About right' }, { value: 'too_hard', label: 'Too hard' }]} />
         </Field>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Busy coming up? From" htmlFor="busy-start"><input id="busy-start" type="date" className="input-base" value={busyStart} onChange={(e) => setBusyStart(e.target.value)} /></Field>
-          <Field label="to" htmlFor="busy-end"><input id="busy-end" type="date" className="input-base" value={busyEnd} onChange={(e) => setBusyEnd(e.target.value)} /></Field>
+          <Field label="Busy coming up? From" htmlFor="busy-start"><DatePicker id="busy-start" min={isoDate()} clearable value={busyStart} onChange={(v) => { setBusyStart(v); if (v && (!busyEnd || busyEnd < v)) setBusyEnd(v) }} /></Field>
+          <Field label="to" htmlFor="busy-end"><DatePicker id="busy-end" min={busyStart || isoDate()} clearable value={busyEnd} onChange={setBusyEnd} /></Field>
         </div>
         <Field label="Anything else (optional)" htmlFor="checkin-note">
           <Textarea id="checkin-note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />

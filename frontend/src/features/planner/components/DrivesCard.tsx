@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { CalendarDays, Copy, Check, Flag, Plus, RefreshCw, Trash2 } from 'lucide-react'
 
-import { Button, Card, Dialog, Field, Input, Notice, Segmented } from '@/components/ui'
+import { Button, Card, DatePicker, Dialog, Field, Input, Notice, Segmented } from '@/components/ui'
 import type { Drive, PlanDetail } from '@/lib/api/types'
 import { formatDay, isoDate } from '@/lib/utils'
 import { useCalendarLink, useCalendarSettings, useSetDrives } from '../hooks'
@@ -74,7 +74,7 @@ function AddDriveDialog({ plan, existing, onClose }: { plan: PlanDetail; existin
           <Input id="drive-company" maxLength={40} value={company} onChange={(e) => setCompany(e.target.value)} />
         </Field>
         <Field label="Date" htmlFor="drive-date" hint={`Between today and your target date, ${formatDay(plan.target_date)}.`}>
-          <Input id="drive-date" type="date" min={isoDate()} max={plan.target_date} value={date} onChange={(e) => setDate(e.target.value)} />
+          <DatePicker id="drive-date" min={isoDate()} max={plan.target_date} value={date} onChange={setDate} />
         </Field>
         <Field label="Round" htmlFor="drive-round">
           <Segmented value={round} onChange={setRound} label="Round" options={[{ value: 'test', label: 'Online test / OA' }, { value: 'interview', label: 'Interview' }]} />

@@ -2,9 +2,9 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { BookOpen, CalendarClock, Check, ChevronDown, ExternalLink, Mic, PlayCircle, SkipForward, Timer, Undo2, X, XCircle } from 'lucide-react'
+import { BookOpen, CalendarClock, Check, ChevronDown, Code2, ExternalLink, Mic, PlayCircle, SkipForward, Timer, Undo2, X, XCircle } from 'lucide-react'
 
-import { Badge, Button, Dialog, Field, Input, Notice } from '@/components/ui'
+import { Badge, Button, DatePicker, Dialog, Field, Input, Notice } from '@/components/ui'
 import type { PlanTask } from '@/lib/api/types'
 import { cn, formatMinutes, formatWeekday, isoDate } from '@/lib/utils'
 import { useDropTask, useMoveTask, useTaskFeedback, useUpdateTask } from '../hooks'
@@ -12,7 +12,7 @@ import { KINDS, subjectLabel } from '../labels'
 import { startFocus, useFocusTimer } from '../focusTimer'
 import { useAuth } from '@/features/auth/AuthProvider'
 
-type Resource = { title: string; url: string; kind?: 'video' | 'written' }
+type Resource = { title: string; url: string; kind?: 'video' | 'written' | 'practice' }
 type Details = {
   problems?: string[]; resource?: Resource; resources?: Resource[]; how?: string; missed?: boolean; pinned?: boolean
   carried_from?: string; day_off?: boolean; late?: boolean; dropped?: boolean; set_aside?: boolean
@@ -21,6 +21,7 @@ type Details = {
   interview?: { track: string; topics?: string[] }
   covers?: { title: string; flag?: 'focus' | 'review' }[]
   added_because?: string
+  focus_because?: string
 }
 
 export function interviewHref(interview: { track: string; topics?: string[] }) {
@@ -56,7 +57,7 @@ export function TaskRow({ task, readOnly: locked = false, late = false }: { task
   const skipped = status === 'skipped'
   const gone = Boolean(details.dropped || details.set_aside)
   const canTick = !readOnly && !gone && (late || !skipped)
-  const hasDetails = Boolean(details.problems?.length || details.resource || details.how || details.interview
+  const hasDetails = Boolean(details.problems?.length || details.resource || details.how || details.focus_because || details.interview
     || details.covers?.length)
 
   return (
@@ -205,6 +206,7 @@ function TaskDetails({ details }: { details: Details }) {
         </div>
       )}
       {details.added_because && <p className="text-fg-muted"><span className="font-medium text-fg">Why this is here: </span>{details.added_because}</p>}
+      {details.focus_because && <p className="text-fg-muted">{details.focus_because}</p>}
       {details.how && <p className="text-fg-muted">{details.how}</p>}
       {!!details.problems?.length && (
         <div>
@@ -230,7 +232,7 @@ function TaskDetails({ details }: { details: Details }) {
         {resources.map((r, i) => (
           <a key={r.url} href={r.url} target={r.url.startsWith('/') ? undefined : '_blank'} rel="noreferrer"
             className={cn('inline-flex items-center gap-1 hover:underline', i === 0 ? 'font-medium text-primary' : 'text-fg-muted hover:text-fg')}>
-            {r.kind === 'video' ? <PlayCircle className="h-3.5 w-3.5" aria-hidden /> : <BookOpen className="h-3.5 w-3.5" aria-hidden />}
+            {r.kind === 'video' ? <PlayCircle className="h-3.5 w-3.5" aria-hidden /> : r.kind === 'practice' ? <Code2 className="h-3.5 w-3.5" aria-hidden /> : <BookOpen className="h-3.5 w-3.5" aria-hidden />}
             {r.title} <ExternalLink className="h-3 w-3" aria-hidden />
           </a>
         ))}
@@ -276,7 +278,7 @@ function MoveDialog({ task, onClose }: { task: PlanTask; onClose: () => void }) 
         <Button loading={move.isPending} onClick={() => move.mutate({ id: task.id, date }, { onSuccess: onClose })}>Move</Button>
       </>}>
       <Field label="New day" htmlFor="move-date" hint="The task stays on that day when the plan re-plans.">
-        <Input id="move-date" type="date" min={isoDate()} value={date} onChange={(e) => setDate(e.target.value)} />
+        <DatePicker id="move-date" min={isoDate()} value={date} onChange={setDate} />
       </Field>
       {move.error && <Notice className="mt-3">{move.error.message}</Notice>}
     </Dialog>

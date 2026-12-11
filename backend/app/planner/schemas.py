@@ -16,6 +16,13 @@ Weekday = Literal["none", "mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 Blocker = Literal["irregular_schedule", "motivation", "dont_know_what", "stuck_on_problems", "forgetting",
                   "distractions"]
 Worry = Literal["dsa", "cs", "design", "aptitude", "communication", "projects"]
+# Coding sites you practise on (DSA tasks link to the matching problem list on them)
+Platform = Literal["leetcode", "gfg", "codeforces", "codechef", "hackerrank", "code360"]
+# Kinds of coding problems you've solved the most (those topics get less time and skip their easiest problems)
+DsaArea = Literal["arrays", "search_sort", "lists_stacks", "recursion", "trees", "graphs", "greedy", "dp", "math"]
+ProblemLevel = Literal["easy", "easy_medium", "medium", "medium_hard"]
+# What worries you about projects (each one gives the matching project step more time or a different shape)
+ProjectWorry = Literal["idea", "finishing", "original", "explaining", "deploying", "testing", "git", "resume"]
 
 
 # ---------- Questionnaire ----------
@@ -74,8 +81,12 @@ class PlannerProfile(BaseModel):
     problems_solved: Literal["0", "lt50", "50_150", "150_300", "300_plus"] = "0"
     projects: int = Field(0, ge=0, le=3)                         # 3 means "3 or more"
     projects_deployed: bool = False
+    project_worries: list[ProjectWorry] = Field(default_factory=list, max_length=8)
+    platforms: list[Platform] = Field(default_factory=list, max_length=6)
+    problem_level: ProblemLevel | None = None                    # the level you usually solve at
+    strong_areas: list[DsaArea] = Field(default_factory=list, max_length=9)   # kinds you've solved the most
     interview_history: Literal["none", "oa_failed", "interview_failed", "offers"] = "none"
-    worries: list[Worry] = Field(default_factory=list, max_length=2)   # the areas you worry about most
+    worries: list[Worry] = Field(default_factory=list, max_length=6)   # the areas you worry about most
     target_companies: list[str] = Field(default_factory=list, max_length=6)
     # Step 5: what we already know
     include_gaps: list[str] = Field(default_factory=list, max_length=20)
@@ -95,6 +106,9 @@ class PlannerProfile(BaseModel):
             raise ValueError("The core-company track covers ECE and EEE: choose your branch, or untick core companies")
         self.blockers = list(dict.fromkeys(self.blockers))
         self.worries = list(dict.fromkeys(self.worries))
+        self.project_worries = list(dict.fromkeys(self.project_worries))
+        self.platforms = list(dict.fromkeys(self.platforms))
+        self.strong_areas = list(dict.fromkeys(self.strong_areas))
         return self
 
     @property

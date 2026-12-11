@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState, type ReactNode } from 'react'
 import { CalendarOff, Download, LogOut, MessageSquareX, Plus, Trash2, X } from 'lucide-react'
 
-import { Badge, Button, ButtonLink, Card, CardHeader, Dialog, Field, Input, Notice, PageHeader, Segmented } from '@/components/ui'
+import { Badge, Button, ButtonLink, Card, CardHeader, DatePicker, Dialog, Field, Input, Notice, PageHeader, Segmented } from '@/components/ui'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useTheme, type Theme } from '@/features/auth/theme'
 import { useClearCoach } from '@/features/coach/hooks'
@@ -195,8 +195,8 @@ function Breaks() {
       )}
       {adding && (
         <div className="mt-3 grid gap-3 rounded-md border border-border p-3 sm:grid-cols-[1fr_1fr_1.3fr_auto] sm:items-end">
-          <Field label="From" htmlFor="break-start"><Input id="break-start" type="date" min={isoDate()} max={plan.data.target_date} value={draft.start} onChange={(e) => setDraft({ ...draft, start: e.target.value, end: draft.end || e.target.value })} /></Field>
-          <Field label="To" htmlFor="break-end"><Input id="break-end" type="date" min={draft.start || isoDate()} max={plan.data.target_date} value={draft.end} onChange={(e) => setDraft({ ...draft, end: e.target.value })} /></Field>
+          <Field label="From" htmlFor="break-start"><DatePicker id="break-start" min={isoDate()} max={plan.data.target_date} value={draft.start} onChange={(v) => setDraft({ ...draft, start: v, end: !draft.end || draft.end < v ? v : draft.end })} /></Field>
+          <Field label="To" htmlFor="break-end"><DatePicker id="break-end" min={draft.start || isoDate()} max={plan.data.target_date} value={draft.end} onChange={(v) => setDraft({ ...draft, end: v })} /></Field>
           <Field label="What is it? (optional)" htmlFor="break-label"><Input id="break-label" maxLength={60} placeholder="Mid-sem exams" value={draft.label ?? ''} onChange={(e) => setDraft({ ...draft, label: e.target.value })} /></Field>
           <div className="flex gap-2">
             <Button size="md" disabled={!valid} loading={save.isPending} onClick={() => submit([...breaks, { ...draft, label: draft.label?.trim() || null }])}>Save</Button>

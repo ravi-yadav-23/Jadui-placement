@@ -55,3 +55,31 @@ export const RATING_SUBJECTS = [
   ['system_design', 'System design'], ['aptitude', 'Aptitude'],
 ] as const
 export const RATING_LABELS = ['Never studied', 'Basics', 'Okay', 'Good', 'Strong']
+
+export const STUDY_TIMES = {
+  morning: { label: 'Morning', hint: 'Before 12' }, afternoon: { label: 'Afternoon', hint: '12 to 5' },
+  evening: { label: 'Evening', hint: '5 to 9' }, night: { label: 'Late night', hint: 'After 9' },
+} as const
+/** Coding sites. DSA tasks link to a problem list on the ones you pick (LeetCode and Codeforces by topic). */
+export const PLATFORMS = {
+  leetcode: 'LeetCode', gfg: 'GeeksforGeeks', codeforces: 'Codeforces', codechef: 'CodeChef', hackerrank: 'HackerRank',
+  code360: 'Code360 (Coding Ninjas)',
+} as const
+export const PROBLEM_LEVELS = {
+  easy: 'Mostly easy', easy_medium: 'Easy and medium', medium: 'Mostly medium', medium_hard: 'Medium and hard',
+} as const
+export const DSA_AREAS = {
+  arrays: 'Arrays and strings', search_sort: 'Sorting and binary search', lists_stacks: 'Linked lists, stacks, queues',
+  recursion: 'Recursion and backtracking', trees: 'Trees and heaps', graphs: 'Graphs', greedy: 'Greedy and intervals',
+  dp: 'Dynamic programming', math: 'Maths and bits',
+} as const
+export const PROJECT_WORRIES = {
+  idea: { label: "I don't know what to build", effect: 'More time to pick a real problem and scope it' },
+  finishing: { label: 'I start projects but never finish', effect: 'One small project, finished and deployed first' },
+  original: { label: 'Mine look like tutorial copies', effect: 'A feature of your own and a real user problem' },
+  explaining: { label: 'Explaining it in interviews', effect: 'More time on your project story and its trade-offs' },
+  deploying: { label: 'Deploying and hosting it', effect: 'More time to deploy and write the README' },
+  testing: { label: 'Code quality and tests', effect: 'More time on tests and error handling' },
+  git: { label: 'Git and GitHub', effect: 'Git workflow becomes a must-do topic' },
+  resume: { label: 'Writing it on my resume', effect: 'More time on bullets with real numbers' },
+} as const

@@ -32,7 +32,7 @@ export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectE
 
 /** A row of mutually exclusive options (radio-group semantics). */
 export function Segmented<T extends string | number>({ options, value, onChange, className, size = 'md', label }: {
-  options: { value: T; label: ReactNode }[]; value: T; onChange: (value: T) => void; className?: string; size?: 'sm' | 'md'; label?: string
+  options: { value: T; label: ReactNode }[]; value: T | null | undefined; onChange: (value: T) => void; className?: string; size?: 'sm' | 'md'; label?: string
 }) {
   return (
     <div role="radiogroup" aria-label={label} className={cn('inline-flex flex-wrap gap-1 rounded-md border border-border bg-subtle p-0.5', className)}>

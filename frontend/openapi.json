@@ -6621,6 +6621,76 @@
             "title": "Projects Deployed",
             "default": false
           },
+          "project_worries": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "idea",
+                "finishing",
+                "original",
+                "explaining",
+                "deploying",
+                "testing",
+                "git",
+                "resume"
+              ]
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Project Worries"
+          },
+          "platforms": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "leetcode",
+                "gfg",
+                "codeforces",
+                "codechef",
+                "hackerrank",
+                "code360"
+              ]
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Platforms"
+          },
+          "problem_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "easy",
+                  "easy_medium",
+                  "medium",
+                  "medium_hard"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem Level"
+          },
+          "strong_areas": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "arrays",
+                "search_sort",
+                "lists_stacks",
+                "recursion",
+                "trees",
+                "graphs",
+                "greedy",
+                "dp",
+                "math"
+              ]
+            },
+            "type": "array",
+            "maxItems": 9,
+            "title": "Strong Areas"
+          },
           "interview_history": {
             "type": "string",
             "enum": [
@@ -6645,7 +6715,7 @@
               ]
             },
             "type": "array",
-            "maxItems": 2,
+            "maxItems": 6,
             "title": "Worries"
           },
           "target_companies": {

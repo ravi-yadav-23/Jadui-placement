@@ -2380,6 +2380,14 @@ export interface components {
              * @default false
              */
             projects_deployed: boolean;
+            /** Project Worries */
+            project_worries?: ("idea" | "finishing" | "original" | "explaining" | "deploying" | "testing" | "git" | "resume")[];
+            /** Platforms */
+            platforms?: ("leetcode" | "gfg" | "codeforces" | "codechef" | "hackerrank" | "code360")[];
+            /** Problem Level */
+            problem_level?: ("easy" | "easy_medium" | "medium" | "medium_hard") | null;
+            /** Strong Areas */
+            strong_areas?: ("arrays" | "search_sort" | "lists_stacks" | "recursion" | "trees" | "graphs" | "greedy" | "dp" | "math")[];
             /**
              * Interview History
              * @default none

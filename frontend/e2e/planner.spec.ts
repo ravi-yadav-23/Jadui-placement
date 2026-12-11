@@ -1,11 +1,10 @@
 import { expect, test } from '@playwright/test'
 
-// Memory-DB + fake-LLM backend. The questionnaire's defaults are a 3rd-year student, 2 h weekdays, 4 h weekends.
-test('questionnaire -> preview -> plan -> tick a task -> today dashboard', async ({ page }) => {
-  await page.goto('/dashboard/planner/setup')   // (a re-run may already have a plan; setup works either way)
+import { answerWizard } from './wizard'
 
-  await expect(page.getByRole('heading', { name: 'About you' })).toBeVisible()
-  for (let step = 0; step < 6; step++) await page.getByTestId('wizard-next').click()
+// Memory-DB + fake-LLM backend. answerWizard answers as a 3rd-year student, 2 h weekdays, 4 h weekends.
+test('questionnaire -> preview -> plan -> tick a task -> today dashboard', async ({ page }) => {
+  await answerWizard(page)
   const preview = page.getByTestId('plan-preview')
   await expect(preview).toBeVisible()
   await expect(preview).toContainText('Where your time goes')
@@ -61,9 +60,7 @@ test('coach answers from the plan and its action button works', async ({ page })
 
 test('editing answers updates the same plan and keeps ticked work', async ({ page }) => {
   const runWizard = async () => {
-    await page.goto('/dashboard/planner/setup')
-    await expect(page.getByRole('heading', { name: 'About you' })).toBeVisible()
-    for (let step = 0; step < 6; step++) await page.getByTestId('wizard-next').click()
+    await answerWizard(page)
     await expect(page.getByTestId('plan-preview')).toBeVisible()
   }
   await runWizard()                                    // make sure there is a plan (create or update)
@@ -83,9 +80,7 @@ test('editing answers updates the same plan and keeps ticked work', async ({ pag
 })
 
 test('after ticking a task one tap says how it went, and the coach adds time with a preview', async ({ page }) => {
-  await page.goto('/dashboard/planner/setup')
-  await expect(page.getByRole('heading', { name: 'About you' })).toBeVisible()
-  for (let step = 0; step < 6; step++) await page.getByTestId('wizard-next').click()
+  await answerWizard(page)
   await page.getByTestId('create-plan').click()
   await expect(page).toHaveURL(/\/dashboard\/planner$/)
   await expect(page.getByTestId('tailoring-pending')).toBeHidden({ timeout: 15_000 })
@@ -117,9 +112,7 @@ test('after ticking a task one tap says how it went, and the coach adds time wit
 })
 
 test('a drive date, the calendar link and the focus timer', async ({ page }) => {
-  await page.goto('/dashboard/planner/setup')
-  await expect(page.getByRole('heading', { name: 'About you' })).toBeVisible()
-  for (let step = 0; step < 6; step++) await page.getByTestId('wizard-next').click()
+  await answerWizard(page)
   await page.getByTestId('create-plan').click()
   await expect(page).toHaveURL(/\/dashboard\/planner$/)
   await expect(page.getByTestId('tailoring-pending')).toBeHidden({ timeout: 15_000 })
@@ -127,7 +120,9 @@ test('a drive date, the calendar link and the focus timer', async ({ page }) => 
   await page.getByTestId('add-drive').click()
   await page.getByLabel('Company or test').fill('TCS NQT')
   const day = new Date(Date.now() + 12 * 86_400_000 + 330 * 60_000).toISOString().slice(0, 10)
-  await page.getByLabel('Date').fill(day)
+  await page.getByLabel('Date', { exact: true }).click()
+  while (!(await page.locator(`[data-date="${day}"]`).isVisible())) await page.getByRole('button', { name: 'Next month' }).click()
+  await page.locator(`[data-date="${day}"]`).click()
   await page.getByTestId('save-drive').click()
   await expect(page.getByTestId('drives-card')).toContainText('TCS NQT')
   await expect(page.getByTestId('drives-card')).toContainText('Service-company test')
