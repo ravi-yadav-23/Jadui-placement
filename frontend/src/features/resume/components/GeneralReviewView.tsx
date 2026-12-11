@@ -44,7 +44,7 @@ export function CopyButton({ text, label = 'Copy' }: { text: string; label?: str
 }
 
 /** A rewrite whose [X] blanks are inputs: type your real number and Copy gives the finished bullet. */
-function FillableRewrite({ text }: { text: string }) {
+export function FillableRewrite({ text, label = 'Suggested rewrite' }: { text: string; label?: string }) {
   const parts = text.split('[X]')
   const [values, setValues] = useState<string[]>(() => Array(parts.length - 1).fill(''))
   const blanks = values.filter((v) => !v.trim()).length
@@ -52,7 +52,7 @@ function FillableRewrite({ text }: { text: string }) {
   return (
     <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1 text-xs font-medium text-primary"><Sparkles className="h-3 w-3" aria-hidden /> Suggested rewrite</span>
+        <span className="flex items-center gap-1 text-xs font-medium text-primary"><Sparkles className="h-3 w-3" aria-hidden /> {label}</span>
         <CopyButton text={filled} />
       </div>
       <p className="mt-1.5 text-sm leading-relaxed text-fg">
@@ -76,7 +76,7 @@ function FillableRewrite({ text }: { text: string }) {
 }
 
 /** Bullets you've marked fixed, kept in this browser per review. */
-function useFixed(analysisId: string) {
+export function useFixed(analysisId: string) {
   const key = `jadui-review-fixed:${analysisId}`
   const [fixed, setFixed] = useState<string[]>([])
   useEffect(() => {

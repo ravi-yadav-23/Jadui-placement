@@ -4,6 +4,8 @@ import type { SubScore } from '@/lib/api/types'
 import { cn, scoreTone } from '@/lib/utils'
 import { scoreColor } from './ui'
 
+export type Verdict = { label: string; note: string; tone: 'success' | 'warning' | 'danger' }
+const TONE = { success: 'text-success', warning: 'text-warning', danger: 'text-danger' } as const
 const BAR = { success: 'bg-success', warning: 'bg-warning', danger: 'bg-danger' } as const
 
 /** Plain-language band for a 0-100 score. 85+ is the bar resume checkers commonly call strong. */
@@ -14,7 +16,7 @@ export function verdict(score: number) {
   return { label: 'Needs work', note: 'Start with the fixes below, then run the review again.' }
 }
 
-function ScoreRing({ score }: { score: number }) {
+function ScoreRing({ score, tone }: { score: number; tone: keyof typeof TONE }) {
   const r = 52, c = 2 * Math.PI * r
   return (
     <div className="relative h-32 w-32 shrink-0">
@@ -22,10 +24,10 @@ function ScoreRing({ score }: { score: number }) {
         <circle cx="60" cy="60" r={r} fill="none" strokeWidth="9" className="stroke-subtle" />
         <circle cx="60" cy="60" r={r} fill="none" strokeWidth="9" strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(score, 100) / 100)}
-          className={cn('stroke-current transition-[stroke-dashoffset] duration-700', scoreColor(score))} />
+          className={cn('stroke-current transition-[stroke-dashoffset] duration-700', TONE[tone])} />
       </svg>
       <p className="absolute inset-0 flex flex-col items-center justify-center" data-testid="overall-score">
-        <span className={cn('tabular text-4xl font-semibold leading-none', scoreColor(score))}>{score}</span>
+        <span className={cn('tabular text-4xl font-semibold leading-none', TONE[tone])}>{score}</span>
         <span className="mt-1 text-xs text-fg-subtle">out of 100</span>
       </p>
     </div>
@@ -33,26 +35,25 @@ function ScoreRing({ score }: { score: number }) {
 }
 
 /** Overall score with a verdict, then each sub-score as a row that opens its explanation. */
-export default function ScoreCard({ title, score, subScores, footnote, children, showVerdict = true }: {
+export default function ScoreCard({ title, score, subScores, footnote, children, verdict: given }: {
   title: string
-  showVerdict?: boolean      // off where the page has its own verdict (a JD match's fit tier)
+  verdict?: Verdict          // the page's own verdict (a JD match's fit tier) instead of the score band
   score: number
   subScores: SubScore[]
   footnote?: string
   children?: React.ReactNode
 }) {
-  const v = verdict(score)
+  const band = verdict(score)
+  const v: Verdict = given ?? { ...band, tone: scoreTone(score) }
   return (
     <section className="card-base" data-testid="score-card">
       <div className="grid gap-6 md:grid-cols-[13rem_1fr]">
         <div className="flex flex-col items-center gap-3 text-center md:border-r md:border-border md:pr-6">
-          <ScoreRing score={score} />
-          {showVerdict && (
-            <div>
-              <p className={cn('font-semibold', scoreColor(score))}>{v.label}</p>
-              <p className="mt-0.5 text-sm text-fg-muted">{v.note}</p>
-            </div>
-          )}
+          <ScoreRing score={score} tone={v.tone} />
+          <div data-testid={given ? 'tier' : 'verdict'}>
+            <p className={cn('font-semibold', TONE[v.tone])}>{v.label}</p>
+            <p className="mt-0.5 text-sm text-fg-muted">{v.note}</p>
+          </div>
           {children}
         </div>
         <div className="min-w-0">

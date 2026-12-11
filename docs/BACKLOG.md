@@ -403,4 +403,21 @@ Done:
 
 Not done / check:
 - "Mark fixed" lives in the browser only (not synced across devices).
-- The JD match page got the new score card; its other sections are unchanged.
+- The JD match page got the new score card; its other sections are unchanged (done below).
+
+## JD match page redesign (2026-12-11)
+
+Done:
+- The fit tier ("Good fit", "Stretch"...) is the verdict inside the score card, and the ring takes the tier's colour
+  (no more "Fair" next to "Good fit"); the message no longer repeats the tier name.
+- "What to do next": up to 5 steps built from the match (eligibility rules, missing must-haves, skills only listed,
+  keywords to surface, tailored bullets). Each step jumps to its section or filters the requirements.
+- "Lead with these": the top 3 bullets from the match's bullet order, with their text.
+- Requirements: coverage bar, filters (All / Missing / Partial or only listed / Proven, must-haves only), sorted
+  missing first, a "Next:" line per requirement, evidence quotes, and an "In your study plan" badge for gaps.
+- Keywords as chips: ones you have but don't show, and ones not on the resume (only add once really used).
+- Tailored bullets: before/after, fill-in blanks, Copy, "Mark applied" with a progress count (kept in the browser).
+- "Added to your study plan" lists the gaps with a link to the planner.
+
+Not done / check:
+- "Mark applied" is per browser, like "Mark fixed".
