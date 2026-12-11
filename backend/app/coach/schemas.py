@@ -35,8 +35,19 @@ class CoachMessage(BaseModel):
     content: str
     actions: list[CoachAction] = Field(default_factory=list)
     created_at: str
+    thread_id: str = "main"                   # the conversation; "main" = messages from before conversations existed
+
+
+class CoachThread(BaseModel):
+    """One past conversation, for the coach page's history list."""
+    id: str
+    title: str                                # the first question, shortened
+    updated_at: str
+    messages: int
 
 
 class SendMessage(BaseModel):
     content: str = Field(min_length=1, max_length=2000)
     page: str | None = Field(None, max_length=200, description="Path the student has open, e.g. /dashboard/planner")
+    thread_id: str | None = Field(None, max_length=64,
+                                  description="Continue this conversation; omit to start a new one")

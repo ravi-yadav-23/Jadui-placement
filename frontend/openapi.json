@@ -768,6 +768,7 @@
           "interview-v2"
         ],
         "summary": "Answer",
+        "description": "Store the answer; the reply already holds the next question (or the follow-up). No AI call here.\nAfter the last question the answers are scored in the background (poll GET until completed).",
         "operationId": "answer_api_v2_interviews__interview_id__turns__turn_id__answer_post",
         "security": [
           {
@@ -805,7 +806,7 @@
           }
         },
         "responses": {
-          "202": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -828,13 +829,14 @@
         }
       }
     },
-    "/api/v2/interviews/{interview_id}/turns/{turn_id}/retry": {
+    "/api/v2/interviews/{interview_id}/score": {
       "post": {
         "tags": [
           "interview-v2"
         ],
-        "summary": "Retry",
-        "operationId": "retry_api_v2_interviews__interview_id__turns__turn_id__retry_post",
+        "summary": "Retry Scoring",
+        "description": "Try scoring again after it failed (for example when the AI service was busy).",
+        "operationId": "retry_scoring_api_v2_interviews__interview_id__score_post",
         "security": [
           {
             "HTTPBearer": []
@@ -848,15 +850,6 @@
             "schema": {
               "type": "string",
               "title": "Interview Id"
-            }
-          },
-          {
-            "name": "turn_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Turn Id"
             }
           }
         ],
@@ -937,6 +930,7 @@
           "interview-v2"
         ],
         "summary": "Finish",
+        "description": "End now. The open question is dropped; the answers so far are scored in the background.",
         "operationId": "finish_api_v2_interviews__interview_id__finish_post",
         "security": [
           {
@@ -1689,45 +1683,79 @@
           "coach-v2"
         ],
         "summary": "Messages",
+        "description": "One conversation's messages (default: the most recent conversation).",
         "operationId": "messages_api_v2_coach_messages_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thread Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/CoachMessage"
                   },
-                  "type": "array",
                   "title": "Response Messages Api V2 Coach Messages Get"
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       },
       "post": {
         "tags": [
           "coach-v2"
         ],
         "summary": "Send",
-        "description": "Ask the coach. Returns its reply, with 0-3 proposed actions (buttons) that only run when clicked.",
+        "description": "Ask the coach. Returns its reply (with the conversation's thread_id), plus 0-3 proposed actions (buttons)\nthat only run when clicked. Omit thread_id to start a new conversation.",
         "operationId": "send_api_v2_coach_messages_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SendMessage"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -1750,22 +1778,49 @@
               }
             }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       },
       "delete": {
         "tags": [
           "coach-v2"
         ],
         "summary": "Clear",
+        "description": "Delete every conversation.",
         "operationId": "clear_api_v2_coach_messages_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "responses": {
           "204": {
             "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/v2/coach/threads": {
+      "get": {
+        "tags": [
+          "coach-v2"
+        ],
+        "summary": "Threads",
+        "description": "Past conversations, most recent first.",
+        "operationId": "threads_api_v2_coach_threads_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CoachThread"
+                  },
+                  "type": "array",
+                  "title": "Response Threads Api V2 Coach Threads Get"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1773,6 +1828,46 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/api/v2/coach/threads/{thread_id}": {
+      "delete": {
+        "tags": [
+          "coach-v2"
+        ],
+        "summary": "Delete Thread",
+        "operationId": "delete_thread_api_v2_coach_threads__thread_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v2/metrics/vitals": {
@@ -2730,6 +2825,11 @@
           "created_at": {
             "type": "string",
             "title": "Created At"
+          },
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id",
+            "default": "main"
           }
         },
         "type": "object",
@@ -2740,6 +2840,35 @@
           "created_at"
         ],
         "title": "CoachMessage"
+      },
+      "CoachThread": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          },
+          "messages": {
+            "type": "integer",
+            "title": "Messages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "updated_at",
+          "messages"
+        ],
+        "title": "CoachThread",
+        "description": "One past conversation, for the coach page's history list."
       },
       "Contacts": {
         "properties": {
@@ -2901,10 +3030,10 @@
           },
           "question_count": {
             "type": "integer",
-            "maximum": 8.0,
+            "maximum": 15.0,
             "minimum": 3.0,
             "title": "Question Count",
-            "default": 5
+            "default": 10
           },
           "topics": {
             "items": {
@@ -3763,6 +3892,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/InterviewReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scoring": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScoringState"
               },
               {
                 "type": "null"
@@ -6392,6 +6531,40 @@
         ],
         "title": "RouteStats"
       },
+      "ScoringState": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "running",
+              "failed"
+            ],
+            "title": "State"
+          },
+          "answers": {
+            "type": "integer",
+            "title": "Answers"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "answers"
+        ],
+        "title": "ScoringState",
+        "description": "All questions are asked first; the answers are scored together at the end, in a few batched AI calls."
+      },
       "SendMessage": {
         "properties": {
           "content": {
@@ -6412,6 +6585,19 @@
             ],
             "title": "Page",
             "description": "Path the student has open, e.g. /dashboard/planner"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id",
+            "description": "Continue this conversation; omit to start a new one"
           }
         },
         "type": "object",
@@ -7048,6 +7234,20 @@
                 "type": "null"
               }
             ]
+          },
+          "key_points": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Points"
           }
         },
         "type": "object",

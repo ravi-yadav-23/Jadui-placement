@@ -24,7 +24,7 @@ export default function TrackPicker() {
   const [track, setTrack] = useState<TrackKey>(fromUrl && fromUrl in TRACKS ? fromUrl : 'mixed')
   const [topics, setTopics] = useState<TopicKey[]>(topicsFromUrl.length ? topicsFromUrl : ['os', 'dbms', 'cn', 'oop'])
   const [difficulty, setDifficulty] = useState<CreateInterview['difficulty']>('any')
-  const [count, setCount] = useState(5)
+  const [count, setCount] = useState(10)
   const [mode, setMode] = useState<'interview' | 'practice'>('interview')
   const [resumeId, setResumeId] = useState('')
   const [jdId, setJdId] = useState('')
@@ -101,8 +101,8 @@ export default function TrackPicker() {
             placeholder="e.g. Backend SDE intern" className="input-base mt-1" />
         </label>
         <label className="text-sm text-muted">
-          Questions: <b className="text-fg">{count}</b> <span className="text-xs">(+ up to one follow-up each)</span>
-          <input type="range" min={3} max={8} value={count} onChange={(e) => setCount(Number(e.target.value))}
+          Questions: <b className="text-fg">{count}</b> <span className="text-xs">(+ a cross-question when an answer stays shallow)</span>
+          <input type="range" min={3} max={15} value={count} onChange={(e) => setCount(Number(e.target.value))}
             className="mt-2 w-full accent-[rgb(var(--primary))]" />
         </label>
       </div>
@@ -117,7 +117,9 @@ export default function TrackPicker() {
           ))}
         </div>
         <p className="text-xs text-muted">
-          {mode === 'interview' ? 'Feedback at the end, like a real interview.' : 'Feedback after every answer.'}
+          {mode === 'interview'
+            ? 'No hints during the interview. Every answer is scored at the end.'
+            : 'After each question you see what a strong answer covers. Scores come at the end.'}
         </p>
         <button onClick={start} disabled={missing || create.isPending} data-testid="start-interview"
           className="btn-primary flex items-center gap-2 disabled:opacity-50">

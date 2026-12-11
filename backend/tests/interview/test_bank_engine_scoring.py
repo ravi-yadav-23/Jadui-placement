@@ -3,9 +3,9 @@ from collections import Counter
 import pytest
 
 from app.interview.bank import load_bank, pick_questions
-from app.interview.engine import next_step, question_number
+from app.interview.engine import next_step, pick_follow_up, question_number
 from app.interview.rubric import anchors_text, dimensions_for, load_rubric
-from app.interview.schemas import DimensionScore, PlannedQuestion
+from app.interview.schemas import DimensionScore, FollowUp, PlannedQuestion
 from app.interview.scoring import band, combine, coverage_score, rubric_score, session_score
 
 TOPICS = ["os", "dbms", "cn", "oop"]
@@ -85,3 +85,34 @@ def test_scoring_formulas():
     assert session_score([80, 0, 70]) == 50
     assert session_score([]) == 0
     assert (band(75), band(74), band(55), band(54)) == ("ready", "almost", "almost", "practice")
+
+
+# ---------- Written follow-ups (cross-questions without an AI call) ----------
+
+def test_every_bank_question_has_written_follow_ups():
+    for q in load_bank():
+        assert q.follow_ups, q.id
+        assert all(f.ask.strip() and f.unless for f in q.follow_ups), q.id
+
+
+def _with_follow_ups(*follow_ups):
+    return PlannedQuestion(id="q0", type="fundamentals", question="Q?", key_points=["a", "b"], topic="os",
+                           follow_ups=[FollowUp(ask=a, unless=u) for a, u in follow_ups])
+
+
+def test_pick_follow_up_asks_the_first_one_whose_terms_are_missing():
+    q = _with_follow_ups(("Conditions?", ["coffman", "circular wait"]), ("Prevention?", ["order", "banker"]))
+    assert pick_follow_up(q, "I don't know.") == "Conditions?"
+    assert pick_follow_up(q, "The Coffman conditions must hold.") == "Prevention?"
+    assert pick_follow_up(q, "COFFMAN conditions; take locks in a fixed ORDER.") is None   # all covered
+
+
+def test_follow_up_terms_match_at_word_starts_only():
+    q = _with_follow_ups(("Sync?", ["synchron", "lock"]), ("Stack?", ["/24", "%"]))
+    assert pick_follow_up(q, "Threads need synchronization.") == "Stack?"     # prefix of a word
+    assert pick_follow_up(q, "It was a blocking call.") == "Sync?"            # "lock" inside "blocking" doesn't count
+    assert pick_follow_up(q, "We locked it, and saved 40% on a /24 subnet.") is None
+
+
+def test_no_follow_ups_means_no_cross_question():
+    assert pick_follow_up(_with_follow_ups(), "anything") is None

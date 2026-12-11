@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
-// Runs against the memory-DB + fake-LLM backend. The fake judge credits a key point only when the
-// answer shares its words, so a vague answer always misses points and earns a follow-up.
+// Runs against the memory-DB + fake-LLM backend. Questions come first: a cross-question is picked from the written
+// list (no AI call), and every answer is scored together at the end. A vague answer always earns a follow-up.
 const VAGUE = 'I am not completely sure about this one, I would need to look it up.'
 
 test('fundamentals interview: answer -> follow-up -> next question -> end -> report', async ({ page }) => {
@@ -16,17 +16,19 @@ test('fundamentals interview: answer -> follow-up -> next question -> end -> rep
 
   await expect(page).toHaveURL(/\/dashboard\/interview\/[\w-]+$/)
   await expect(page.getByTestId('progress')).toHaveText('Question 1 of 3')
+  await expect(page.getByTestId('speaker-toggle')).toBeVisible()
 
-  // A vague answer misses key points -> the interviewer asks one follow-up.
+  // A vague answer misses the key points -> the interviewer asks a written follow-up, straight away.
   await page.getByTestId('answer-box').fill(VAGUE)
   await page.getByTestId('submit-answer').click()
   await expect(page.getByText('Follow-up question')).toBeVisible()
-  await expect(page.getByTestId('turn-feedback')).toBeVisible()      // practice mode: feedback right away
+  await expect(page.getByText(VAGUE)).toBeVisible()                    // the answer stays in the conversation
 
-  // Answering the follow-up moves on (never a second follow-up).
+  // Answering the follow-up moves on (never a second follow-up); practice mode then shows the key points.
   await page.getByTestId('answer-box').fill(VAGUE)
   await page.getByTestId('submit-answer').click()
   await expect(page.getByTestId('progress')).toHaveText('Question 2 of 3')
+  await expect(page.getByTestId('key-points')).toBeVisible()
 
   // End early: the report covers the answered question only.
   await page.getByTestId('finish-interview').click()

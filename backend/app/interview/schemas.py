@@ -20,6 +20,14 @@ Difficulty = Literal["easy", "medium", "hard", "any"]
 
 # ---------- Plan ----------
 
+class FollowUp(BaseModel):
+    """A written cross-question. Asked after the main answer unless one of `unless` already appears in it."""
+    ask: str = Field(description="One short follow-up question that probes a point a weak answer would miss")
+    unless: list[str] = Field(default_factory=list, max_length=8,
+                              description="2-6 lowercase words or phrases; if any appears in the answer, skip this "
+                                          "follow-up because the point is already covered")
+
+
 class PlannedQuestion(BaseModel):
     id: str                                   # "q0", "q1", ... (order in the session)
     type: QuestionType
@@ -29,6 +37,7 @@ class PlannedQuestion(BaseModel):
     concept: str | None = None                # short name, used for skill gaps ("Deadlocks")
     source_ids: list[str] = Field(default_factory=list)  # resume bullet/entry ids or JD requirement ids
     bank_id: str | None = None                # set when the question comes from the YAML bank
+    follow_ups: list[FollowUp] = Field(default_factory=list)  # written cross-questions (no AI call to pick one)
 
 
 class PlanQuestionDraft(BaseModel):
@@ -36,10 +45,11 @@ class PlanQuestionDraft(BaseModel):
     key_points: list[str] = Field(description="3-5 points a strong answer would cover")
     source_ids: list[str] = Field(description="IDs from the input that this question is about")
     concept: str = Field(description="2-4 word name of the skill or topic being tested")
+    follow_ups: list[FollowUp] = Field(default_factory=list, description="1-2 cross-questions, most important first")
 
 
 class PlanDraft(BaseModel):
-    """LLM contract for interview_plan.v1."""
+    """LLM contract for interview_plan.v2."""
     questions: list[PlanQuestionDraft]
 
 
@@ -63,6 +73,18 @@ class JudgeDraft(BaseModel):
     dimensions: list[DimensionScore]
     feedback: str = Field(description="2-3 specific sentences: what worked, what was missing")
     follow_up: str | None = Field(None, description="One follow-up question about a missed key point, or null")
+
+
+class BatchJudgeItem(BaseModel):
+    turn: int = Field(description="The turn number shown in the input")
+    key_points: list[KeyPointJudgment]
+    dimensions: list[DimensionScore]
+    feedback: str = Field(description="2-3 specific sentences: what worked, what was missing")
+
+
+class BatchJudgeDraft(BaseModel):
+    """LLM contract for interview_judge_batch.v1: several answers judged in one call, after the interview."""
+    items: list[BatchJudgeItem]
 
 
 class CoveredPoint(BaseModel):
@@ -125,7 +147,7 @@ class InterviewReport(BaseModel):
 class CreateInterview(BaseModel):
     track: Track = "mixed"
     mode: Literal["interview", "practice"] = "interview"
-    question_count: int = Field(5, ge=3, le=8)
+    question_count: int = Field(10, ge=3, le=15)
     topics: list[Topic] = Field(default_factory=lambda: ["os", "dbms", "cn", "oop"])
     difficulty: Difficulty = "any"
     resume_id: str | None = None
@@ -152,6 +174,14 @@ class TurnOut(BaseModel):
     score: int | None = None                  # hidden (None) in interview mode until the end
     evaluation: TurnEvaluation | None = None  # hidden in interview mode until the end
     delivery: Delivery | None = None
+    key_points: list[str] | None = None       # practice mode: shown once the question (and its follow-up) is done
+
+
+class ScoringState(BaseModel):
+    """All questions are asked first; the answers are scored together at the end, in a few batched AI calls."""
+    state: Literal["running", "failed"]
+    answers: int                              # answers being scored
+    error: str | None = None
 
 
 class InterviewSummary(BaseModel):
@@ -171,6 +201,7 @@ class InterviewDetail(InterviewSummary):
     question_number: int                      # 1-based number of the current main question
     turns: list[TurnOut]
     report: InterviewReport | None = None
+    scoring: ScoringState | None = None       # set while the finished interview is being scored (or scoring failed)
 
 
 class RecentInterview(BaseModel):

@@ -35,7 +35,7 @@ export function InsightsRow({ insights }: { insights: Insight[] }) {
               </div>
             </div>
             <div className={cn('mt-auto flex items-center gap-3 pl-[26px] pt-3 text-sm', single && 'md:ml-auto md:mt-0 md:shrink-0 md:pl-0 md:pt-0')}>
-              <button type="button" onClick={() => ask(insight.ask)} data-testid="insight-ask"
+              <button type="button" onClick={() => ask(insight.ask)} data-testid="insight-ask" data-question={insight.ask}
                 className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline">
                 <MessageSquare className="h-3.5 w-3.5" aria-hidden /> Ask coach
               </button>

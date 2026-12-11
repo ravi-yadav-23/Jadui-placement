@@ -16,6 +16,8 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, Field
 
+from app.interview.schemas import FollowUp
+
 DATA_DIR = Path(__file__).parent / "data"
 
 
@@ -26,6 +28,7 @@ class BankQuestion(BaseModel):
     concept: str
     question: str
     key_points: list[str] = Field(min_length=2, max_length=6)
+    follow_ups: list[FollowUp] = Field(min_length=1, max_length=3)
 
 
 @lru_cache(maxsize=1)

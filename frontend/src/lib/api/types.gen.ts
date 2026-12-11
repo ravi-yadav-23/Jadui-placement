@@ -210,7 +210,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Answer */
+        /**
+         * Answer
+         * @description Store the answer; the reply already holds the next question (or the follow-up). No AI call here.
+         *     After the last question the answers are scored in the background (poll GET until completed).
+         */
         post: operations["answer_api_v2_interviews__interview_id__turns__turn_id__answer_post"];
         delete?: never;
         options?: never;
@@ -218,7 +222,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/interviews/{interview_id}/turns/{turn_id}/retry": {
+    "/api/v2/interviews/{interview_id}/score": {
         parameters: {
             query?: never;
             header?: never;
@@ -227,8 +231,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Retry */
-        post: operations["retry_api_v2_interviews__interview_id__turns__turn_id__retry_post"];
+        /**
+         * Retry Scoring
+         * @description Try scoring again after it failed (for example when the AI service was busy).
+         */
+        post: operations["retry_scoring_api_v2_interviews__interview_id__score_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -261,7 +268,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Finish */
+        /**
+         * Finish
+         * @description End now. The open question is dropped; the answers so far are scored in the background.
+         */
         post: operations["finish_api_v2_interviews__interview_id__finish_post"];
         delete?: never;
         options?: never;
@@ -623,16 +633,60 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Messages */
+        /**
+         * Messages
+         * @description One conversation's messages (default: the most recent conversation).
+         */
         get: operations["messages_api_v2_coach_messages_get"];
         put?: never;
         /**
          * Send
-         * @description Ask the coach. Returns its reply, with 0-3 proposed actions (buttons) that only run when clicked.
+         * @description Ask the coach. Returns its reply (with the conversation's thread_id), plus 0-3 proposed actions (buttons)
+         *     that only run when clicked. Omit thread_id to start a new conversation.
          */
         post: operations["send_api_v2_coach_messages_post"];
-        /** Clear */
+        /**
+         * Clear
+         * @description Delete every conversation.
+         */
         delete: operations["clear_api_v2_coach_messages_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/coach/threads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Threads
+         * @description Past conversations, most recent first.
+         */
+        get: operations["threads_api_v2_coach_threads_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/coach/threads/{thread_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Thread */
+        delete: operations["delete_thread_api_v2_coach_threads__thread_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -993,6 +1047,25 @@ export interface components {
             actions?: components["schemas"]["CoachAction"][];
             /** Created At */
             created_at: string;
+            /**
+             * Thread Id
+             * @default main
+             */
+            thread_id: string;
+        };
+        /**
+         * CoachThread
+         * @description One past conversation, for the coach page's history list.
+         */
+        CoachThread: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Updated At */
+            updated_at: string;
+            /** Messages */
+            messages: number;
         };
         /** Contacts */
         Contacts: {
@@ -1047,7 +1120,7 @@ export interface components {
             mode: "interview" | "practice";
             /**
              * Question Count
-             * @default 5
+             * @default 10
              */
             question_count: number;
             /** Topics */
@@ -1327,6 +1400,7 @@ export interface components {
             /** Turns */
             turns: components["schemas"]["TurnOut"][];
             report?: components["schemas"]["InterviewReport"] | null;
+            scoring?: components["schemas"]["ScoringState"] | null;
         };
         /**
          * InterviewOverview
@@ -2237,6 +2311,21 @@ export interface components {
             /** Error Pct */
             error_pct: number | null;
         };
+        /**
+         * ScoringState
+         * @description All questions are asked first; the answers are scored together at the end, in a few batched AI calls.
+         */
+        ScoringState: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "failed";
+            /** Answers */
+            answers: number;
+            /** Error */
+            error?: string | null;
+        };
         /** SendMessage */
         SendMessage: {
             /** Content */
@@ -2246,6 +2335,11 @@ export interface components {
              * @description Path the student has open, e.g. /dashboard/planner
              */
             page?: string | null;
+            /**
+             * Thread Id
+             * @description Continue this conversation; omit to start a new one
+             */
+            thread_id?: string | null;
         };
         /** SetupStep */
         SetupStep: {
@@ -2484,6 +2578,8 @@ export interface components {
             score?: number | null;
             evaluation?: components["schemas"]["TurnEvaluation"] | null;
             delivery?: components["schemas"]["Delivery"] | null;
+            /** Key Points */
+            key_points?: string[] | null;
         };
         /** Users */
         Users: {
@@ -3106,7 +3202,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            202: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3125,13 +3221,12 @@ export interface operations {
             };
         };
     };
-    retry_api_v2_interviews__interview_id__turns__turn_id__retry_post: {
+    retry_scoring_api_v2_interviews__interview_id__score_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 interview_id: string;
-                turn_id: string;
             };
             cookie?: never;
         };
@@ -3706,7 +3801,9 @@ export interface operations {
     };
     messages_api_v2_coach_messages_get: {
         parameters: {
-            query?: never;
+            query?: {
+                thread_id?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3720,6 +3817,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CoachMessage"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -3772,6 +3878,55 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    threads_api_v2_coach_threads_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachThread"][];
+                };
+            };
+        };
+    };
+    delete_thread_api_v2_coach_threads__thread_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

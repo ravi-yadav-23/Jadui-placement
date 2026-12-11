@@ -230,3 +230,23 @@ usage metrics (API timings, web vitals, LLM stats) with an admin-only Metrics pa
 - [ ] **Account delete** needs `SUPABASE_SERVICE_ROLE_KEY` on Render (already used elsewhere) to remove the login too;
       try it once with a throwaway account.
 - [ ] Not built (out of scope for this pass): streaming coach replies; email reminders (waits for the email provider).
+
+## Voice interviews, written follow-ups, coach chat history (2026-12-11)
+
+Done: the mock interview is now a chat. The interviewer reads each question aloud (speaker on/off in the header), you
+answer by mic or typing, and the whole conversation stays on screen. Questions come first: 3-15 per interview
+(default 10). Follow-ups are picked from a written list on each question (`follow_ups` in the bank YAML, and the
+planner prompt `interview_plan` v2 writes them for project questions), so there is no AI call while you answer. All
+answers are scored at the end in batches of 6 (`interview_judge_batch` v1), about 2 AI calls for a 10-question
+interview instead of one per answer. The coach keeps past conversations (New chat, history list, delete) and has a
+mic and read-aloud.
+
+- [ ] **Run the migration** `supabase/migrations/20261211000000_coach_threads.sql` in the Supabase SQL editor. Until
+      then the coach keeps working as a single conversation (no history list).
+- [ ] **Read through the follow-up lists** in `backend/app/interview/data/fundamentals.yaml` and `behavioral.yaml`
+      (2 per question). A follow-up is skipped when the answer already mentions one of its `unless` words; tune the
+      wording and words as you like.
+- [ ] Voice uses the browser's own speech service (Web Speech API): works in Chrome and Edge, and the mic is missing
+      in Firefox. Typing always works.
+- [ ] If end-of-interview scoring fails (for example the Gemini limit), the page shows "Try scoring again". Answers
+      are kept, so nothing is lost.

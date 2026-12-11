@@ -53,8 +53,9 @@ PROMPT_VERSIONS: dict[str, str] = {
     "resume_review": "v1",
     "jd_parse": "v1",
     "jd_match": "v1",
-    "interview_plan": "v1",
-    "interview_judge": "v1",
+    "interview_plan": "v2",   # v2: each question carries 1-2 written follow-ups (no AI call to cross-question)
+    "interview_judge": "v1",  # one answer; used when a batch misses a turn
+    "interview_judge_batch": "v1",  # all answers of a finished interview, a few turns per call
     "planner_tailor": "v1",
     "coach": "v2",   # v2: knows the open page, connects plan / interviews / resume
 }

@@ -1,16 +1,19 @@
 """The interview state machine, as pure functions (no database, no LLM): easy to test every branch.
 
-After each answer is judged, `next_step()` decides what the interviewer does next:
+Questions come first, scoring comes at the end. After each answer, `next_step()` decides at once what the
+interviewer does next (no AI call, so there is no wait between questions):
 
-    main answer judged, follow-up proposed  -> ask the follow-up (max 1 per question)
-    otherwise, more questions in the plan   -> ask the next planned question
-    otherwise                               -> finish the interview
+    main answer, a written follow-up applies -> ask the follow-up (max 1 per question)
+    otherwise, more questions in the plan    -> ask the next planned question
+    otherwise                                -> finish (the answers are then scored together)
 
-Skipping a question never triggers a follow-up.
+`pick_follow_up()` chooses the cross-question: the first written follow-up whose `unless` terms are all absent
+from the answer. Skipping a question never triggers a follow-up.
 """
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Literal
 
@@ -39,6 +42,24 @@ def next_step(plan: list[PlannedQuestion], turn_kind: str, question_id: str,
     if upcoming:
         return Step("ask", upcoming.id, upcoming.question)
     return Step("finish")
+
+
+def _mentions(text: str, term: str) -> bool:
+    """`term` appears in `text`, matching at the start of a word ("synchron" matches "synchronization")."""
+    term = term.lower().strip()
+    if not term:
+        return False
+    start = r"(?<![a-z0-9])" if term[0].isalnum() else ""
+    return re.search(start + re.escape(term), text) is not None
+
+
+def pick_follow_up(question: PlannedQuestion, answer: str) -> str | None:
+    """The written follow-up to ask after this answer, or None when the answer already covers them all."""
+    text = " ".join(answer.lower().split())
+    for follow_up in question.follow_ups:
+        if not any(_mentions(text, term) for term in follow_up.unless):
+            return follow_up.ask
+    return None
 
 
 def question_number(plan: list[PlannedQuestion], question_id: str) -> int:

@@ -3,15 +3,16 @@
 /** The coach conversation, used by the full page and the side panel. Suggestions are buttons; nothing runs until clicked. */
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
-import { Fragment, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
-import { ArrowUp, CalendarCheck, Check, Copy, FileText, Mic, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
+import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { ArrowUp, CalendarCheck, Check, Copy, FileText, Mic, MicOff, RotateCcw, Sparkles, Square, Trash2, Volume2, VolumeX } from 'lucide-react'
 
 import { Button, Spinner } from '@/components/ui'
 import { useCreateInterview } from '@/features/interview/hooks'
+import { useSpeechInput } from '@/features/interview/useSpeechInput'
 import { useMoveTask, useReplan, useUpdateTask } from '@/features/planner/hooks'
 import type { CoachAction, CoachMessage, DashboardOverview } from '@/lib/api/types'
 import { cn } from '@/lib/utils'
-import { useClearCoach, useCoachMessages } from './hooks'
+import { useCoachMessages, useDeleteThread } from './hooks'
 import { useCoach } from './CoachPanel'
 
 const PAGES: Record<string, string> = {
@@ -47,15 +48,18 @@ const GROUPS = [
 const MAX_CHARS = 2000
 
 export function CoachChat({ variant = 'page' }: { variant?: 'page' | 'panel' }) {
-  const { send, page } = useCoach()
-  const messages = useCoachMessages()
-  const clear = useClearCoach()
+  const { send, sendMessage, page, thread, setThread, speaker } = useCoach()
+  const messages = useCoachMessages(thread)
+  const remove = useDeleteThread()
   const dashboard = useQueryClient().getQueryData<DashboardOverview>(['dashboard'])
   const [text, setText] = useState('')
   const [lastSent, setLastSent] = useState('')
   const end = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
   const list = messages.data ?? []
+  const loading = thread === undefined || messages.isLoading
+  const onVoiceText = useCallback((t: string) => setText(t), [])
+  const mic = useSpeechInput(onVoiceText)
 
   useEffect(() => {
     end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })   // returns a Promise in newer browsers: don't return it
@@ -72,9 +76,15 @@ export function CoachChat({ variant = 'page' }: { variant?: 'page' | 'panel' }) 
   const submit = (content: string) => {
     const value = content.trim()
     if (!value || send.isPending) return
+    mic.stop()
     setLastSent(value)
-    send.mutate({ content: value, page }, { onError: () => setText((current) => current || value) })   // keep what you typed
+    sendMessage(value, { onError: () => setText((current) => current || value) })   // keep what you typed
     setText('')
+  }
+  const toggleMic = () => {
+    if (mic.listening) return mic.stop()
+    speaker.stop()             // the mic would otherwise hear the coach's voice
+    mic.start(text)
   }
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -90,8 +100,8 @@ export function CoachChat({ variant = 'page' }: { variant?: 'page' | 'panel' }) 
   return (
     <div className={cn('flex flex-col', panel ? 'min-h-0 flex-1' : 'min-h-[calc(100vh-12rem)]')}>
       <div className={cn('space-y-6', panel ? 'flex-1 overflow-y-auto px-4 py-4' : 'flex-1 pb-6')} aria-live="polite">
-        {messages.isLoading && <Spinner label="Loading…" />}
-        {!messages.isLoading && list.length === 0 && (
+        {loading && <Spinner label="Loading…" />}
+        {!loading && list.length === 0 && (
           <div className={cn('rounded-xl border border-border bg-surface', panel ? 'p-4' : 'p-6')}>
             <div className="flex items-start gap-3">
               <Avatar />
@@ -144,20 +154,38 @@ export function CoachChat({ variant = 'page' }: { variant?: 'page' | 'panel' }) 
         className={cn('border-t border-border bg-bg pb-2 pt-3', panel ? 'px-4' : 'sticky bottom-0 -mx-1 px-1')}>
         <div className="relative rounded-xl border border-border bg-surface shadow-xs transition-colors focus-within:border-primary/60">
           <textarea ref={box} rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} maxLength={MAX_CHARS}
-            placeholder="Ask about your plan, scores or this page…" aria-label="Message" data-testid="coach-input"
-            className="block max-h-[200px] min-h-[48px] w-full resize-none rounded-xl bg-transparent px-3.5 py-3 pr-12 text-sm outline-none placeholder:text-fg-subtle focus-visible:ring-0" />
-          <Button type="submit" size="sm" className="absolute bottom-2 right-2 h-8 w-8 rounded-lg p-0" disabled={!text.trim() || send.isPending} aria-label="Send">
-            <ArrowUp className="h-4 w-4" />
-          </Button>
+            placeholder={mic.listening ? 'Listening… speak now' : 'Ask about your plan, scores or this page…'} aria-label="Message" data-testid="coach-input"
+            className={cn('block max-h-[200px] min-h-[48px] w-full resize-none rounded-xl bg-transparent px-3.5 py-3 text-sm outline-none placeholder:text-fg-subtle focus-visible:ring-0',
+              mic.supported ? 'pr-[5.5rem]' : 'pr-12')} />
+          <div className="absolute bottom-2 right-2 flex items-center gap-1">
+            {mic.supported && (
+              <button type="button" onClick={toggleMic} aria-pressed={mic.listening} data-testid="coach-mic"
+                aria-label={mic.listening ? 'Stop listening' : 'Speak your question'} title={mic.listening ? 'Stop listening' : 'Speak'}
+                className={cn('grid h-8 w-8 place-items-center rounded-lg transition-colors',
+                  mic.listening ? 'bg-danger text-white' : 'text-fg-muted hover:bg-subtle hover:text-fg')}>
+                {mic.listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+              </button>
+            )}
+            <Button type="submit" size="sm" className="h-8 w-8 rounded-lg p-0" disabled={!text.trim() || send.isPending} aria-label="Send">
+              <ArrowUp className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
         <div className="mt-1.5 flex items-center justify-between gap-3 text-xs text-fg-subtle">
-          <span><kbd className="font-sans">Enter</kbd> to send · <kbd className="font-sans">Shift + Enter</kbd> for a new line</span>
-          <span className="flex items-center gap-3">
+          <span className="hidden sm:inline"><kbd className="font-sans">Enter</kbd> to send · <kbd className="font-sans">Shift + Enter</kbd> for a new line</span>
+          <span className="ml-auto flex items-center gap-3">
             {text.length > MAX_CHARS * 0.8 && <span className="tabular">{text.length} / {MAX_CHARS}</span>}
-            {list.length > 0 && (
-              <button type="button" onClick={() => confirm('Delete this conversation?') && clear.mutate()}
+            {speaker.supported && (
+              <button type="button" onClick={() => speaker.setEnabled(!speaker.enabled)} aria-pressed={speaker.enabled} data-testid="coach-speaker"
+                className={cn('inline-flex items-center gap-1 hover:text-fg', speaker.enabled && 'text-primary')}>
+                {speaker.enabled ? <Volume2 className="h-3 w-3" aria-hidden /> : <VolumeX className="h-3 w-3" aria-hidden />}
+                {speaker.enabled ? 'Reading replies aloud' : 'Read replies aloud'}
+              </button>
+            )}
+            {thread && list.length > 0 && (
+              <button type="button" onClick={() => confirm('Delete this conversation?') && remove.mutate(thread, { onSuccess: () => setThread(null) })}
                 className="inline-flex items-center gap-1 hover:text-fg">
-                <Trash2 className="h-3 w-3" aria-hidden /> Clear
+                <Trash2 className="h-3 w-3" aria-hidden /> Delete chat
               </button>
             )}
           </span>
@@ -246,6 +274,7 @@ export function RichText({ text }: { text: string }) {
 
 function Message({ message }: { message: CoachMessage }) {
   const [copied, setCopied] = useState(false)
+  const { speaker } = useCoach()
   if (message.role === 'user') {
     return (
       <div className="group flex flex-col items-end">
@@ -270,6 +299,16 @@ function Message({ message }: { message: CoachMessage }) {
           <button type="button" onClick={copy} className="inline-flex items-center gap-1 opacity-0 transition-opacity hover:text-fg focus:opacity-100 group-hover:opacity-100" aria-label="Copy reply">
             {copied ? <Check className="h-3 w-3 text-success" aria-hidden /> : <Copy className="h-3 w-3" aria-hidden />} {copied ? 'Copied' : 'Copy'}
           </button>
+          {speaker.supported && (
+            speaker.speaking === message.id
+              ? <button type="button" onClick={speaker.stop} className="inline-flex items-center gap-1 text-primary hover:text-fg" aria-label="Stop reading">
+                  <Square className="h-3 w-3" aria-hidden /> Stop
+                </button>
+              : <button type="button" onClick={() => speaker.speak(message.content, message.id)} aria-label="Read reply aloud"
+                  className="inline-flex items-center gap-1 opacity-0 transition-opacity hover:text-fg focus:opacity-100 group-hover:opacity-100">
+                  <Volume2 className="h-3 w-3" aria-hidden /> Listen
+                </button>
+          )}
         </div>
       </div>
     </div>

@@ -1,5 +1,6 @@
+from app.interview import evaluate
 from app.interview.delivery import delivery_metrics
-from app.interview.evaluate import judge_answer, verify_and_score
+from app.interview.evaluate import TurnToJudge, judge_answer, judge_batch, verify_and_score
 from app.interview.report import build_report
 from app.interview.schemas import DimensionScore, JudgeDraft, KeyPointJudgment, PlannedQuestion
 from app.llm.client import get_llm
@@ -119,3 +120,36 @@ def test_unanswered_and_failed_questions_are_left_out():
     second = DEADLOCK.model_copy(update={"id": "q1"})
     report, _ = build_report([DEADLOCK, second], [turn("q0", "main", "failed")])
     assert report.questions == [] and report.score == 0
+
+
+# ---------- Batched judging (after the interview) ----------
+
+GOOD_DEADLOCK = ("Processes wait on each other forever in a deadlock. The four Coffman conditions must all hold. "
+                 "Prevention uses lock ordering. Otherwise use detection and recovery.")
+
+
+def test_judge_batch_scores_every_turn_in_few_calls(monkeypatch):
+    llm = get_llm(None, None)
+    calls = []
+    real = llm.structured
+    monkeypatch.setattr(llm, "structured", lambda name, *a, **k: (calls.append(name), real(name, *a, **k))[1])
+    turns = [TurnToJudge(DEADLOCK, "main", DEADLOCK.question, GOOD_DEADLOCK if i % 2 else "Not sure.")
+             for i in range(evaluate.BATCH_SIZE + 2)]
+    results = judge_batch(llm, turns, None)
+    assert len(results) == len(turns) and calls == ["interview_judge_batch"] * 2
+    assert results[1].score > results[0].score and results[1].covered       # same verification as one-by-one
+
+
+def test_a_turn_the_model_leaves_out_is_judged_on_its_own(monkeypatch):
+    llm = get_llm(None, None)
+    real = llm.structured
+
+    def drop_first(name, schema, variables, **kwargs):
+        out = real(name, schema, variables, **kwargs)
+        if name == "interview_judge_batch":
+            out.items = [i for i in out.items if i.turn != 0]
+        return out
+    monkeypatch.setattr(llm, "structured", drop_first)
+    turns = [TurnToJudge(DEADLOCK, "main", DEADLOCK.question, GOOD_DEADLOCK) for _ in range(2)]
+    results = judge_batch(llm, turns, None)
+    assert len(results) == 2 and results[0].covered and results[1].covered

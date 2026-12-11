@@ -148,6 +148,25 @@ def _fake_judge(prompt: str) -> dict:
     answer = re.search(r"<answer>\n(.*)\n</answer>", prompt, re.DOTALL).group(1)
     turn_kind = re.search(r"Turn: (\w+)", prompt).group(1)
     dimension_names = re.search(r"Dimensions to score: (.*)", prompt).group(1).split(", ")
+    return _judge_one(key_points, answer, turn_kind, dimension_names)
+
+
+def _fake_judge_batch(prompt: str) -> dict:
+    """The same rule as _fake_judge, for every '### Turn N' block of a batched prompt."""
+    items = []
+    for block in re.split(r"(?m)^### Turn ", prompt)[1:]:
+        turn = int(re.match(r"(\d+)", block).group(1))
+        key_points = json.loads(re.search(r"Key points \(JSON\): (.*)", block).group(1))
+        answer = re.search(r"<answer>\n(.*?)\n</answer>", block, re.DOTALL).group(1)
+        kind = re.search(r"Kind: (\w+)", block).group(1)
+        dimension_names = re.search(r"Dimensions: (.*)", block).group(1).split(", ")
+        judged = _judge_one(key_points, answer, kind, dimension_names)
+        judged.pop("follow_up")
+        items.append({"turn": turn, **judged})
+    return {"items": items}
+
+
+def _judge_one(key_points: list[str], answer: str, turn_kind: str, dimension_names: list[str]) -> dict:
     sentences = [s.strip() for s in re.split(r"[.!?\n]+", answer) if s.strip()]
 
     judgments = []
@@ -184,6 +203,8 @@ def _fake_plan(prompt: str) -> dict:
                            "Mentions a trade-off or what they would change"],
             "source_ids": [item["id"]],
             "concept": (item.get("skills") or [name])[0][:40],
+            "follow_ups": [{"ask": "What would you change if you built it again today?",
+                            "unless": ["differently", "change", "improve"]}],
         })
     return {"questions": questions}
 
@@ -242,4 +263,5 @@ _HANDLERS = {
     "jd_parse": _fake_jd_parse,
     "jd_match": _fake_match,
     "interview_judge": _fake_judge,
+    "interview_judge_batch": _fake_judge_batch,
 }

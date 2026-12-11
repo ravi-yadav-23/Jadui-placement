@@ -1,5 +1,6 @@
 # HR / behavioral question bank. Key points follow STAR (Situation, Task, Action, Result)
-# plus what the question is really probing. Same fields as fundamentals.yaml; topic is always "behavioral".
+# plus what the question is really probing. Same fields as fundamentals.yaml (including follow_ups);
+# topic is always "behavioral".
 
 - id: hr.intro
   topic: behavioral
@@ -11,6 +12,11 @@
     - "One or two concrete projects or experiences, with what you built"
     - "Specific technical skills tied to those projects"
     - "Why you want this kind of role and what you want to do next"
+  follow_ups:
+    - ask: "Pick one project you mentioned. What did you build yourself?"
+      unless: ["i built", "i developed", "i implemented", "i made", "i created"]
+    - ask: "Why do you want a software engineering role specifically?"
+      unless: ["i want", "interest", "passion", "goal", "looking for"]
 
 - id: hr.challenge
   topic: behavioral
@@ -23,6 +29,11 @@
     - "Your own actions: how you investigated and what you tried"
     - "Result: the outcome, ideally measurable"
     - "What you learned or would do differently"
+  follow_ups:
+    - ask: "What did you personally try, step by step, to solve it?"
+      unless: ["i tried", "i debugged", "i found", "i investigated", "i added"]
+    - ask: "What was the result, in numbers if you can? And what would you do differently?"
+      unless: ["%", "percent", "reduced", "improved", "faster", "learn"]
 
 - id: hr.conflict
   topic: behavioral
@@ -35,6 +46,11 @@
     - "Action: how you resolved it, e.g. data, a prototype or a compromise"
     - "Result: the decision and the relationship afterwards"
     - "What you learned about working with others"
+  follow_ups:
+    - ask: "How did you make sure you understood your teammate's point of view?"
+      unless: ["listen", "understood", "their point", "their view", "perspective"]
+    - ask: "How was your relationship with them afterwards?"
+      unless: ["afterwards", "relationship", "later"]
 
 - id: hr.failure
   topic: behavioral
@@ -46,6 +62,11 @@
     - "Impact of the mistake"
     - "What you did to fix or limit it"
     - "The concrete lesson and how you changed your behaviour afterwards"
+  follow_ups:
+    - ask: "What did you change in how you work after this?"
+      unless: ["now i", "since then", "learn", "lesson"]
+    - ask: "What was the impact of the mistake, and how did you limit it?"
+      unless: ["impact", "cost", "fixed", "limited", "recover"]
 
 - id: hr.deadline
   topic: behavioral
@@ -58,6 +79,11 @@
     - "Your own actions to deliver"
     - "Result: delivered or not, and the quality"
     - "What you would plan differently next time"
+  follow_ups:
+    - ask: "What did you cut or postpone to make the deadline?"
+      unless: ["cut", "scope", "priorit", "postpone", "dropped"]
+    - ask: "If you had the same deadline again, what would you plan differently?"
+      unless: ["differently", "next time", "learn"]
 
 - id: hr.leadership
   topic: behavioral
@@ -70,6 +96,11 @@
     - "Your actions: how you organized people or work"
     - "Result: measurable outcome, e.g. people reached or time saved"
     - "What you learned about leading"
+  follow_ups:
+    - ask: "How did you get other people to join in or follow your plan?"
+      unless: ["convinc", "organiz", "organis", "team"]
+    - ask: "What came of it? Is there a number you can share?"
+      unless: ["%", "people", "students", "hours", "saved"]
 
 - id: hr.learning
   topic: behavioral
@@ -81,6 +112,11 @@
     - "How you learned it: docs, small experiments, asking for help"
     - "What you built with it"
     - "How long it took and the result"
+  follow_ups:
+    - ask: "How exactly did you learn it in that short time?"
+      unless: ["docs", "documentation", "tutorial", "course", "experiment"]
+    - ask: "What did you build with it, and how long did that take?"
+      unless: ["built", "days", "weeks", "hours"]
 
 - id: hr.teamwork
   topic: behavioral
@@ -92,6 +128,11 @@
     - "Your specific responsibility, using 'I' not only 'we'"
     - "How you coordinated with others"
     - "The result and your measurable contribution"
+  follow_ups:
+    - ask: "What was your own part, separate from the team's work?"
+      unless: ["i was responsible", "my role", "i built", "i handled", "i wrote"]
+    - ask: "How did you coordinate with the others?"
+      unless: ["meeting", "standup", "git", "review", "coordinat", "divided"]
 
 - id: hr.why_company
   topic: behavioral
@@ -102,6 +143,11 @@
     - "Something specific about the company: product, tech or mission"
     - "How the role matches your skills or projects"
     - "What you want to learn or achieve there"
+  follow_ups:
+    - ask: "What about our product or technology attracted you?"
+      unless: ["product", "mission", "technology", "tech stack"]
+    - ask: "What do you hope to learn here in your first year?"
+      unless: ["learn", "grow", "first year"]
 
 - id: hr.strengths_weakness
   topic: behavioral
@@ -113,6 +159,11 @@
     - "An example of when it affected your work"
     - "Concrete steps you are taking to improve"
     - "Evidence of progress"
+  follow_ups:
+    - ask: "Can you give an example of when this weakness affected your work?"
+      unless: ["for example", "once", "when i", "example"]
+    - ask: "What are you doing to improve it, and is it working?"
+      unless: ["improv", "working on", "practis", "practic", "now i"]
 
 - id: hr.feedback
   topic: behavioral
@@ -124,6 +175,11 @@
     - "Your initial reaction, honestly"
     - "What you changed as a result"
     - "The outcome after the change"
+  follow_ups:
+    - ask: "What did you actually change after that feedback?"
+      unless: ["changed", "started", "now i", "improved"]
+    - ask: "How did you feel when you first heard it?"
+      unless: ["felt", "initially", "at first", "defensive"]
 
 - id: hr.prioritize
   topic: behavioral
@@ -135,3 +191,8 @@
     - "Your criteria for prioritizing, e.g. impact, urgency, dependencies"
     - "How you communicated trade-offs to others"
     - "Result and what you would change"
+  follow_ups:
+    - ask: "What criteria did you use to decide what came first?"
+      unless: ["urgent", "impact", "deadline", "depend", "priorit"]
+    - ask: "How did you tell others what would be delayed?"
+      unless: ["told", "communicat", "inform", "manager"]

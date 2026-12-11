@@ -20,7 +20,7 @@ import json
 from app.core.db import Database
 from app.core.errors import AppError
 from app.interview.bank import BankQuestion, pick_questions
-from app.interview.schemas import PlanDraft, PlannedQuestion
+from app.interview.schemas import FollowUp, PlanDraft, PlannedQuestion
 from app.resume.jd import get_jd
 from app.resume.schemas import JobRequirements, ResumeProfile
 from app.resume.service import get_resume
@@ -81,6 +81,7 @@ def _from_bank(q: BankQuestion) -> PlannedQuestion:
     return PlannedQuestion(
         id="", type="behavioral" if q.topic == "behavioral" else "fundamentals",
         question=q.question, key_points=q.key_points, topic=q.topic, concept=q.concept, bank_id=q.id,
+        follow_ups=q.follow_ups,
     )
 
 
@@ -124,8 +125,10 @@ def _ask_llm(llm, question_type, topic, items, context, valid_ids, count, target
         cited = [i for i in q.source_ids if i in valid_ids]
         if not cited or not q.question.strip() or len(q.key_points) < 2:
             continue  # not grounded in the input: drop it
+        follow_ups = [FollowUp(ask=f.ask.strip(), unless=[u.lower().strip() for u in f.unless if u.strip()])
+                      for f in q.follow_ups[:2] if f.ask.strip()]
         questions.append(PlannedQuestion(
             id="", type=question_type, question=q.question.strip(), key_points=q.key_points[:5],
-            topic=topic or q.concept, concept=q.concept, source_ids=cited,
+            topic=topic or q.concept, concept=q.concept, source_ids=cited, follow_ups=follow_ups,
         ))
     return questions

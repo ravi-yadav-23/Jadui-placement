@@ -1,8 +1,8 @@
 /**
  * React Query hooks for mock interviews.
  *
- * Planning (resume/JD tracks) and answer judging run in the background on the server.
- * useInterview() polls every 1.5 s while the interview is being planned or an answer is being judged.
+ * Questions come first: answering returns the next question at once (no AI wait). Planning (resume/JD tracks)
+ * and the final scoring run in the background on the server; useInterview() polls every 1.5 s during those.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -18,8 +18,7 @@ export const interviewKeys = {
 
 function isWorking(data?: InterviewDetail) {
   if (!data) return false
-  const last = data.turns[data.turns.length - 1]
-  return data.status === 'planning' || last?.status === 'evaluating'
+  return data.status === 'planning' || data.scoring?.state === 'running'
 }
 
 export function useInterviews() {
@@ -62,9 +61,9 @@ export function useAnswer(id: string) {
     api<InterviewDetail>(`/interviews/${id}/turns/${turnId}/answer`, { method: 'POST', body: JSON.stringify(body) }))
 }
 
-export function useRetry(id: string) {
-  return useInterviewAction(id, (turnId: string) =>
-    api<InterviewDetail>(`/interviews/${id}/turns/${turnId}/retry`, { method: 'POST' }))
+/** Score again after scoring failed (for example when the AI service was busy). */
+export function useRetryScoring(id: string) {
+  return useInterviewAction(id, () => api<InterviewDetail>(`/interviews/${id}/score`, { method: 'POST' }))
 }
 
 export function useSkip(id: string) {

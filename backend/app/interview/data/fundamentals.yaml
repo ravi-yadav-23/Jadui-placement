@@ -2,7 +2,11 @@
 # Each question lists the KEY POINTS a strong answer covers. The judge only credits a key point
 # when it can quote the candidate's answer, so key points must be concrete and checkable.
 # Fields: id (unique), topic (os | dbms | cn | oop), difficulty (easy | medium | hard),
-#         concept (short name, used for skill gaps), question, key_points (2-6).
+#         concept (short name, used for skill gaps), question, key_points (2-6),
+#         follow_ups (1-3): the cross-questions, in priority order. After the main answer the interviewer asks
+#         the first follow-up none of whose `unless` terms appear in the answer (prefix match, any case); if
+#         every follow-up's terms are there, the answer already covered it and the next question comes.
+#         No AI call is needed to pick a follow-up.
 # REVIEW THESE: a wrong key point teaches a wrong answer.
 
 # ---------------- Operating systems ----------------
@@ -16,6 +20,11 @@
     - "Each thread has its own stack, registers and program counter"
     - "Threads are cheaper to create and context-switch than processes"
     - "Shared memory makes thread communication fast but needs synchronization; a crash in one thread can take down the process"
+  follow_ups:
+    - ask: "Threads share memory. What problems does that cause, and how do you deal with them?"
+      unless: ["synchron", "lock", "mutex", "race"]
+    - ask: "What does each thread keep for itself, even though threads share an address space?"
+      unless: ["stack", "register", "program counter"]
 
 - id: os.context_switch
   topic: os
@@ -27,6 +36,11 @@
     - "It loads the saved state of the next task chosen by the scheduler"
     - "No useful work is done during the switch, so frequent switches waste CPU time"
     - "Switching between processes can also flush caches/TLB, which makes it costlier than a thread switch"
+  follow_ups:
+    - ask: "Where exactly does the OS keep the saved state of a task?"
+      unless: ["pcb", "tcb", "control block"]
+    - ask: "Why is switching between two processes costlier than switching between two threads of one process?"
+      unless: ["cache", "tlb", "address space"]
 
 - id: os.deadlock
   topic: os
@@ -38,6 +52,11 @@
     - "Four Coffman conditions: mutual exclusion, hold and wait, no preemption, circular wait"
     - "Prevention breaks one condition, for example acquiring locks in a fixed global order to stop circular wait"
     - "Alternatives: avoidance (Banker's algorithm) or detection and recovery"
+  follow_ups:
+    - ask: "Can you name the conditions that must all hold for a deadlock to happen?"
+      unless: ["coffman", "hold and wait", "circular wait", "no preemption"]
+    - ask: "In code that takes two locks, how would you make sure it can never deadlock?"
+      unless: ["order", "banker", "prevent"]
 
 - id: os.mutex_semaphore
   topic: os
@@ -49,6 +68,11 @@
     - "A counting semaphore allows up to N concurrent holders; wait/signal (P/V) decrement and increment it"
     - "Mutex example: protecting a shared counter or data structure"
     - "Semaphore example: limiting access to a pool of N connections, or producer-consumer signalling"
+  follow_ups:
+    - ask: "Where would a counting semaphore fit better than a mutex? Give a concrete case."
+      unless: ["pool", "producer", "consumer", "counting"]
+    - ask: "Who is allowed to release a mutex, and why does that matter?"
+      unless: ["owner", "same thread", "thread that locked"]
 
 - id: os.race_condition
   topic: os
@@ -60,6 +84,11 @@
     - "Example: two threads doing count++ (read, modify, write) can lose an update"
     - "The code that touches shared data is the critical section"
     - "Fix with mutual exclusion (locks) or atomic operations"
+  follow_ups:
+    - ask: "Show me with a simple example, like count++, how two threads can lose an update."
+      unless: ["count++", "increment", "lost update", "read, modify"]
+    - ask: "How would you fix it, and what do we call the part of the code you protect?"
+      unless: ["critical section", "lock", "mutex", "atomic"]
 
 - id: os.paging
   topic: os
@@ -71,6 +100,11 @@
     - "A page table maps page numbers to frame numbers; the address is split into page number and offset"
     - "It removes external fragmentation because any free frame can hold any page"
     - "The TLB caches recent translations to avoid a page-table lookup on every access"
+  follow_ups:
+    - ask: "How is a logical address turned into a physical address?"
+      unless: ["page table", "offset", "frame number"]
+    - ask: "Looking up the page table on every memory access is slow. How do CPUs avoid that?"
+      unless: ["tlb", "translation lookaside"]
 
 - id: os.virtual_memory
   topic: os
@@ -82,6 +116,11 @@
     - "Pages not in RAM live on disk and are loaded on demand (demand paging)"
     - "On a page fault the OS finds the page on disk, loads it into a free frame (evicting one if needed), updates the page table and restarts the instruction"
     - "Too many page faults leads to thrashing"
+  follow_ups:
+    - ask: "Walk me through what the OS does, step by step, on a page fault."
+      unless: ["disk", "free frame", "evict", "page table"]
+    - ask: "What happens when a system spends most of its time handling page faults?"
+      unless: ["thrash"]
 
 - id: os.page_replacement
   topic: os
@@ -93,6 +132,11 @@
     - "LRU evicts the page unused for the longest time, using recent past to predict the future"
     - "Optimal evicts the page used farthest in the future; it needs future knowledge, so it is only a benchmark"
     - "Exact LRU is costly, so systems approximate it, for example with reference bits or the clock algorithm"
+  follow_ups:
+    - ask: "Why can't an operating system actually use the Optimal algorithm?"
+      unless: ["future", "benchmark"]
+    - ask: "Exact LRU is expensive to implement. How do real systems approximate it?"
+      unless: ["clock", "reference bit", "approximat", "second chance"]
 
 - id: os.scheduling
   topic: os
@@ -104,6 +148,11 @@
     - "Quantum size matters: too small means many context switches, too large behaves like FCFS"
     - "SJF runs the shortest burst first and minimizes average waiting time"
     - "SJF needs burst estimates and can starve long jobs; aging is a fix"
+  follow_ups:
+    - ask: "How does the size of the time quantum change how Round Robin behaves?"
+      unless: ["quantum", "time slice"]
+    - ask: "What is the risk with SJF for long jobs, and how is it fixed?"
+      unless: ["starv", "aging", "ageing"]
 
 - id: os.user_kernel_mode
   topic: os
@@ -115,6 +164,11 @@
     - "The mode split protects the OS and other processes from buggy or malicious programs"
     - "A system call is how a user program requests an OS service, such as read, write or fork"
     - "A system call traps into kernel mode and returns to user mode when done"
+  follow_ups:
+    - ask: "What actually happens when a program makes a system call like read()?"
+      unless: ["trap", "interrupt", "kernel mode"]
+    - ask: "Why do we need two modes at all?"
+      unless: ["protect", "privilege", "security"]
 
 # ---------------- DBMS ----------------
 - id: dbms.keys
@@ -127,6 +181,11 @@
     - "A candidate key is a minimal super key; a table can have several"
     - "The primary key is the chosen candidate key and cannot be NULL"
     - "A foreign key references another table's key to enforce referential integrity"
+  follow_ups:
+    - ask: "How is a candidate key different from a super key?"
+      unless: ["minimal"]
+    - ask: "What does a foreign key enforce?"
+      unless: ["referential", "references", "integrity"]
 
 - id: dbms.normalization
   topic: dbms
@@ -139,6 +198,11 @@
     - "2NF: 1NF and no partial dependency of a non-key column on part of a composite key"
     - "3NF: 2NF and no transitive dependency (non-key depending on another non-key column)"
     - "A concrete example, such as moving customer address out of an orders table"
+  follow_ups:
+    - ask: "Give me a small table that breaks 2NF or 3NF, and show how you would fix it."
+      unless: ["for example", "e.g", "for instance", "orders", "student", "customer"]
+    - ask: "What problems does normalization actually prevent?"
+      unless: ["anomal", "redundan", "duplicat"]
 
 - id: dbms.acid
   topic: dbms
@@ -150,6 +214,11 @@
     - "Consistency: a transaction moves the database from one valid state to another, respecting constraints"
     - "Isolation: concurrent transactions do not see each other's partial results"
     - "Durability: once committed, changes survive crashes (write-ahead log)"
+  follow_ups:
+    - ask: "Take a bank transfer. What could go wrong without atomicity?"
+      unless: ["bank", "transfer", "debit", "all or nothing"]
+    - ask: "How does a database make sure a committed change survives a crash?"
+      unless: ["log", "wal", "write-ahead", "write ahead"]
 
 - id: dbms.indexing
   topic: dbms
@@ -161,6 +230,11 @@
     - "Lookups become logarithmic instead of a full table scan"
     - "Clustered index decides the physical row order (one per table); non-clustered indexes are separate"
     - "Costs: extra storage and slower inserts, updates and deletes because the index must be maintained"
+  follow_ups:
+    - ask: "What data structure is usually behind an index, and why that one?"
+      unless: ["b+", "b-tree", "btree", "b tree"]
+    - ask: "Why not just add an index on every column?"
+      unless: ["insert", "write", "storage", "slower"]
 
 - id: dbms.joins
   topic: dbms
@@ -172,6 +246,11 @@
     - "LEFT JOIN returns all rows from the left table, with NULLs where the right has no match"
     - "RIGHT JOIN is the mirror: all rows from the right table"
     - "FULL OUTER JOIN returns all rows from both, matched where possible"
+  follow_ups:
+    - ask: "If a customer has no orders, what does a LEFT JOIN of customers to orders return for them?"
+      unless: ["null"]
+    - ask: "When would you need a FULL OUTER JOIN?"
+      unless: ["full outer", "full join"]
 
 - id: dbms.isolation_levels
   topic: dbms
@@ -183,6 +262,11 @@
     - "Non-repeatable read: the same row returns different values within one transaction"
     - "Phantom read: a repeated range query returns new rows"
     - "Read Uncommitted allows all three; Read Committed stops dirty reads; Repeatable Read stops non-repeatable reads; Serializable stops all"
+  follow_ups:
+    - ask: "What is a phantom read, and how is it different from a non-repeatable read?"
+      unless: ["phantom", "new rows"]
+    - ask: "Which isolation level stops each of these problems?"
+      unless: ["read committed", "repeatable read", "serializable"]
 
 - id: dbms.sql_nosql
   topic: dbms
@@ -194,6 +278,11 @@
     - "NoSQL types: document, key-value, wide-column, graph, with flexible schemas"
     - "NoSQL often scales horizontally more easily but may trade off consistency (eventual consistency)"
     - "A concrete use case, e.g. a cache or session store in a key-value DB versus payments in SQL"
+  follow_ups:
+    - ask: "Give me one real case where you would pick NoSQL, and one where you would insist on SQL."
+      unless: ["cache", "session", "payment", "for example", "e.g"]
+    - ask: "What do you usually give up in exchange for NoSQL's easier horizontal scaling?"
+      unless: ["consisten", "eventual", "join", "transaction"]
 
 - id: dbms.transactions_concurrency
   topic: dbms
@@ -205,6 +294,11 @@
     - "Two-phase locking (growing then shrinking phase) guarantees serializability"
     - "Locks can cause blocking and deadlocks, which the DB detects and resolves by aborting one transaction"
     - "MVCC keeps multiple row versions so readers see a snapshot and do not block writers (e.g. PostgreSQL)"
+  follow_ups:
+    - ask: "How can readers avoid blocking writers? Have you heard of MVCC?"
+      unless: ["mvcc", "version", "snapshot"]
+    - ask: "What happens when two transactions each wait for a lock the other one holds?"
+      unless: ["deadlock", "abort", "rollback"]
 
 - id: dbms.where_having
   topic: dbms
@@ -215,6 +309,11 @@
     - "WHERE filters rows before grouping"
     - "HAVING filters groups after GROUP BY and can use aggregates"
     - "Example: departments with more than 5 employees using GROUP BY department HAVING COUNT(*) > 5"
+  follow_ups:
+    - ask: "Write a query that needs HAVING, for example departments with more than five employees."
+      unless: ["group by", "count("]
+    - ask: "Why can't you use an aggregate like COUNT inside WHERE?"
+      unless: ["before group", "after group", "before the group", "after the group"]
 
 - id: dbms.denormalization
   topic: dbms
@@ -226,6 +325,11 @@
     - "Improves read performance for read-heavy workloads or reporting"
     - "Costs: more storage and the risk of inconsistent copies, so writes need extra care"
     - "Example: storing a cached order total or author name alongside a post"
+  follow_ups:
+    - ask: "What is the risk of keeping redundant copies of the same data?"
+      unless: ["inconsisten", "out of sync", "stale"]
+    - ask: "Give an example where denormalizing is worth it."
+      unless: ["for example", "e.g", "report", "read-heavy", "read heavy"]
 
 # ---------------- Computer networks ----------------
 - id: cn.osi_tcpip
@@ -238,6 +342,11 @@
     - "TCP/IP has four or five layers: link, internet (IP), transport (TCP/UDP), application"
     - "Session, presentation and application OSI layers map to the TCP/IP application layer"
     - "An example protocol per layer, e.g. Ethernet, IP, TCP, HTTP"
+  follow_ups:
+    - ask: "Name a protocol that works at three of the layers you mentioned."
+      unless: ["http", "tcp", "ethernet"]
+    - ask: "How do the seven OSI layers map onto the TCP/IP model?"
+      unless: ["tcp/ip", "four layer", "4 layer", "five layer", "map"]
 
 - id: cn.tcp_udp
   topic: cn
@@ -249,6 +358,11 @@
     - "TCP has flow control and congestion control"
     - "UDP is connectionless with no delivery or order guarantees, but lower overhead and latency"
     - "Use cases: TCP for web pages, file transfer, email; UDP for video calls, gaming, DNS"
+  follow_ups:
+    - ask: "Why would a video call use UDP even though it can lose packets?"
+      unless: ["latency", "real-time", "real time"]
+    - ask: "Besides retransmission, how does TCP avoid overwhelming the receiver or the network?"
+      unless: ["flow control", "congestion"]
 
 - id: cn.handshake
   topic: cn
@@ -260,6 +374,11 @@
     - "Server replies SYN-ACK, acknowledging and sending its own sequence number"
     - "Client sends ACK and the connection is established"
     - "Three steps let both sides confirm they can send and receive and agree on sequence numbers"
+  follow_ups:
+    - ask: "What does each of the three packets carry?"
+      unless: ["syn"]
+    - ask: "Why isn't a two-way handshake enough?"
+      unless: ["both sides", "sequence number", "confirm"]
 
 - id: cn.url_flow
   topic: cn
@@ -271,6 +390,11 @@
     - "A TCP connection is opened, plus a TLS handshake for HTTPS"
     - "The browser sends an HTTP request and the server returns a response"
     - "The browser parses HTML, fetches CSS/JS/images and renders the page"
+  follow_ups:
+    - ask: "Before any HTTP request is sent, how does the browser find the server?"
+      unless: ["dns", "ip address"]
+    - ask: "For an HTTPS site, what extra step happens before the request is sent?"
+      unless: ["tls", "ssl", "certificate"]
 
 - id: cn.dns
   topic: cn
@@ -282,6 +406,11 @@
     - "Caches are checked first: browser, OS, then the recursive resolver"
     - "The resolver queries root, then TLD (.com), then the authoritative name server"
     - "Answers are cached for their TTL; it mostly runs over UDP port 53"
+  follow_ups:
+    - ask: "If nothing is cached, which servers does the resolver ask, and in what order?"
+      unless: ["root", "tld", "authoritative"]
+    - ask: "How long is a DNS answer cached, and who decides that?"
+      unless: ["ttl", "time to live"]
 
 - id: cn.http_https
   topic: cn
@@ -293,6 +422,11 @@
     - "The server proves its identity with a certificate signed by a trusted certificate authority"
     - "The TLS handshake uses asymmetric crypto to agree on a symmetric session key"
     - "It gives confidentiality, integrity and authentication; default ports 80 vs 443"
+  follow_ups:
+    - ask: "How does the browser know it is talking to the real server and not an attacker?"
+      unless: ["certificate", "certificate authority"]
+    - ask: "TLS uses both asymmetric and symmetric encryption. Why both?"
+      unless: ["symmetric", "session key", "public key"]
 
 - id: cn.http_methods
   topic: cn
@@ -304,6 +438,11 @@
     - "Idempotent means repeating the request has the same effect as doing it once: GET, PUT and DELETE are; POST is not"
     - "Status classes: 2xx success, 3xx redirect, 4xx client error, 5xx server error"
     - "Specific codes such as 200, 201, 301, 400, 401, 403, 404, 500"
+  follow_ups:
+    - ask: "What does idempotent mean, and is POST idempotent?"
+      unless: ["idempotent"]
+    - ask: "What is the difference between a 401 and a 403 response?"
+      unless: ["401", "403"]
 
 - id: cn.ip_subnet
   topic: cn
@@ -315,6 +454,11 @@
     - "Subnetting divides a network into smaller networks"
     - "Private ranges (10.x, 172.16-31.x, 192.168.x) are not routed on the internet"
     - "NAT lets many private hosts share one public IP"
+  follow_ups:
+    - ask: "How can many devices at home share one public IP address?"
+      unless: ["nat", "network address translation"]
+    - ask: "What does /24 mean in an address like 192.168.1.0/24?"
+      unless: ["/24", "24 bits", "255.255.255.0", "network part", "host part"]
 
 - id: cn.load_balancer
   topic: cn
@@ -327,6 +471,11 @@
     - "Layer 4 routes by IP and port without reading the request; it is fast"
     - "Layer 7 reads HTTP (path, headers, cookies) and can route by content, terminate TLS, or keep sticky sessions"
     - "Health checks remove failed servers"
+  follow_ups:
+    - ask: "What can a layer 7 load balancer do that a layer 4 one cannot?"
+      unless: ["layer 7", "l7", "header", "path", "cookie"]
+    - ask: "What happens if one of the servers behind it goes down?"
+      unless: ["health"]
 
 - id: cn.websocket
   topic: cn
@@ -338,6 +487,11 @@
     - "Either side can send messages any time without new requests"
     - "Polling repeats requests and wastes bandwidth and adds latency"
     - "Use cases: chat, live notifications, multiplayer games, live dashboards"
+  follow_ups:
+    - ask: "How does a WebSocket connection actually start?"
+      unless: ["upgrade", "handshake"]
+    - ask: "Why not just poll the server every second instead?"
+      unless: ["poll", "overhead", "bandwidth"]
 
 # ---------------- OOP ----------------
 - id: oop.pillars
@@ -350,6 +504,11 @@
     - "Abstraction: expose what an object does, not how"
     - "Inheritance: a class reuses and extends another class"
     - "Polymorphism: the same call behaves differently depending on the object's actual type"
+  follow_ups:
+    - ask: "Give me a small code example of polymorphism."
+      unless: ["for example", "e.g", "shape", "animal", "override"]
+    - ask: "How is abstraction different from encapsulation?"
+      unless: ["abstraction hides", "difference"]
 
 - id: oop.overloading_overriding
   topic: oop
@@ -361,6 +520,11 @@
     - "Overloading is resolved at compile time (static polymorphism)"
     - "Overriding: a subclass redefines a parent method with the same signature"
     - "Overriding is resolved at run time (dynamic polymorphism)"
+  follow_ups:
+    - ask: "When is each one resolved: at compile time or at run time?"
+      unless: ["compile", "run time", "runtime", "static", "dynamic"]
+    - ask: "Can you overload a method by changing only its return type?"
+      unless: ["return type"]
 
 - id: oop.abstract_interface
   topic: oop
@@ -372,6 +536,11 @@
     - "An interface defines a contract that unrelated classes can implement"
     - "A class can implement many interfaces but usually extend only one class"
     - "Use an abstract class for an is-a family with shared code, an interface for a capability"
+  follow_ups:
+    - ask: "Can a class implement several interfaces? Can it extend several abstract classes?"
+      unless: ["multiple", "many interfaces", "several interfaces"]
+    - ask: "Give me a real case where you would pick an abstract class."
+      unless: ["for example", "e.g", "for instance", "shared code", "common code"]
 
 - id: oop.composition
   topic: oop
@@ -383,6 +552,11 @@
     - "Deep inheritance couples classes tightly and the fragile base class problem appears"
     - "Composition lets you swap behaviour at run time and keeps classes small"
     - "A concrete example, e.g. a Car has an Engine instead of Car extending Engine"
+  follow_ups:
+    - ask: "Give me a concrete example where composition works better than inheritance."
+      unless: ["for example", "e.g", "has-a", "has a", "engine"]
+    - ask: "What goes wrong with deep inheritance hierarchies?"
+      unless: ["fragile", "coupl", "tight"]
 
 - id: oop.solid
   topic: oop
@@ -395,6 +569,11 @@
     - "Liskov substitution: subclasses must be usable wherever the parent is"
     - "Interface segregation and dependency inversion: small interfaces; depend on abstractions, not concrete classes"
     - "A personal example of applying one principle"
+  follow_ups:
+    - ask: "Which of these principles have you applied in your own code, and how?"
+      unless: ["my project", "i used", "i applied", "in my code", "i refactored"]
+    - ask: "Explain Liskov substitution with an example."
+      unless: ["liskov", "substitut"]
 
 - id: oop.static
   topic: oop
@@ -406,6 +585,11 @@
     - "A static variable is shared by all instances"
     - "Static methods can be called without an object and cannot use instance fields directly"
     - "Example: a counter of created objects or a utility method"
+  follow_ups:
+    - ask: "Can a static method use instance fields? Why or why not?"
+      unless: ["instance field", "instance variable", "object"]
+    - ask: "Give me an example where a static variable makes sense."
+      unless: ["counter", "for example", "e.g", "utility"]
 
 - id: oop.constructor
   topic: oop
@@ -417,6 +601,11 @@
     - "A default constructor takes no arguments"
     - "A parameterized constructor sets fields from arguments"
     - "A copy constructor creates an object from another; shallow vs deep copy matters"
+  follow_ups:
+    - ask: "What is the difference between a shallow and a deep copy in a copy constructor?"
+      unless: ["shallow", "deep"]
+    - ask: "What happens if you don't write any constructor at all?"
+      unless: ["default constructor", "compiler"]
 
 - id: oop.design_patterns
   topic: oop
@@ -428,6 +617,11 @@
     - "Singleton drawbacks: global state, hard to test, needs care with threads"
     - "Factory creates objects without the caller naming the concrete class"
     - "A real example from a project or framework"
+  follow_ups:
+    - ask: "What problems can a Singleton cause, for example in tests or with threads?"
+      unless: ["test", "thread", "global"]
+    - ask: "Where have you seen a Factory used in a real project or framework?"
+      unless: ["project", "framework", "library", "i used"]
 
 - id: oop.exceptions
   topic: oop
@@ -439,6 +633,11 @@
     - "Catch specific exceptions and do not silently swallow errors"
     - "Checked exceptions must be declared or handled at compile time (Java); unchecked are runtime errors"
     - "Throw early with clear messages; handle where you can actually recover"
+  follow_ups:
+    - ask: "Why is catching every exception with one generic catch a bad idea?"
+      unless: ["specific", "swallow"]
+    - ask: "How do you make sure a file or connection is closed even when an exception happens?"
+      unless: ["finally", "with open", "with statement", "using", "try-with-resources"]
 
 - id: oop.polymorphism_deep
   topic: oop
@@ -450,3 +649,8 @@
     - "The method that runs is chosen by the object's actual type at run time (dynamic dispatch)"
     - "Implemented with a virtual method table (vtable) per class and a pointer to it in each object"
     - "Lets code depend on a base type and work with new subclasses without changes"
+  follow_ups:
+    - ask: "How does the program decide at run time which method to call?"
+      unless: ["vtable", "virtual table", "virtual method", "dispatch"]
+    - ask: "Why is this useful when you add a new subclass later?"
+      unless: ["without chang", "extend", "new subclass"]

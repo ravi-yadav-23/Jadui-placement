@@ -1,6 +1,7 @@
-"""Judge one answer: one LLM call, then code checks the model's claims before anything is scored.
+"""Judge answers: the LLM proposes, then code checks the model's claims before anything is scored.
 
-    evaluation = judge_answer(llm, planned, "main", planned.question, answer, target_role)
+    evaluations = judge_batch(llm, turns, target_role)       # after the interview: BATCH_SIZE turns per call
+    evaluation = judge_answer(llm, planned, "main", planned.question, answer, target_role)   # one turn
 
 Checks done by code (not trusted to the model):
   * a key point counts as covered ONLY if its quote really appears in the answer (fuzzy match >= 90,
@@ -12,9 +13,11 @@ Checks done by code (not trusted to the model):
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 
 from app.interview.rubric import anchors_text, dimensions_for
-from app.interview.schemas import CoveredPoint, JudgeDraft, PlannedQuestion, TurnEvaluation
+from app.interview.schemas import BatchJudgeDraft, CoveredPoint, JudgeDraft, PlannedQuestion, TurnEvaluation
 from app.interview.scoring import combine, coverage_score, rubric_score
 from app.resume.pipeline.structure import is_grounded, normalize
 
@@ -39,6 +42,61 @@ def judge_answer(llm, question: PlannedQuestion, kind: str, asked: str, answer: 
         "answer": answer,
     })
     return verify_and_score(question, kind, answer, draft)
+
+
+BATCH_SIZE = 6      # turns per AI call: 15 questions + follow-ups is about 4 calls instead of 25
+PARALLEL_CALLS = 3
+
+
+@dataclass(frozen=True)
+class TurnToJudge:
+    question: PlannedQuestion
+    kind: str                                 # "main" | "follow_up"
+    asked: str                                # the text actually asked
+    answer: str
+    previous: tuple[str, str] | None = None   # (main question, main answer) for a follow-up
+
+
+def judge_batch(llm, turns: list[TurnToJudge], target_role: str | None) -> list[TurnEvaluation]:
+    """Judge every turn, BATCH_SIZE per call (calls run in parallel). A turn the model left out of its batch is
+    judged on its own, so every turn always gets an evaluation (or the whole call raises)."""
+    batches = [turns[i:i + BATCH_SIZE] for i in range(0, len(turns), BATCH_SIZE)]
+    with ThreadPoolExecutor(max_workers=min(PARALLEL_CALLS, len(batches) or 1)) as pool:
+        results = list(pool.map(lambda batch: _judge_one_batch(llm, batch, target_role), batches))
+    return [evaluation for batch in results for evaluation in batch]
+
+
+def _judge_one_batch(llm, turns: list[TurnToJudge], target_role: str | None) -> list[TurnEvaluation]:
+    types = sorted({t.question.type for t in turns})
+    draft = llm.structured("interview_judge_batch", BatchJudgeDraft, {
+        "target_role": target_role or "Software Engineer",
+        "anchors": "\n".join(f"[{qtype}]\n{anchors_text(qtype)}" for qtype in types),
+        "turns": "\n\n".join(_turn_block(i, t) for i, t in enumerate(turns)),
+    })
+    by_turn = {item.turn: item for item in draft.items}
+    out = []
+    for i, turn in enumerate(turns):
+        item = by_turn.get(i)
+        if item is None:   # the model skipped this turn: judge it alone rather than lose it
+            out.append(judge_answer(llm, turn.question, turn.kind, turn.asked, turn.answer, target_role, turn.previous))
+            continue
+        single = JudgeDraft(key_points=item.key_points, dimensions=item.dimensions, feedback=item.feedback)
+        out.append(verify_and_score(turn.question, turn.kind, turn.answer, single))
+    return out
+
+
+def _turn_block(index: int, turn: TurnToJudge) -> str:
+    previous = ""
+    if turn.previous:
+        previous = f"Follows the main question: {turn.previous[0]}\nMain answer: {turn.previous[1]}\n"
+    return (f"### Turn {index}\n"
+            f"Question type: {turn.question.type}\n"
+            f"Kind: {turn.kind}\n"
+            f"{previous}"
+            f"Question asked: {turn.asked}\n"
+            f"Dimensions: {', '.join(dimensions_for(turn.question.type))}\n"
+            f"Key points (JSON): {json.dumps(turn.question.key_points)}\n"
+            f"<answer>\n{turn.answer}\n</answer>")
 
 
 def verify_and_score(question: PlannedQuestion, kind: str, answer: str, draft: JudgeDraft) -> TurnEvaluation:

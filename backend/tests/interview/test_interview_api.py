@@ -1,7 +1,11 @@
 """Full interview flows through the HTTP API (memory DB + fake LLM).
-TestClient runs background tasks before returning, so each answer is already judged on return."""
+Questions come first (no AI call between them); the answers are scored together at the end. TestClient runs
+background tasks before returning, so the interview is already scored when the last answer returns."""
+
+import math
 
 from app.core.config import settings
+from app.interview import evaluate
 from tests.resume import builders
 from tests.resume.conftest import auth
 
@@ -23,8 +27,12 @@ def answer(client, detail, text, user="user-a", **extra):
     turn = current(detail)
     resp = client.post(f"/api/v2/interviews/{detail['id']}/turns/{turn['id']}/answer",
                        json={"answer": text, **extra}, headers=auth(user))
-    assert resp.status_code == 202, resp.json()
+    assert resp.status_code == 200, resp.json()
     return client.get(f"/api/v2/interviews/{detail['id']}", headers=auth(user)).json()
+
+
+def judge_calls(db) -> list[dict]:
+    return [r for r in db.logs.get("llm_calls", []) if r["purpose"].startswith("interview_judge")]
 
 
 def test_fundamentals_interview_runs_to_a_report(client, db):
@@ -34,14 +42,17 @@ def test_fundamentals_interview_runs_to_a_report(client, db):
     assert detail["status"] == "active" and detail["question_count"] == 3
     assert len(detail["turns"]) == 1 and current(detail)["status"] == "asked"
 
-    detail = answer(client, detail, "Not sure, something about waiting.")   # weak -> follow-up
-    assert current(detail)["kind"] == "follow_up"
+    detail = answer(client, detail, "Not sure, something about waiting.")   # weak -> written follow-up
+    assert current(detail)["kind"] == "follow_up" and current(detail)["status"] == "asked"
     detail = answer(client, detail, "Still not sure.")                      # follow-up -> next question
     assert current(detail)["kind"] == "main" and detail["question_number"] == 2
+    assert judge_calls(db) == []                                           # no AI call while questioning
     while detail["status"] == "active":
         detail = answer(client, detail, GOOD)
 
     assert detail["status"] == "completed"
+    answered = [t for t in detail["turns"] if t["answer"]]
+    assert len(judge_calls(db)) == math.ceil(len(answered) / evaluate.BATCH_SIZE)   # batched at the end
     report = detail["report"]
     assert report["questions"] and 0 <= report["score"] <= 100
     assert all(t["evaluation"] for t in detail["turns"])       # feedback visible once completed
@@ -49,21 +60,49 @@ def test_fundamentals_interview_runs_to_a_report(client, db):
     assert gaps and all(g["source_id"] == detail["id"] for g in gaps)
 
 
-def test_answer_key_and_upcoming_questions_never_reach_the_browser(client):
+def test_answer_key_and_upcoming_questions_never_reach_the_browser(client, db):
     detail = start(client).json()
     assert "plan" not in detail and "settings" not in detail
     raw = client.get(f"/api/v2/interviews/{detail['id']}", headers=auth()).text
-    assert "key_points" not in raw
+    plan = db.get("interviews", "user-a", detail["id"])["plan"]
+    assert not any(point in raw for q in plan for point in q["key_points"])
+    assert not any(f["ask"] in raw for q in plan for f in q["follow_ups"])   # follow-ups only when asked
 
 
-def test_interview_mode_hides_scores_until_the_end_practice_mode_shows_them(client):
-    hidden = answer(client, start(client).json(), GOOD)
-    assert hidden["turns"][0]["status"] == "evaluated"
-    assert hidden["turns"][0]["evaluation"] is None and hidden["turns"][0]["score"] is None
+def to_question(client, detail, number):
+    while detail["question_number"] < number:
+        detail = answer(client, detail, GOOD)
+    return detail
 
-    shown = answer(client, start(client, mode="practice").json(), GOOD)
-    assert shown["turns"][0]["evaluation"]["feedback"]   # feedback right after each answer
-    assert shown["turns"][0]["score"] is not None
+
+def test_no_scores_until_the_end_practice_mode_shows_the_key_points_of_each_finished_question(client):
+    hidden = to_question(client, start(client).json(), 2)
+    assert all(t["evaluation"] is None and t["score"] is None and t["key_points"] is None for t in hidden["turns"])
+
+    practice = start(client, mode="practice").json()
+    assert practice["turns"][0]["key_points"] is None            # not while the question is open
+    practice = to_question(client, practice, 2)
+    assert practice["turns"][0]["key_points"]                    # "a strong answer covers", right away
+    assert practice["turns"][0]["evaluation"] is None            # scores still come at the end
+
+
+def test_failed_scoring_can_be_retried(client, monkeypatch):
+    detail = answer(client, start(client).json(), GOOD)
+    real = evaluate.judge_batch
+
+    def busy(*args, **kwargs):
+        raise RuntimeError("AI is busy")
+    monkeypatch.setattr("app.interview.service.judge_batch", busy)
+    detail = client.post(f"/api/v2/interviews/{detail['id']}/finish", headers=auth()).json()
+    detail = client.get(f"/api/v2/interviews/{detail['id']}", headers=auth()).json()
+    assert detail["status"] == "active" and detail["scoring"]["state"] == "failed"
+    assert detail["scoring"]["answers"] >= 1
+
+    monkeypatch.setattr("app.interview.service.judge_batch", real)
+    resp = client.post(f"/api/v2/interviews/{detail['id']}/score", headers=auth())
+    assert resp.status_code == 202
+    detail = client.get(f"/api/v2/interviews/{detail['id']}", headers=auth()).json()
+    assert detail["status"] == "completed" and detail["scoring"] is None and detail["report"]["questions"]
 
 
 def test_only_the_current_question_can_be_answered_once(client):
@@ -75,6 +114,8 @@ def test_only_the_current_question_can_be_answered_once(client):
     assert resp.status_code == 409 and resp.json()["error"]["code"] == "turn_not_current"
     resp = client.post(f"/api/v2/interviews/{detail['id']}/turns/{current(detail)['id']}/answer",
                        json={"answer": "x" * (settings.INTERVIEW_MAX_ANSWER_CHARS + 1)}, headers=auth())
+    assert resp.status_code == 422
+    resp = client.post("/api/v2/interviews", json={"track": "fundamentals", "question_count": 16}, headers=auth())
     assert resp.status_code == 422
 
 
@@ -132,6 +173,21 @@ def test_resume_track_needs_a_resume_and_asks_about_its_entries(client, db):
     assert projects and all(set(q["source_ids"]) <= entry_ids for q in projects)
     # fewer resume entries than questions asked for: the rest is topped up from the bank
     assert len(plan) == 3 and all(q["type"] == "fundamentals" for q in plan[len(projects):])
+
+
+def test_up_to_fifteen_questions(client, db):
+    detail = start(client, question_count=15, topics=["os", "dbms"]).json()
+    assert detail["question_count"] == 15
+    assert len(db.get("interviews", "user-a", detail["id"])["plan"]) == 15
+
+
+def test_planned_project_questions_carry_written_follow_ups(client, db):
+    detail = start(client, track="resume", resume_id=ready_resume(client)).json()
+    plan = db.get("interviews", "user-a", detail["id"])["plan"]
+    assert all(q["follow_ups"] for q in plan)
+    detail = client.get(f"/api/v2/interviews/{detail['id']}", headers=auth()).json()
+    detail = answer(client, detail, "I built it.")                      # shallow -> the plan's own follow-up
+    assert current(detail)["kind"] == "follow_up"
 
 
 def test_mixed_track_is_projects_then_fundamentals_then_hr(client, db):

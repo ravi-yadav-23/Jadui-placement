@@ -12,6 +12,9 @@ Safety (OWASP LLM06 "excessive agency"):
 from __future__ import annotations
 
 import json
+import logging
+import time
+import uuid
 from datetime import date
 
 from app.coach.context import build_context, page_focus
@@ -21,33 +24,97 @@ from app.core.db import Database
 from app.llm.client import get_llm
 from app.resume.service import enforce_daily_limit
 
-HISTORY_MESSAGES = 10
+log = logging.getLogger(__name__)
+
+HISTORY_MESSAGES = 10   # earlier messages of the same conversation sent with each question
 MAX_ACTIONS = 3
+SCAN_MESSAGES = 1000    # conversations are grouped from the latest messages (a student has far fewer)
+MAIN = "main"           # messages without a thread_id (before conversations existed, or before the migration)
+TITLE_CHARS = 60
+
+# Does coach_messages have the thread_id column yet (migration 20261211000000)? Checked lazily; a "no" is
+# re-checked every few minutes, so conversations switch on without a restart once the migration has run.
+_threads = {"ok": None, "checked": 0.0}
+RECHECK_SECONDS = 300
 
 
-def list_messages(db: Database, user_id: str, limit: int = 50) -> list[dict]:
-    rows = db.list("coach_messages", user_id, limit=limit)
+def threads_supported(db: Database, user_id: str) -> bool:
+    if _threads["ok"] or (_threads["ok"] is False and time.monotonic() - _threads["checked"] < RECHECK_SECONDS):
+        return bool(_threads["ok"])
+    try:
+        db.list("coach_messages", user_id, columns="id,thread_id", limit=1)
+        _threads["ok"] = True
+    except Exception:  # noqa: BLE001 - column missing: one conversation until the migration runs
+        log.warning("coach_messages.thread_id is missing: run supabase/migrations/20261211000000_coach_threads.sql")
+        _threads["ok"] = False
+    _threads["checked"] = time.monotonic()
+    return bool(_threads["ok"])
+
+
+def _thread_of(row: dict) -> str:
+    return row.get("thread_id") or MAIN
+
+
+def _all_messages(db: Database, user_id: str) -> list[dict]:
+    rows = db.list("coach_messages", user_id, limit=SCAN_MESSAGES)
+    for row in rows:
+        row["thread_id"] = _thread_of(row)
     return sorted(rows, key=lambda r: r["created_at"])
 
 
-def send(db: Database, user_id: str, content: str, page: str | None = None) -> dict:
+def list_threads(db: Database, user_id: str) -> list[dict]:
+    """Past conversations, most recent first."""
+    threads: dict[str, dict] = {}
+    for row in _all_messages(db, user_id):
+        thread = threads.setdefault(row["thread_id"], {"id": row["thread_id"], "title": "", "messages": 0})
+        thread["messages"] += 1
+        thread["updated_at"] = row["created_at"]
+        if not thread["title"] and row["role"] == "user":
+            text = " ".join(row["content"].split())
+            thread["title"] = text if len(text) <= TITLE_CHARS else text[:TITLE_CHARS - 1].rstrip() + "…"
+    return sorted(threads.values(), key=lambda t: t["updated_at"], reverse=True)
+
+
+def list_messages(db: Database, user_id: str, thread_id: str | None = None, limit: int = 50) -> list[dict]:
+    """One conversation (default: the most recent one), oldest message first."""
+    rows = _all_messages(db, user_id)
+    if not rows:
+        return []
+    wanted = thread_id or rows[-1]["thread_id"]
+    return [r for r in rows if r["thread_id"] == wanted][-limit:]
+
+
+def send(db: Database, user_id: str, content: str, page: str | None = None, thread_id: str | None = None) -> dict:
+    """Ask the coach in a conversation (a new one when `thread_id` is None). Returns the reply."""
     # Two rows per exchange (question + reply), so the daily message limit counts pairs.
     enforce_daily_limit(db, user_id, "coach_messages", settings.COACH_DAILY_MESSAGES * 2)
+    threaded = threads_supported(db, user_id)
+    if not threaded:
+        thread_id = MAIN
+    thread_id = thread_id or uuid.uuid4().hex[:16]
     context = build_context(db, user_id)
     if focus := page_focus(db, user_id, page):
         context["open_page"] = focus
-    history = list_messages(db, user_id, limit=HISTORY_MESSAGES)
+    history = list_messages(db, user_id, thread_id, limit=HISTORY_MESSAGES) if thread_id else []
     draft = get_llm(db, user_id).structured("coach", CoachDraft, {
         "context_json": json.dumps(context, indent=1, default=str),
         "history": "\n".join(f"{m['role']}: {m['content']}" for m in history) or "(none)",
         "message": content.strip(),
     }, temperature=0.4)
-    db.insert("coach_messages", user_id, {"role": "user", "content": content.strip(), "actions": []})
-    return db.insert("coach_messages", user_id, {
+    stored_thread = {"thread_id": None if thread_id == MAIN else thread_id} if threaded else {}
+    db.insert("coach_messages", user_id, {"role": "user", "content": content.strip(), "actions": [], **stored_thread})
+    reply = db.insert("coach_messages", user_id, {
         "role": "assistant",
         "content": draft.reply.strip(),
         "actions": [a.model_dump(mode="json") for a in valid_actions(draft.actions, context)],
+        **stored_thread,
     })
+    return {**reply, "thread_id": thread_id}
+
+
+def delete_thread(db: Database, user_id: str, thread_id: str) -> None:
+    ids = [r["id"] for r in _all_messages(db, user_id) if r["thread_id"] == thread_id]
+    db.delete_many("coach_messages", user_id, ids)
 
 
 def valid_actions(actions: list[CoachAction], context: dict) -> list[CoachAction]:
