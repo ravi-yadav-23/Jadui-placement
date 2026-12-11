@@ -205,3 +205,28 @@ that result, scoped to your own rows), and uses prompt `coach.v2`.
       dashboard) before the users arrive, and compare with v1 if answers look worse.
 - [ ] Next ideas: a coach action that adds a gap to the plan in one click (today it sends you to plan setup);
       weekly email digest once the email provider is set up.
+
+## Product v2 overnight build: go-live (2026-12-11)
+
+Done (plan: `docs/plans/2026-12-10-product-v2-plan.md`): missed tasks now move forward with a "Moved from <day>"
+badge and a catch-up card; "Can't study today" and breaks (exams, travel) in Settings; the day follows India time
+(IST); new dashboard (KPI row, weekly study chart, mock-score trend); coach chat redesign; settings with profile,
+breaks, data export and account delete; resume score history, bullet stats + issue filter, JD coverage bar; real
+usage metrics (API timings, web vitals, LLM stats) with an admin-only Metrics page.
+
+- [ ] **Run the migration** `supabase/migrations/20261210000000_metrics.sql` in the Supabase SQL editor. Until then
+      the backend logs one warning and drops timing samples (nothing breaks).
+- [ ] **Set `ADMIN_EMAILS` on Render** to a JSON list holding your sign-in email, e.g. `["you@example.com"]`. This
+      turns on the Metrics page in the sidebar for you only. Don't put the email in the repo.
+- [ ] **The main Gemini model fails in production.** In the first metrics report, `gemini-3.8-flash` failed on all 27
+      of its calls and the fallback models answered instead (77% of requests answered overall). The cause wasn't
+      logged then; `llm_calls.error` now stores it. Most likely the 20/day free-tier limit (see "Real-model evals and
+      Gemini quota" above). Check the new error text after a day of use; enabling billing on the key is the fix.
+- [ ] **Metrics report:** from `backend/`, `.venv/Scripts/python scripts/metrics_report.py --days 30` writes
+      `docs/metrics/<date>.md` (gitignored). A resume line is marked "ready" only once there's enough data: 30+ users,
+      10+ before/after pairs, 500+ requests, 100+ web-vital samples. Use only ready lines on the resume.
+- [ ] **Planner benchmark:** `.venv/Scripts/python scripts/bench_planner.py` (no network, no DB). Measured on this
+      machine 2026-12-10: median 7.1 / 11.2 / 13.0 ms to build a full plan of ~480-565 tasks.
+- [ ] **Account delete** needs `SUPABASE_SERVICE_ROLE_KEY` on Render (already used elsewhere) to remove the login too;
+      try it once with a throwaway account.
+- [ ] Not built (out of scope for this pass): streaming coach replies; email reminders (waits for the email provider).
