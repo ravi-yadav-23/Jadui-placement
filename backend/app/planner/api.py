@@ -11,6 +11,7 @@ from app.planner.builder import BuiltPlan
 from app.planner.schemas import (
     BusyUpdate,
     CheckinRequest,
+    PlanAdjust,
     PlanDetail,
     PlannerOverview,
     PlannerProfile,
@@ -29,8 +30,6 @@ def _preview(built: BuiltPlan) -> dict:
     return {"start_date": built.start, "target_date": built.target, "weeks": round(weeks, 1),
             "hours_per_week": round(built.usable_minutes / 60 / weeks, 1), "allocation": built.allocation,
             "feasibility": built.feasibility, "roadmap": built.schedule.roadmap}
-
-
 
 
 @router.get("/planner/profile", response_model=ProfileResponse)
@@ -58,6 +57,35 @@ def create_plan(profile: PlannerProfile, background: BackgroundTasks,
     response's `tailoring.status` is "pending" until it lands (poll GET /plans/current)."""
     service.create_plan(db, user.id, profile)
     background.add_task(service.tailor_plan, db, user.id, service.current_plan(db, user.id)["id"])
+    return service.current_view(db, user.id)
+
+
+@router.put("/plans/current", response_model=PlanDetail)
+def update_plan(profile: PlannerProfile, user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
+    """New answers for the SAME plan: progress, finished topics and past tasks are kept; the coming days re-plan.
+    (POST /plans starts a fresh plan instead.)"""
+    service.update_plan(db, user.id, profile)
+    return service.current_view(db, user.id)
+
+
+@router.patch("/plans/current", response_model=PlanDetail)
+def adjust_plan(change: PlanAdjust, user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
+    """One-click changes: move the target date, or study more each day. Progress is kept."""
+    service.adjust_plan(db, user.id, change)
+    return service.current_view(db, user.id)
+
+
+@router.post("/plans/current/fit/seen", response_model=PlanDetail)
+def fit_seen(user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
+    """"Leave them out": accept what doesn't fit; asked again only if that changes."""
+    service.acknowledge_fit(db, user.id)
+    return service.current_view(db, user.id)
+
+
+@router.post("/plans/current/catch-up/drop", response_model=PlanDetail)
+def drop_missed(user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
+    """Drop every missed task the catch-up card shows: their work isn't moved to later days any more."""
+    service.drop_tasks(db, user.id)
     return service.current_view(db, user.id)
 
 
@@ -112,6 +140,13 @@ def checkin(request: CheckinRequest, user: CurrentUser = Depends(get_current_use
 def update_task(task_id: str, change: TaskUpdate, user: CurrentUser = Depends(get_current_user),
                 db: Database = Depends(get_db)):
     return service.update_task(db, user.id, task_id, change)
+
+
+@router.post("/tasks/{task_id}/drop", response_model=PlanDetail)
+def drop_task(task_id: str, user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
+    """Drop this task's work from the plan (it won't come back); the coming days re-plan."""
+    service.drop_tasks(db, user.id, [task_id])
+    return service.current_view(db, user.id)
 
 
 @router.post("/tasks/{task_id}/move", response_model=TaskOut)

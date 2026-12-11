@@ -11,7 +11,7 @@ import { AlertTriangle, ArrowRight, CheckCircle2, Lightbulb, MessageSquare } fro
 import { Badge, Card, CardHeader, Progress } from '@/components/ui'
 import { useCoach } from '@/features/coach/CoachPanel'
 import type { HeatDay, Insight, Journey, SubjectProgress } from '@/lib/api/types'
-import { cn, formatDay, formatMinutes, scoreTone } from '@/lib/utils'
+import { cn, formatDay, formatMinutes, isoDate, scoreTone } from '@/lib/utils'
 
 const INSIGHT_ICON = { success: CheckCircle2, warning: AlertTriangle, info: Lightbulb } as const
 const INSIGHT_TONE = { success: 'text-success', warning: 'text-warning', info: 'text-primary' } as const
@@ -64,7 +64,9 @@ export function JourneyCard({ journey }: { journey: Journey }) {
     <Card className="p-5" data-testid="journey">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-md font-semibold">Your road to {formatDay(journey.target_date)}</h2>
-        <p className="text-sm text-fg-muted"><span className="tabular font-semibold text-fg">{journey.days_left}</span> days left</p>
+        {journey.target_date < isoDate()
+          ? <Link href="/dashboard/planner" className="text-sm font-medium text-primary hover:underline">Plan ended: see what&apos;s next</Link>
+          : <p className="text-sm text-fg-muted"><span className="tabular font-semibold text-fg">{journey.days_left}</span> {journey.days_left === 1 ? 'day' : 'days'} left</p>}
       </div>
 
       <div className="relative mt-4">

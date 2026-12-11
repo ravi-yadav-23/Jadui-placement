@@ -1,13 +1,13 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, Check, Plus, Sparkles, Trash2, X } from 'lucide-react'
 
 import { Badge, Button, Card, Checkbox, ChoiceCard, Field, Input, Notice, Progress, Segmented, Select, Spinner } from '@/components/ui'
 import type { PlannerProfile, PlanPreview, ProfileSuggestions } from '@/lib/api/types'
 import { cn, formatDay, formatMinutes, isoDate } from '@/lib/utils'
-import { useCreatePlan, usePlannerProfile, usePreviewPlan } from '../hooks'
+import { useCreatePlan, useCurrentPlan, usePlannerProfile, usePreviewPlan, useUpdatePlan } from '../hooks'
 import { BLOCKERS, COMPANIES, HISTORY, LANGUAGES, RATING_LABELS, RATING_SUBJECTS, ROLES, subjectLabel, WORRIES } from '../labels'
 
 type Form = PlannerProfile
@@ -38,8 +38,15 @@ export function SetupWizard() {
   const saved = usePlannerProfile()
   const preview = usePreviewPlan()
   const create = useCreatePlan()
+  const update = useUpdatePlan()
+  const current = useCurrentPlan()
   const [step, setStep] = useState(0)
   const [form, setForm] = useState<Form | null>(null)
+  // With a plan already running, new answers update THAT plan (progress kept). "Start over" archives it instead.
+  const params = useSearchParams()
+  const [fresh, setFresh] = useState(params.get('fresh') === '1')
+  const editing = Boolean(current.data) && !current.isPlaceholderData && !fresh
+  const save = editing ? update : create
 
   useEffect(() => {
     if (!saved.data || form) return
@@ -53,7 +60,7 @@ export function SetupWizard() {
     })
   }, [saved.data, form])
 
-  if (saved.isLoading || !form) return <Spinner label="Loading your answers…" />
+  if (saved.isLoading || current.isLoading || !form) return <Spinner label="Loading your answers…" />
   const set = (patch: Partial<Form>) => setForm({ ...form, ...patch })
   const error = validate(step, form)
   const next = () => {
@@ -74,7 +81,11 @@ export function SetupWizard() {
         <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary" aria-hidden>
           <Sparkles className="h-3.5 w-3.5" />
         </span>
-        <p className="rounded-lg rounded-tl-sm bg-subtle px-3.5 py-2.5 text-sm">{INTROS[step]}</p>
+        <p className="rounded-lg rounded-tl-sm bg-subtle px-3.5 py-2.5 text-sm">
+          {step === STEPS.length - 1 && editing
+            ? "Here's your plan with the new answers. Everything you've ticked stays done; only the coming days change."
+            : INTROS[step]}
+        </p>
       </div>
 
       <Card className="p-5 sm:p-6">
@@ -87,7 +98,20 @@ export function SetupWizard() {
         {step === 6 && <PreviewStep preview={preview.data} loading={preview.isPending} error={preview.error?.message} />}
       </Card>
 
-      {create.error && <Notice className="mt-4">{create.error.message}</Notice>}
+      {step === STEPS.length - 1 && current.data && !current.isPlaceholderData && (
+        <div className="mt-4 rounded-md border border-border px-4 py-3 text-sm" data-testid="plan-mode">
+          {editing ? (
+            <p className="text-fg-muted">This updates your current plan and keeps your progress.{' '}
+              <button type="button" className="font-medium text-primary hover:underline" onClick={() => setFresh(true)}>Start over with a new plan instead</button>
+            </p>
+          ) : (
+            <p className="text-fg-muted">This starts a new plan from today. Your current plan is archived with its history.{' '}
+              <button type="button" className="font-medium text-primary hover:underline" onClick={() => setFresh(false)}>Update the current plan instead</button>
+            </p>
+          )}
+        </div>
+      )}
+      {save.error && <Notice className="mt-4">{save.error.message}</Notice>}
       <div className="mt-5 flex items-center justify-between">
         <Button variant="ghost" onClick={() => (step ? setStep(step - 1) : router.back())}>
           <ArrowLeft className="h-4 w-4" /> {step ? 'Back' : 'Cancel'}
@@ -98,9 +122,9 @@ export function SetupWizard() {
             <Button onClick={next} disabled={Boolean(error)} data-testid="wizard-next">Continue <ArrowRight className="h-4 w-4" /></Button>
           </div>
         ) : (
-          <Button onClick={() => create.mutate(form, { onSuccess: () => router.push('/dashboard/planner') })}
-            loading={create.isPending} disabled={!preview.data} data-testid="create-plan">
-            <Check className="h-4 w-4" /> Create my plan
+          <Button onClick={() => save.mutate(form, { onSuccess: () => router.push('/dashboard/planner') })}
+            loading={save.isPending} disabled={!preview.data} data-testid="create-plan">
+            <Check className="h-4 w-4" /> {editing ? 'Update my plan' : 'Create my plan'}
           </Button>
         )}
       </div>
@@ -167,7 +191,7 @@ function AboutYou({ form, set }: StepProps) {
         </>
       )}
       {form.status !== 'professional' && (
-        <Section title="When do you graduate?" hint="Optional (month and year).">
+        <Section title="When do you graduate?" hint="Optional (month and year). Helps us tailor the plan to your hiring season.">
           <Input type="month" className="max-w-xs" value={form.graduation ?? ''} onChange={(e) => set({ graduation: e.target.value || null })} aria-label="Graduation month" />
         </Section>
       )}
@@ -287,10 +311,6 @@ function Time({ form, set }: StepProps) {
         <Button variant="secondary" size="sm" onClick={() => set({ busy: [...busy, { start: isoDate(), end: isoDate(), label: '' }] })}>
           <Plus className="h-3.5 w-3.5" /> Add busy dates
         </Button>
-      </Section>
-      <Section title="When do you usually study?">
-        <Segmented value={form.study_time ?? 'evening'} onChange={(study_time) => set({ study_time })} label="Study time" options={[
-          { value: 'morning', label: 'Morning' }, { value: 'afternoon', label: 'Afternoon' }, { value: 'evening', label: 'Evening' }, { value: 'night', label: 'Night' }]} />
       </Section>
     </>
   )

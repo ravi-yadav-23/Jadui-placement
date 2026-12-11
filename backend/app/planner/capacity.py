@@ -103,3 +103,20 @@ def _suggestion(shortfall: int, learning_days: list[tuple[date, int]], target: d
     later = target + timedelta(days=math.ceil(shortfall / per_day))
     return (f"To fit everything, add about {extra_hours:g} hours per week, "
             f"or move your target date to {later:%d %b %Y}.")
+
+
+MAX_EXTRA_PER_DAY = 180   # beyond 3 extra hours a day, adding time isn't a realistic choice
+
+
+def fit_options(shortfall: int, learning_days: list[tuple[date, int]], target: date,
+                factor: float) -> tuple[int | None, date]:
+    """Two ways to find `shortfall` more minutes: study a little more on each study day (in stated minutes, rounded
+    up to 15), or move the target date later (by the days that time takes, plus the revision window that grows
+    with it)."""
+    study_days = [m for _, m in learning_days if m > 0]
+    per_day = sum(study_days) / max(len(learning_days), 1)
+    later = target + timedelta(days=max(7, math.ceil(shortfall / max(per_day, 1) / 0.85)))
+    if not study_days:
+        return None, later
+    extra = math.ceil(shortfall / factor / len(study_days) / 15) * 15
+    return (extra if extra <= MAX_EXTRA_PER_DAY else None), later

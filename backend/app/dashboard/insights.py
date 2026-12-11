@@ -107,7 +107,12 @@ def insights(*, today: date, tasks: list[dict], journey_: Journey | None, plan_r
                                      text=when, ask=f"My {label} interview score is {score}. How do I fix that this "
                                      "week with the time I have?", href="/dashboard/planner")))
 
-    if journey_ and journey_.time_percent - journey_.done_percent >= 15 and journey_.time_percent >= 10:
+    if journey_ and today > journey_.target_date:
+        found.append((0, Insight(
+            tone="info", title="Your plan reached its target date",
+            text="See what you got done, then add a few weeks or start a new plan.",
+            ask="My study plan just ended. What should I focus on next?", href="/dashboard/planner")))
+    elif journey_ and journey_.time_percent - journey_.done_percent >= 15 and journey_.time_percent >= 10:
         found.append((2, Insight(
             tone="warning", title=f"{journey_.time_percent}% of your time has passed, {journey_.done_percent}% "
                                   "of the plan is done",

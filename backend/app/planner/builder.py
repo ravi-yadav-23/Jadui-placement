@@ -17,6 +17,7 @@ from app.planner.capacity import (
     feasibility,
     final_window_days,
     fit,
+    fit_options,
     topic_demand,
     usable_for_learning,
 )
@@ -35,7 +36,8 @@ def start_factor(profile: PlannerProfile) -> float:
 
 
 def session_length(profile: PlannerProfile) -> int:
-    if "motivation" in profile.blockers:
+    """"I lose motivation" and "my phone distracts me": no sitting longer than 45 minutes."""
+    if {"motivation", "distractions"} & set(profile.blockers):
         return min(profile.session_minutes, MOTIVATION_SESSION)
     return profile.session_minutes
 
@@ -121,10 +123,15 @@ def schedule_topics(profile: PlannerProfile, topics: list[PlanTopic], weights: d
 
     settings = Settings(weights=weights, language=LANGUAGES[profile.language], minutes_per_problem=per_problem,
                         level=profile.level, reserved=reserved or {}, session=session_length(profile),
-                        review_offsets=offsets)
+                        review_offsets=offsets, guided="dont_know_what" in profile.blockers)
     schedule = build_schedule(topics, calendar, final_days, settings)
     must_left = [t for t in topics if t.topic_id in schedule.unscheduled and t.priority == "must"]
     feasible.on_track = not must_left
+    feasible.must_left = [t.title for t in must_left]
+    shortfall = max(feasible.demand_minutes - feasible.capacity_minutes,
+                    sum(topic_demand(t, len(offsets)) for t in must_left))
+    if shortfall > 0:
+        feasible.extra_minutes_per_day, feasible.later_target = fit_options(shortfall, learning, target, factor)
     return BuiltPlan(start, target, topics, schedule, allocation(topics, weights), feasible, weights,
                      sum(m for _, m in calendar))
 

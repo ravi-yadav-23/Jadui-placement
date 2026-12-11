@@ -25,14 +25,14 @@ def test_curriculum_and_weights_load_and_validate():
 # ---------- Personalisation (§4) ----------
 
 def test_subject_mix_depends_on_level_company_and_year():
-    service = subject_weights(profile(company_types=["service"]))
+    service = subject_weights(profile(company_types=["service"], goal="placement"))
     assert service["aptitude"] == 0.25 and "lld" not in service
-    first_year = subject_weights(profile(year=1))
+    first_year = subject_weights(profile(year=1, goal="placement"))
     assert "os" not in first_year and "cn" not in first_year and first_year["dsa"] == 0.5
     senior = subject_weights(profile(status="professional", experience_years=4, target_level="senior",
                                      year=None, goal=None))
     assert max(senior, key=senior.get) == "hld"
-    mixed = subject_weights(profile(company_types=["service", "product"]))
+    mixed = subject_weights(profile(company_types=["service", "product"], goal="placement"))
     assert mixed["dsa"] == pytest.approx((0.25 + 0.38) / 2)
 
 

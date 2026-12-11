@@ -86,6 +86,8 @@ def candidate_facts(profile: PlannerProfile, weeks: float) -> dict:
     if profile.status == "student":
         facts["year_of_study"] = profile.year
         facts["goal"] = profile.goal
+        if profile.graduation:
+            facts["graduating"] = profile.graduation
     if profile.status == "professional":
         facts["experience_years"] = profile.experience_years
         facts["current_role"] = profile.current_role

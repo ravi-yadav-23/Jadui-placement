@@ -47,13 +47,21 @@ export function WeekView({ readOnly = false, placeholder }: { readOnly?: boolean
           </Card>
         )
       })}
-      <PastDays today={today} />
+      <PastDays today={today} readOnly={readOnly} />
     </div>
   )
 }
 
-/** The last 7 days, collapsed: what was done and what was missed (and moved), so a day never just disappears. */
-function PastDays({ today }: { today: string }) {
+/**
+ * The last 7 days, collapsed: what was done and what was missed (and moved), so a day never just disappears.
+ * The last LATE_DAYS days can still be ticked: "I did it, I just didn't tick it".
+ */
+const LATE_DAYS = 3
+const stillOpen = (t: PlanTask) => {
+  const d = t.details as { dropped?: boolean; set_aside?: boolean }
+  return !d.dropped && !d.set_aside
+}
+function PastDays({ today, readOnly }: { today: string; readOnly: boolean }) {
   const [open, setOpen] = useState(false)
   const start = addDays(today, -7)
   const end = addDays(today, -1)
@@ -85,7 +93,13 @@ function PastDays({ today }: { today: string }) {
                     <ChevronDown className="h-4 w-4 text-fg-subtle transition-transform group-open:rotate-180" aria-hidden />
                   </span>
                 </summary>
-                <ul className="mt-1 divide-y divide-border">{items.map((t) => <TaskRow key={t.id} task={t} readOnly />)}</ul>
+                {!readOnly && day >= addDays(today, -LATE_DAYS) && missed.some(stillOpen) && (
+                  <p className="mt-1 text-xs text-fg-subtle">Did some of these after all? Tick them and the plan takes that work back out of the coming days.</p>
+                )}
+                <ul className="mt-1 divide-y divide-border">{items.map((t) => {
+                  const lateOk = !readOnly && day >= addDays(today, -LATE_DAYS)
+                  return <TaskRow key={t.id} task={t} readOnly={!lateOk} late={lateOk} />
+                })}</ul>
               </details>
             )
           })}

@@ -6,7 +6,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { api, ApiError } from '@/lib/api/client'
 import { readSnapshot, removeSnapshot, writeSnapshot } from '@/lib/snapshot'
 import { isoDate } from '@/lib/utils'
-import type { CheckinRequest, PlanDetail, PlannerProfile, PlanPreview, PlanTask, ProfileResponse } from '@/lib/api/types'
+import type { CheckinRequest, PlanAdjust, PlanDetail, PlannerProfile, PlanPreview, PlanTask, ProfileResponse } from '@/lib/api/types'
 
 export const plannerKeys = {
   profile: ['planner-profile'] as const,
@@ -103,6 +103,49 @@ export function useCreatePlan() {
       client.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
+}
+
+/** New answers for the SAME plan: ticked work, finished topics and history are kept; the coming days re-plan. */
+export function useUpdatePlan() {
+  const client = useQueryClient()
+  const invalidate = useInvalidatePlanner()
+  return useMutation({
+    mutationFn: (profile: PlannerProfile) => api<PlanDetail>('/plans/current', { method: 'PUT', body: JSON.stringify(profile) }),
+    onSuccess: (plan) => {
+      client.setQueryData(plannerKeys.plan, plan)
+      seedWeek(client, plan)
+      invalidate()
+      client.invalidateQueries({ queryKey: plannerKeys.profile })
+    },
+  })
+}
+
+/** One-click changes: a new target date, or more minutes a day. Progress is kept. */
+export function useAdjustPlan() {
+  const client = useQueryClient()
+  const invalidate = useInvalidatePlanner()
+  return useMutation({
+    mutationFn: (change: PlanAdjust) => api<PlanDetail>('/plans/current', { method: 'PATCH', body: JSON.stringify(change) }),
+    onSuccess: (plan) => { client.setQueryData(plannerKeys.plan, plan); invalidate(); client.invalidateQueries({ queryKey: plannerKeys.profile }) },
+  })
+}
+
+/** "Leave them out": stop asking about what doesn't fit (until that changes). */
+export function useFitSeen() {
+  const invalidate = useInvalidatePlanner()
+  return useMutation({ mutationFn: () => api<PlanDetail>('/plans/current/fit/seen', { method: 'POST' }), onSuccess: invalidate })
+}
+
+/** Drop every missed task the catch-up card shows: their work stops coming back. */
+export function useDropMissed() {
+  const invalidate = useInvalidatePlanner()
+  return useMutation({ mutationFn: () => api<PlanDetail>('/plans/current/catch-up/drop', { method: 'POST' }), onSuccess: invalidate })
+}
+
+/** Drop one task's work from the plan. */
+export function useDropTask() {
+  const invalidate = useInvalidatePlanner()
+  return useMutation({ mutationFn: (id: string) => api<PlanDetail>(`/tasks/${id}/drop`, { method: 'POST' }), onSuccess: invalidate })
 }
 
 export function useUpdateTask() {

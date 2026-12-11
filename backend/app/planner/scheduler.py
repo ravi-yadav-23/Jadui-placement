@@ -16,6 +16,7 @@ Same input -> same output, so plans are testable and explainable. Nothing here c
 
 from __future__ import annotations
 
+import math
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -33,6 +34,8 @@ LONG_SUBJECTS = set(LONG_SESSION)
 REVIEWABLE = {"dsa", "os", "dbms", "cn", "oop"}
 CS_SUBJECTS = ["os", "dbms", "cn", "oop"]
 CS_LABELS = {"os": "OS", "dbms": "DBMS", "cn": "Computer Networks", "oop": "OOP"}
+GUIDED_HOW = ("Open the first resource and go through the topics listed above in order. Stop 10 minutes early and "
+              "write three lines from memory: what it is, when it's used, one example.")
 
 
 @dataclass
@@ -55,6 +58,7 @@ class Unit:
     learn_left: int
     practice_done: int = 0   # DSA practice minutes already placed (to pick the next suggested problems)
     sessions: int = 0
+    first_part: int | None = None   # "part N" of the first session placed in this schedule
 
 
 @dataclass
@@ -83,6 +87,7 @@ class Settings:
     reserved: dict[date, int] = field(default_factory=dict)   # minutes already taken by pinned tasks
     session: int = DEFAULT_SESSION   # longest sitting you asked for
     review_offsets: tuple[int, ...] = REVIEW_OFFSETS
+    guided: bool = False             # "I don't know what to study next": every session says how to run it
 
     def session_for(self, subject: str) -> int:
         if subject in LONG_SESSION:
@@ -210,7 +215,10 @@ def _next_session(unit: Unit, room: int, settings: Settings):
         if size < min(MIN_SESSION, unit.learn_left):
             return None
         _cover(details, topic, topic.learn_minutes - unit.learn_left, size, topic.learn_minutes)
-        part = f" (part {unit.sessions + 1})" if topic.learn_minutes > settings.session else ""
+        if settings.guided and "how" not in details:
+            details["how"] = GUIDED_HOW
+        part = f" (part {_part(unit, topic.learn_minutes - unit.learn_left, settings.session)})" \
+            if topic.learn_minutes > settings.session else ""
         unit.learn_left -= size
         return ("learn", "dsa", topic.topic_id, f"Learn: {topic.title}{part}", size, details)
 
@@ -229,9 +237,20 @@ def _next_session(unit: Unit, room: int, settings: Settings):
     kind = {"projects": "project", "lld": "practice", "aptitude": "practice"}.get(topic.subject, "learn")
     if topic.details.get("interview"):
         kind = "mock"
-    part = f" (part {unit.sessions + 1})" if topic.planned_minutes > longest else ""
+    part = f" (part {_part(unit, topic.planned_minutes - unit.remaining, longest)})" \
+        if topic.planned_minutes > longest else ""
     _cover(details, topic, topic.planned_minutes - unit.remaining, size, topic.planned_minutes)
+    if settings.guided and kind == "learn" and "how" not in details:
+        details["how"] = GUIDED_HOW
     return (kind, topic.subject, topic.topic_id, topic.title + part, size, details)
+
+
+def _part(unit: Unit, done: int, session: int) -> int:
+    """Session number within a topic. Work finished before this (re-)plan counts too, so "part 2" doesn't turn back
+    into "part 1" after a re-plan."""
+    if unit.first_part is None:
+        unit.first_part = math.ceil(max(done, 0) / max(session, 1)) + 1 - unit.sessions
+    return unit.first_part + unit.sessions
 
 
 def _cover(details: dict, topic: PlanTopic, start: int, size: int, span: int) -> None:

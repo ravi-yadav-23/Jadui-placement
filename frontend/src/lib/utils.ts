@@ -37,9 +37,19 @@ export function timeAgo(iso: string) {
   return formatDay(iso)
 }
 
-/** Local date as YYYY-MM-DD (not UTC, so "today" matches the user's calendar). */
-export function isoDate(d = new Date()) {
+/** The planner's clock: India time, the same "today" the server plans with (APP_UTC_OFFSET_MINUTES). */
+const APP_UTC_OFFSET_MINUTES = 330
+
+/**
+ * A date as YYYY-MM-DD. With no argument: today in India time, so "Today" on the page is the day the server planned
+ * as today wherever the browser is. With a date: that date's own calendar day.
+ */
+export function isoDate(d?: Date) {
   const pad = (n: number) => String(n).padStart(2, '0')
+  if (!d) {
+    const app = new Date(Date.now() + APP_UTC_OFFSET_MINUTES * 60_000)
+    return `${app.getUTCFullYear()}-${pad(app.getUTCMonth() + 1)}-${pad(app.getUTCDate())}`
+  }
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 

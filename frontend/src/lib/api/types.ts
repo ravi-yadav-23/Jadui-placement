@@ -47,6 +47,8 @@ export type WeekMilestone = Schemas['WeekMilestone']
 export type Feasibility = Schemas['Feasibility']
 export type CheckinRequest = Schemas['CheckinRequest']
 export type PlannerOverview = Schemas['PlannerOverview']
+export type PlanEnd = Schemas['PlanEnd']
+export type PlanAdjust = Schemas['PlanAdjust']
 
 // Dashboard + coach (v2)
 export type DashboardOverview = Schemas['DashboardOverview']

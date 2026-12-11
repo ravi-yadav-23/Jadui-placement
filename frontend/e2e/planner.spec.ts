@@ -58,3 +58,26 @@ test('coach answers from the plan and its action button works', async ({ page })
   await reply.getByTestId('coach-action').filter({ hasText: 'Open planner' }).click()
   await expect(page).toHaveURL(/\/dashboard\/planner/)
 })
+
+test('editing answers updates the same plan and keeps ticked work', async ({ page }) => {
+  const runWizard = async () => {
+    await page.goto('/dashboard/planner/setup')
+    await expect(page.getByRole('heading', { name: 'About you' })).toBeVisible()
+    for (let step = 0; step < 6; step++) await page.getByTestId('wizard-next').click()
+    await expect(page.getByTestId('plan-preview')).toBeVisible()
+  }
+  await runWizard()                                    // make sure there is a plan (create or update)
+  await page.getByTestId('create-plan').click()
+  await expect(page).toHaveURL(/\/dashboard\/planner$/)
+  await expect(page.getByTestId('tailoring-pending')).toBeHidden({ timeout: 15_000 })
+  const firstBox = () => page.getByTestId('today-block').getByTestId('task-row').first().getByRole('checkbox')
+  await firstBox().check()
+  await expect(firstBox()).toBeChecked()
+
+  await runWizard()
+  await expect(page.getByTestId('plan-mode')).toContainText('keeps your progress')
+  await expect(page.getByTestId('create-plan')).toHaveText(/Update my plan/)
+  await page.getByTestId('create-plan').click()
+  await expect(page).toHaveURL(/\/dashboard\/planner$/)
+  await expect(firstBox()).toBeChecked()               // the ticked task survived the edit
+})

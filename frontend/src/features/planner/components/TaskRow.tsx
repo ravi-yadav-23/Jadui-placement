@@ -2,19 +2,19 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { BookOpen, CalendarClock, ChevronDown, ExternalLink, Mic, PlayCircle, SkipForward, Undo2 } from 'lucide-react'
+import { BookOpen, CalendarClock, ChevronDown, ExternalLink, Mic, PlayCircle, SkipForward, Undo2, XCircle } from 'lucide-react'
 
 import { Badge, Button, Dialog, Field, Input, Notice } from '@/components/ui'
 import type { PlanTask } from '@/lib/api/types'
 import { cn, formatMinutes, formatWeekday, isoDate } from '@/lib/utils'
-import { useMoveTask, useUpdateTask } from '../hooks'
+import { useDropTask, useMoveTask, useUpdateTask } from '../hooks'
 import { KINDS, subjectLabel } from '../labels'
 import { useAuth } from '@/features/auth/AuthProvider'
 
 type Resource = { title: string; url: string; kind?: 'video' | 'written' }
 type Details = {
   problems?: string[]; resource?: Resource; resources?: Resource[]; how?: string; missed?: boolean; pinned?: boolean
-  carried_from?: string; day_off?: boolean
+  carried_from?: string; day_off?: boolean; late?: boolean; dropped?: boolean; set_aside?: boolean
   interview?: { track: string; topics?: string[] }
   covers?: { title: string; flag?: 'focus' | 'review' }[]
   added_because?: string
@@ -26,13 +26,18 @@ export function interviewHref(interview: { track: string; topics?: string[] }) {
   return `/dashboard/interview?${params}`
 }
 
-/** One task: checkbox, title, subject/kind/time, and details (problems, resource, mock interview link). */
-export function TaskRow({ task, readOnly: locked = false }: { task: PlanTask; readOnly?: boolean }) {
+/**
+ * One task: checkbox, title, subject/kind/time, and details (problems, resource, mock interview link).
+ * `late`: a task from the last few days. It can still be ticked ("I did it yesterday"), and the plan then takes the
+ * work it had moved to later days back out.
+ */
+export function TaskRow({ task, readOnly: locked = false, late = false }: { task: PlanTask; readOnly?: boolean; late?: boolean }) {
   const { demo } = useAuth()
   const readOnly = locked || demo   // nothing can be ticked in the demo account
   const update = useUpdateTask()
   const [open, setOpen] = useState(false)
   const [moving, setMoving] = useState(false)
+  const [dropping, setDropping] = useState(false)
   // Optimistic status: the checkbox responds instantly; it rolls back if the request fails.
   const [status, setStatus] = useState(task.status)
   useEffect(() => { setStatus(task.status) }, [task.status])
@@ -43,14 +48,16 @@ export function TaskRow({ task, readOnly: locked = false }: { task: PlanTask; re
   const details = task.details as Details
   const done = status === 'done'
   const skipped = status === 'skipped'
+  const gone = Boolean(details.dropped || details.set_aside)
+  const canTick = !readOnly && !gone && (late || !skipped)
   const hasDetails = Boolean(details.problems?.length || details.resource || details.how || details.interview
     || details.covers?.length)
 
   return (
     <li className="group" data-testid="task-row">
       <div className="flex items-start gap-3 py-2.5">
-        <input type="checkbox" checked={done} disabled={readOnly || skipped}
-          onChange={() => setTo(done ? 'todo' : 'done')}
+        <input type="checkbox" checked={done} disabled={!canTick}
+          onChange={() => setTo(done ? (late ? 'skipped' : 'todo') : 'done')}
           aria-label={done ? `Mark "${task.title}" as not done` : `Mark "${task.title}" as done`}
           className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded accent-[rgb(var(--primary))]" />
         <div className="min-w-0 flex-1">
@@ -65,9 +72,12 @@ export function TaskRow({ task, readOnly: locked = false }: { task: PlanTask; re
             <span>{KINDS[task.kind]}</span>
             <span aria-hidden>·</span>
             <span className="tabular">{formatMinutes(task.minutes)}</span>
-            {details.missed && <Badge tone="warning">{details.day_off ? 'Day off: moved' : 'Missed: moved to later days'}</Badge>}
+            {details.dropped && <Badge>Dropped from the plan</Badge>}
+            {details.set_aside && !details.dropped && <Badge>Set aside: missed three times</Badge>}
+            {details.missed && !gone && <Badge tone="warning">{details.day_off ? 'Day off: moved' : 'Missed: moved to later days'}</Badge>}
+            {details.late && done && <Badge tone="success">Done late</Badge>}
             {details.carried_from && status === 'todo' && <Badge tone="primary" data-testid="carried">Moved from {formatWeekday(details.carried_from)}</Badge>}
-            {skipped && !details.missed && <Badge>Skipped</Badge>}
+            {skipped && !details.missed && !gone && <Badge>Skipped</Badge>}
             {details.pinned && <Badge>Moved</Badge>}
           </div>
           {!!details.covers?.length && !open && (
@@ -81,13 +91,18 @@ export function TaskRow({ task, readOnly: locked = false }: { task: PlanTask; re
           <div className="flex shrink-0 gap-0.5 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
             <IconButton label="Move to another day" onClick={() => setMoving(true)}><CalendarClock className="h-4 w-4" /></IconButton>
             <IconButton label="Skip" onClick={() => setTo('skipped')}><SkipForward className="h-4 w-4" /></IconButton>
+            <IconButton label="Remove from plan" onClick={() => setDropping(true)}><XCircle className="h-4 w-4" /></IconButton>
           </div>
         )}
-        {!readOnly && skipped && !details.missed && (
+        {!readOnly && !late && skipped && !details.missed && !gone && (
           <IconButton label="Undo skip" onClick={() => setTo('todo')}><Undo2 className="h-4 w-4" /></IconButton>
+        )}
+        {!readOnly && late && skipped && details.missed && !gone && (
+          <IconButton label="Remove from plan" onClick={() => setDropping(true)}><XCircle className="h-4 w-4" /></IconButton>
         )}
       </div>
       {moving && <MoveDialog task={task} onClose={() => setMoving(false)} />}
+      {dropping && <DropDialog task={task} onClose={() => setDropping(false)} />}
     </li>
   )
 }
@@ -154,6 +169,24 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
       className="rounded p-1.5 text-fg-subtle hover:bg-subtle hover:text-fg">
       {children}
     </button>
+  )
+}
+
+function DropDialog({ task, onClose }: { task: PlanTask; onClose: () => void }) {
+  const drop = useDropTask()
+  return (
+    <Dialog open onClose={onClose} title="Remove this from your plan?" description={task.title}
+      footer={<>
+        <Button variant="secondary" onClick={onClose}>Keep it</Button>
+        <Button loading={drop.isPending} onClick={() => drop.mutate(task.id, { onSuccess: onClose })}>Remove</Button>
+      </>}>
+      <p className="text-sm text-fg-muted">
+        {task.kind === 'review'
+          ? 'This review counts as done and the next one comes later as usual.'
+          : `Its ${formatMinutes(task.minutes)} of work leaves the plan and won't be moved to another day. The rest of the topic stays.`}
+      </p>
+      {drop.error && <Notice className="mt-3">{drop.error.message}</Notice>}
+    </Dialog>
   )
 }
 

@@ -275,3 +275,30 @@ How it works:
       `--fake` for a dry run) and commit the new `fixture.json`. To re-render the resume PDFs from the HTML, print
       them to PDF (A4) as `backend/app/demo/data/resume-v1.pdf` / `resume-v2.pdf`.
 - [ ] The first demo visit after deploy replaces whatever the demo user had before (including its old resume file).
+
+## Planner phase 1: stop losing work (2026-12-11)
+
+Done (from the planner audit report, phase 1):
+- **Edit answers keeps your progress.** "Edit answers" now updates the same plan (`PUT /plans/current`): finished
+  topics, ticked tasks and history stay; only the coming days re-plan. "Start over with a new plan" is still offered
+  on the last step (and `POST /plans` still archives).
+- **No double load after a mid-day re-plan.** Once you've ticked or skipped something today, a re-plan, check-in or
+  break change leaves today alone and plans from tomorrow.
+- **Late ticks.** Tasks from the last 3 days can be ticked in "Last 7 days"; the plan then takes the moved work back
+  out. Un-ticking makes it missed again.
+- **Drop work.** "Remove from plan" on any open or missed task, and "Drop the missed work" on the catch-up card. Work
+  missed three times in a row is set aside automatically instead of moving again, and the card says so.
+- **End of plan.** After the target date: a summary card (time studied, topics, mocks) with "Add 2 more weeks", "Add
+  4 weeks" or "Start a new plan". The dashboard says the plan ended instead of "0 days left".
+- **Doesn't fit → choices.** When must-have topics no longer fit (or topics get cut), the planner shows them with
+  one-click "Study N min more a day", "Move the date to …" or "Leave them out" (`PATCH /plans/current`).
+- **Answers that did nothing now count:** named target companies add their kind of interview (TCS → aptitude,
+  Google → harder DSA); the internship goal adds a little DSA time; "my phone distracts me" caps sittings at 45 min;
+  "I don't know what to study next" adds a step-by-step line to every learning session; graduation goes to the AI
+  tailoring. The study-time question was removed (nothing used it).
+- **Smaller fixes:** a skipped review stays due (it no longer counts as done); AI tailoring that lands after you
+  ticked something is now applied with your progress kept (the card no longer describes changes that weren't made);
+  "part N" titles no longer restart at part 1 after a re-plan; the page's "today" is India time, like the server's.
+
+Not done yet (phase 2 of the report): learning your real task times and difficulty, re-planning on every event,
+mock scores beyond OS/DBMS/CN/OOP feeding the plan, an "on track for" forecast, coach tools that change hours/date.

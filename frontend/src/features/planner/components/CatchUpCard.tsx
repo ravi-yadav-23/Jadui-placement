@@ -7,7 +7,7 @@ import { CalendarOff, History, Moon } from 'lucide-react'
 import { Button, Card, Dialog, Notice } from '@/components/ui'
 import type { CatchUp, PlanTask } from '@/lib/api/types'
 import { formatDay, formatMinutes } from '@/lib/utils'
-import { useCatchUpSeen, useDayOff } from '../hooks'
+import { useCatchUpSeen, useDayOff, useDropMissed } from '../hooks'
 import { useAuth } from '@/features/auth/AuthProvider'
 
 function range(first: string, last: string) {
@@ -21,6 +21,8 @@ function range(first: string, last: string) {
 export function CatchUpCard({ catchUp, onTrack, compact = false }: { catchUp: CatchUp; onTrack?: boolean; compact?: boolean }) {
   const { demo } = useAuth()
   const seen = useCatchUpSeen()
+  const drop = useDropMissed()
+  const [confirmDrop, setConfirmDrop] = useState(false)
   if (demo) return null   // its buttons change the plan
   const tasks = `${catchUp.missed_tasks} task${catchUp.missed_tasks === 1 ? '' : 's'}`
   const title = catchUp.day_off
@@ -38,6 +40,11 @@ export function CatchUpCard({ catchUp, onTrack, compact = false }: { catchUp: Ca
         <div className="min-w-0 flex-1">
           <p className="font-medium">{title}</p>
           <p className="mt-0.5 text-sm text-fg-muted">{where}</p>
+          {catchUp.set_aside > 0 && (
+            <p className="mt-1 text-sm text-fg-muted">
+              {catchUp.set_aside} of them had already been moved twice, so they were set aside instead of piling up again.
+            </p>
+          )}
           {onTrack === false && !compact && (
             <p className="mt-1 text-sm text-fg-muted">
               Your plan is now behind. Add a little time or move your target date in{' '}
@@ -47,10 +54,22 @@ export function CatchUpCard({ catchUp, onTrack, compact = false }: { catchUp: Ca
           )}
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" variant="secondary" onClick={() => seen.mutate()} loading={seen.isPending}>Got it</Button>
+            {!compact && !catchUp.day_off && catchUp.missed_tasks > catchUp.set_aside && (
+              <Button size="sm" variant="ghost" onClick={() => setConfirmDrop(true)} data-testid="drop-missed">Drop the missed work</Button>
+            )}
             {compact && <Link href="/dashboard/planner" className="inline-flex h-8 items-center px-2 text-sm font-medium text-primary hover:underline">See the moved tasks</Link>}
           </div>
         </div>
       </div>
+      <Dialog open={confirmDrop} onClose={() => setConfirmDrop(false)} title="Drop the missed work?"
+        description="It leaves your plan and won't be moved to later days. Everything you've done stays."
+        footer={<>
+          <Button variant="secondary" onClick={() => setConfirmDrop(false)}>Keep it</Button>
+          <Button loading={drop.isPending} onClick={() => drop.mutate(undefined, { onSuccess: () => setConfirmDrop(false) })}>Drop it</Button>
+        </>}>
+        <p className="text-sm text-fg-muted">Useful when you&apos;ve covered it some other way, or it no longer matters for your target. Your coming days get lighter.</p>
+        {drop.error && <Notice className="mt-3">{drop.error.message}</Notice>}
+      </Dialog>
     </Card>
   )
 }

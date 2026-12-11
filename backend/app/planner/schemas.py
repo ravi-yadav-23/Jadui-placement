@@ -142,6 +142,10 @@ class Feasibility(BaseModel):
     cut: list[str] = Field(default_factory=list)       # titles of topics left out
     suggestion: str | None = None
     on_track: bool = True          # updated as the plan rolls forward
+    # Ways to make everything fit, offered as one-click choices instead of silently leaving topics out
+    must_left: list[str] = Field(default_factory=list)   # must-have topics that don't fit before the target date
+    extra_minutes_per_day: int | None = None             # add this much a day ...
+    later_target: date | None = None                     # ... or move the target date to this day
 
 
 class Phase(BaseModel):
@@ -265,8 +269,18 @@ class CatchUp(BaseModel):
     last_day: date
     day_off: bool = False          # every missed task was moved with "I can't study today"
     moved_tasks: int = 0           # upcoming tasks labelled "moved from ..."
+    set_aside: int = 0             # tasks missed three times in a row, set aside so they don't pile up
     first_moved: date | None = None
     last_moved: date | None = None
+
+
+class PlanEnd(BaseModel):
+    """What the plan added up to, shown once its target date has passed."""
+    studied_minutes: int
+    topics_done: int
+    topics_total: int
+    mock_interviews: int
+    best_score: int | None = None
 
 
 class PlanDetail(PlanPreview):
@@ -284,6 +298,8 @@ class PlanDetail(PlanPreview):
     upcoming_tasks: list[TaskOut] = Field(default_factory=list)  # yesterday..+7 days, so the page needs one request
     catch_up: CatchUp | None = None
     busy: list[BusyRange] = Field(default_factory=list)        # breaks (exams, travel) from today on
+    ended: PlanEnd | None = None                               # set once the target date has passed
+    fit_choice_due: bool = False                               # things don't fit and you haven't chosen what to do
 
 
 class BusyUpdate(BaseModel):
@@ -310,6 +326,14 @@ class TaskUpdate(BaseModel):
 
 class TaskMove(BaseModel):
     date: date
+
+
+class PlanAdjust(BaseModel):
+    """One-click changes to the active plan (the rest of your answers stay as they are)."""
+    target_date: date | None = None
+    weekday_hours: float | None = Field(None, ge=0, le=8)
+    weekend_hours: float | None = Field(None, ge=0, le=10)
+    add_minutes_per_day: int | None = Field(None, ge=5, le=180)   # on top of both weekday and weekend hours
 
 
 class CheckinRequest(BaseModel):

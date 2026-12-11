@@ -1189,6 +1189,150 @@
             "HTTPBearer": []
           }
         ]
+      },
+      "put": {
+        "tags": [
+          "planner-v2"
+        ],
+        "summary": "Update Plan",
+        "description": "New answers for the SAME plan: progress, finished topics and past tasks are kept; the coming days re-plan.\n(POST /plans starts a fresh plan instead.)",
+        "operationId": "update_plan_api_v2_plans_current_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlannerProfile"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "planner-v2"
+        ],
+        "summary": "Adjust Plan",
+        "description": "One-click changes: move the target date, or study more each day. Progress is kept.",
+        "operationId": "adjust_plan_api_v2_plans_current_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanAdjust"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v2/plans/current/fit/seen": {
+      "post": {
+        "tags": [
+          "planner-v2"
+        ],
+        "summary": "Fit Seen",
+        "description": "\"Leave them out\": accept what doesn't fit; asked again only if that changes.",
+        "operationId": "fit_seen_api_v2_plans_current_fit_seen_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDetail"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v2/plans/current/catch-up/drop": {
+      "post": {
+        "tags": [
+          "planner-v2"
+        ],
+        "summary": "Drop Missed",
+        "description": "Drop every missed task the catch-up card shows: their work isn't moved to later days any more.",
+        "operationId": "drop_missed_api_v2_plans_current_catch_up_drop_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDetail"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v2/plans/current/tasks": {
@@ -1480,6 +1624,54 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TaskOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/tasks/{task_id}/drop": {
+      "post": {
+        "tags": [
+          "planner-v2"
+        ],
+        "summary": "Drop Task",
+        "description": "Drop this task's work from the plan (it won't come back); the coming days re-plan.",
+        "operationId": "drop_task_api_v2_tasks__task_id__drop_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDetail"
                 }
               }
             }
@@ -2576,6 +2768,11 @@
             "title": "Moved Tasks",
             "default": 0
           },
+          "set_aside": {
+            "type": "integer",
+            "title": "Set Aside",
+            "default": 0
+          },
           "first_moved": {
             "anyOf": [
               {
@@ -3593,6 +3790,36 @@
             "type": "boolean",
             "title": "On Track",
             "default": true
+          },
+          "must_left": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Must Left"
+          },
+          "extra_minutes_per_day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra Minutes Per Day"
+          },
+          "later_target": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Later Target"
           }
         },
         "type": "object",
@@ -4916,6 +5143,64 @@
         ],
         "title": "PhaseText"
       },
+      "PlanAdjust": {
+        "properties": {
+          "target_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          },
+          "weekday_hours": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 8.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekday Hours"
+          },
+          "weekend_hours": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekend Hours"
+          },
+          "add_minutes_per_day": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 180.0,
+                "minimum": 5.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Add Minutes Per Day"
+          }
+        },
+        "type": "object",
+        "title": "PlanAdjust",
+        "description": "One-click changes to the active plan (the rest of your answers stay as they are)."
+      },
       "PlanDetail": {
         "properties": {
           "start_date": {
@@ -5049,6 +5334,21 @@
             },
             "type": "array",
             "title": "Busy"
+          },
+          "ended": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanEnd"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fit_choice_due": {
+            "type": "boolean",
+            "title": "Fit Choice Due",
+            "default": false
           }
         },
         "type": "object",
@@ -5068,6 +5368,46 @@
           "study_time"
         ],
         "title": "PlanDetail"
+      },
+      "PlanEnd": {
+        "properties": {
+          "studied_minutes": {
+            "type": "integer",
+            "title": "Studied Minutes"
+          },
+          "topics_done": {
+            "type": "integer",
+            "title": "Topics Done"
+          },
+          "topics_total": {
+            "type": "integer",
+            "title": "Topics Total"
+          },
+          "mock_interviews": {
+            "type": "integer",
+            "title": "Mock Interviews"
+          },
+          "best_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "studied_minutes",
+          "topics_done",
+          "topics_total",
+          "mock_interviews"
+        ],
+        "title": "PlanEnd",
+        "description": "What the plan added up to, shown once its target date has passed."
       },
       "PlanPreview": {
         "properties": {

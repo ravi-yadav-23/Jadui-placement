@@ -11,6 +11,7 @@ import Link from 'next/link'
 import { formatDay } from '@/lib/utils'
 import { UpdatingBadge } from '@/components/ui/UpdatingBadge'
 import { CatchUpCard } from '@/features/planner/components/CatchUpCard'
+import { FitCard, PlanEndCard } from '@/features/planner/components/PlanChoices'
 import { useAuth } from '@/features/auth/AuthProvider'
 
 type Tab = 'week' | 'roadmap' | 'progress'
@@ -46,7 +47,8 @@ function Planner() {
   return (
     <>
       <PageHeader title="Planner"
-        description={<>Target {formatDay(data.target_date)} · {data.hours_per_week} h/week usable {data.feasibility.on_track
+        description={<>Target {formatDay(data.target_date)} · {data.hours_per_week} h/week usable {data.ended
+          ? <Badge className="ml-1">Ended</Badge> : data.feasibility.on_track
           ? <Badge tone="success" className="ml-1">On track</Badge> : <Badge tone="warning" className="ml-1">Behind</Badge>}</>}
         actions={demo ? <span className="text-xs text-fg-subtle" data-testid="demo-note">Demo: re-planning and editing are switched off</span> : <>
           {saved && <UpdatingBadge />}
@@ -55,7 +57,9 @@ function Planner() {
           </Button>
           <ButtonLink href="/dashboard/planner/setup" variant="secondary" size="sm"><SlidersHorizontal className="h-3.5 w-3.5" /> Edit answers</ButtonLink>
         </>} />
-      {data.catch_up && !saved && !demo && <div className="mb-6"><CatchUpCard catchUp={data.catch_up} onTrack={data.feasibility.on_track} /></div>}
+      {data.ended && !saved && !demo && <div className="mb-6"><PlanEndCard plan={data} /></div>}
+      {data.catch_up && !saved && !demo && <div className="mb-6"><CatchUpCard catchUp={data.catch_up} onTrack={data.feasibility.on_track || data.fit_choice_due} /></div>}
+      {data.fit_choice_due && !saved && !demo && <div className="mb-6"><FitCard plan={data} /></div>}
       {data.checkin_due && !saved && !demo && <div className="mb-6"><CheckinCard /></div>}
       {data.tailoring?.status === 'pending' && tab === 'week' && <div className="mb-6"><TailoringCard plan={data} /></div>}
       {!!data.new_gaps?.length && !demo && (

@@ -35,8 +35,28 @@ BOOST = 0.05                      # share added for a worry or an interview sign
 WORRY_SUBJECTS = {"dsa": ["dsa"], "cs": CS_SUBJECTS, "design": ["lld", "hld"], "aptitude": ["aptitude"],
                   "communication": ["practice"], "projects": ["projects"]}
 DEPTHS = {"service": {"core"}, "product": {"core", "deep"}, "top_product": {"core", "deep", "extra"}}
+# Companies you name add their kind of interview to your plan (a TCS target brings aptitude, a Google target harder
+# DSA), even if you only ticked one company type. Matched on lower-case words in what you typed.
+COMPANY_KINDS = {
+    "service": ["tcs", "infosys", "wipro", "cognizant", "accenture", "capgemini", "hcl", "tech mahindra",
+                "lti", "ltimindtree", "mindtree", "mphasis", "deloitte", "ibm", "hexaware", "zensar", "persistent"],
+    "top_product": ["google", "amazon", "microsoft", "meta", "facebook", "apple", "netflix", "uber", "atlassian",
+                    "salesforce", "adobe", "linkedin", "goldman", "de shaw", "d. e. shaw", "nvidia", "oracle",
+                    "flipkart", "walmart", "intuit", "servicenow", "rubrik", "databricks"],
+}
 STUCK_HINT = ("Time-box each problem to 25 minutes. Stuck? Read only the approach, close it, and write the code "
               "yourself. Mark the problem to retry in a week.")
+
+
+def company_types(profile: PlannerProfile) -> list[str]:
+    """The company types you ticked, plus the types of the companies you named."""
+    out = list(profile.company_types)
+    for name in profile.target_companies:
+        text = f" {name.lower()} "
+        for kind, names in COMPANY_KINDS.items():
+            if kind not in out and any(f" {n} " in text or text.strip() == n for n in names):
+                out.append(kind)
+    return out
 
 
 def subject_weights(profile: PlannerProfile) -> dict[str, float]:
@@ -45,7 +65,7 @@ def subject_weights(profile: PlannerProfile) -> dict[str, float]:
     if profile.status == "student" and profile.year in (1, 2):
         row = weights["student_year"][profile.year]
     elif profile.level == "entry":
-        rows = [weights["entry"][c] for c in profile.company_types]
+        rows = [weights["entry"][c] for c in company_types(profile)]
         row = {s: sum(r.get(s, 0) for r in rows) / len(rows) for s in {s for r in rows for s in r}}
     else:
         row = weights[profile.level]
@@ -61,6 +81,8 @@ def _boosts(profile: PlannerProfile) -> list[list[str]]:
         groups.append(["dsa"])
     elif profile.interview_history == "interview_failed":  # cleared the test, lost in the room: more mocks
         groups.append(["practice"])
+    if profile.status == "student" and profile.goal == "internship":   # internship rounds are mostly coding
+        groups.append(["dsa"])
     return groups
 
 
@@ -79,9 +101,10 @@ def _boost(shares: dict[str, float], groups: list[list[str]]) -> dict[str, float
 
 
 def dsa_difficulty(profile: PlannerProfile) -> str:
-    if "top_product" in profile.company_types:
+    types = company_types(profile)
+    if "top_product" in types:
         return "top_product"
-    if "product" in profile.company_types or profile.level != "entry":
+    if "product" in types or profile.level != "entry":
         return "product"
     return "service"
 
@@ -90,7 +113,7 @@ def allowed_depths(profile: PlannerProfile) -> set[str]:
     """Subtopic depth by target: your most demanding company type decides; 1-3 yrs always get "deep" too."""
     if profile.status == "student" and profile.year in (1, 2):
         return {"core"}
-    depths = set().union(*(DEPTHS[c] for c in profile.company_types))
+    depths = set().union(*(DEPTHS[c] for c in company_types(profile)))
     if profile.level != "entry":
         depths.add("deep")
     return depths
@@ -114,7 +137,7 @@ def eligible(topic: Topic, profile: PlannerProfile) -> bool:
     """Does this topic apply to you at all (level, role, company type, project track, language basics)?"""
     if profile.level not in topic.levels or (topic.roles and profile.target_role not in topic.roles):
         return False
-    if topic.companies and not set(topic.companies) & set(profile.company_types):
+    if topic.companies and not set(topic.companies) & set(company_types(profile)):
         return False
     if topic.track and topic.track != project_track(profile):
         return False

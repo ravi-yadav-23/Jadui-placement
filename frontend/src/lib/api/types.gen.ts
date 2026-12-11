@@ -373,8 +373,57 @@ export interface paths {
          * @description The plan with progress, this week's tasks (`upcoming_tasks`) and new gaps; re-planned first if needed.
          */
         get: operations["current_api_v2_plans_current_get"];
-        put?: never;
+        /**
+         * Update Plan
+         * @description New answers for the SAME plan: progress, finished topics and past tasks are kept; the coming days re-plan.
+         *     (POST /plans starts a fresh plan instead.)
+         */
+        put: operations["update_plan_api_v2_plans_current_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Adjust Plan
+         * @description One-click changes: move the target date, or study more each day. Progress is kept.
+         */
+        patch: operations["adjust_plan_api_v2_plans_current_patch"];
+        trace?: never;
+    };
+    "/api/v2/plans/current/fit/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fit Seen
+         * @description "Leave them out": accept what doesn't fit; asked again only if that changes.
+         */
+        post: operations["fit_seen_api_v2_plans_current_fit_seen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/plans/current/catch-up/drop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Drop Missed
+         * @description Drop every missed task the catch-up card shows: their work isn't moved to later days any more.
+         */
+        post: operations["drop_missed_api_v2_plans_current_catch_up_drop_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -507,6 +556,26 @@ export interface paths {
         head?: never;
         /** Update Task */
         patch: operations["update_task_api_v2_tasks__task_id__patch"];
+        trace?: never;
+    };
+    "/api/v2/tasks/{task_id}/drop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Drop Task
+         * @description Drop this task's work from the plan (it won't come back); the coming days re-plan.
+         */
+        post: operations["drop_task_api_v2_tasks__task_id__drop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v2/tasks/{task_id}/move": {
@@ -960,6 +1029,11 @@ export interface components {
              * @default 0
              */
             moved_tasks: number;
+            /**
+             * Set Aside
+             * @default 0
+             */
+            set_aside: number;
             /** First Moved */
             first_moved?: string | null;
             /** Last Moved */
@@ -1288,6 +1362,12 @@ export interface components {
              * @default true
              */
             on_track: boolean;
+            /** Must Left */
+            must_left?: string[];
+            /** Extra Minutes Per Day */
+            extra_minutes_per_day?: number | null;
+            /** Later Target */
+            later_target?: string | null;
         };
         /** FileUrl */
         FileUrl: {
@@ -1739,6 +1819,20 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * PlanAdjust
+         * @description One-click changes to the active plan (the rest of your answers stay as they are).
+         */
+        PlanAdjust: {
+            /** Target Date */
+            target_date?: string | null;
+            /** Weekday Hours */
+            weekday_hours?: number | null;
+            /** Weekend Hours */
+            weekend_hours?: number | null;
+            /** Add Minutes Per Day */
+            add_minutes_per_day?: number | null;
+        };
         /** PlanDetail */
         PlanDetail: {
             /**
@@ -1790,6 +1884,28 @@ export interface components {
             catch_up?: components["schemas"]["CatchUp"] | null;
             /** Busy */
             busy?: components["schemas"]["BusyRange"][];
+            ended?: components["schemas"]["PlanEnd"] | null;
+            /**
+             * Fit Choice Due
+             * @default false
+             */
+            fit_choice_due: boolean;
+        };
+        /**
+         * PlanEnd
+         * @description What the plan added up to, shown once its target date has passed.
+         */
+        PlanEnd: {
+            /** Studied Minutes */
+            studied_minutes: number;
+            /** Topics Done */
+            topics_done: number;
+            /** Topics Total */
+            topics_total: number;
+            /** Mock Interviews */
+            mock_interviews: number;
+            /** Best Score */
+            best_score?: number | null;
         };
         /** PlanPreview */
         PlanPreview: {
@@ -3473,6 +3589,112 @@ export interface operations {
             };
         };
     };
+    update_plan_api_v2_plans_current_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlannerProfile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adjust_plan_api_v2_plans_current_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanAdjust"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fit_seen_api_v2_plans_current_fit_seen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+        };
+    };
+    drop_missed_api_v2_plans_current_catch_up_drop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+        };
+    };
     tasks_api_v2_plans_current_tasks_get: {
         parameters: {
             query?: {
@@ -3653,6 +3875,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drop_task_api_v2_tasks__task_id__drop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
                 };
             };
             /** @description Validation Error */
