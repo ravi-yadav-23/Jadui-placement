@@ -241,7 +241,7 @@ answers are scored at the end in batches of 6 (`interview_judge_batch` v1), abou
 interview instead of one per answer. The coach keeps past conversations (New chat, history list, delete) and has a
 mic and read-aloud.
 
-- [ ] **Run the migration** `supabase/migrations/20261211000000_coach_threads.sql` in the Supabase SQL editor. Until
+- [x] **Run the migration** `supabase/migrations/20261211000000_coach_threads.sql` (done 2026-12-11) in the Supabase SQL editor. Until
       then the coach keeps working as a single conversation (no history list).
 - [ ] **Read through the follow-up lists** in `backend/app/interview/data/fundamentals.yaml` and `behavioral.yaml`
       (2 per question). A follow-up is skipped when the answer already mentions one of its `unless` words; tune the
