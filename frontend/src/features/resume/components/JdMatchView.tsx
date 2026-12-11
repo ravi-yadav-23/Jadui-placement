@@ -60,6 +60,57 @@ function RequirementRow({ match }: { match: RequirementMatch }) {
   )
 }
 
+const COVER = [
+  { key: 'strong', label: 'Proven by a bullet', bar: 'bg-success' },
+  { key: 'partial', label: 'Partial or only listed', bar: 'bg-warning' },
+  { key: 'missing', label: 'Missing', bar: 'bg-error' },
+] as const
+
+/** Requirements at a glance: one bar split by status, counts in text next to each colour. */
+function Coverage({ match }: { match: JdMatch }) {
+  const reqs = match.requirements
+  if (reqs.length === 0) return null
+  const count = {
+    strong: reqs.filter((r) => r.status === 'strong').length,
+    partial: reqs.filter((r) => r.status === 'partial' || r.status === 'listed_only').length,
+    missing: reqs.filter((r) => r.status === 'missing').length,
+  }
+  const musts = reqs.filter((r) => r.kind === 'must')
+  const mustsProven = musts.filter((r) => r.status === 'strong').length
+  const surface = match.keywords_to_surface?.length ?? 0
+  const missingKw = match.missing_keywords?.length ?? 0
+  return (
+    <section className="card-base space-y-3" data-testid="coverage">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-lg font-semibold text-fg">Coverage at a glance</h2>
+        <p className="tabular text-sm text-muted">
+          {count.strong} of {reqs.length} requirements proven{musts.length > 0 && ` · ${mustsProven} of ${musts.length} must-haves`}
+        </p>
+      </div>
+      <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-subtle" role="img"
+        aria-label={COVER.map((c) => `${c.label}: ${count[c.key]}`).join(', ')}>
+        {COVER.map((c) => count[c.key] > 0 && (
+          <div key={c.key} className={cn('h-full first:rounded-l-full last:rounded-r-full', c.bar)} style={{ width: `${(count[c.key] / reqs.length) * 100}%` }}
+            title={`${c.label}: ${count[c.key]}`} />
+        ))}
+      </div>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+        {COVER.map((c) => (
+          <li key={c.key} className="flex items-center gap-1.5">
+            <span className={cn('h-2 w-2 rounded-full', c.bar)} /> {c.label} <span className="tabular font-medium text-fg">{count[c.key]}</span>
+          </li>
+        ))}
+      </ul>
+      {(surface > 0 || missingKw > 0) && (
+        <p className="text-xs text-muted">
+          Keywords: <span className="tabular font-medium text-fg">{surface}</span> you have but don&apos;t show,{' '}
+          <span className="tabular font-medium text-fg">{missingKw}</span> not on your resume. Details below.
+        </p>
+      )}
+    </section>
+  )
+}
+
 export default function JdMatchView({ match }: { match: JdMatch }) {
   const musts = match.requirements.filter((r) => r.kind === 'must')
   const nices = match.requirements.filter((r) => r.kind === 'nice')
@@ -79,6 +130,8 @@ export default function JdMatchView({ match }: { match: JdMatch }) {
         subScores={match.sub_scores}
         footnote="Every ✓ quotes the bullet that proves it. Being listed in your skills section alone counts as half."
       />
+
+      <Coverage match={match} />
 
       <section className="card-base space-y-3">
         <h2 className="text-lg font-semibold text-fg">Requirements</h2>

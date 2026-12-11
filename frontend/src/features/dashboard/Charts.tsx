@@ -159,7 +159,6 @@ const TRACK_LABEL: Record<string, string> = { mixed: 'Mixed round', resume: 'Res
 
 /** Mock-interview scores over time, oldest to newest, on a fixed 0-100 scale. */
 export function InterviewTrendChart({ points }: { points: InterviewPoint[] }) {
-  const [hover, setHover] = useState<number | null>(null)
   if (!points.length) {
     return (
       <Card>
@@ -170,49 +169,59 @@ export function InterviewTrendChart({ points }: { points: InterviewPoint[] }) {
       </Card>
     )
   }
+  const first = points[0].score
+  const last = points[points.length - 1].score
+  return (
+    <Card data-testid="interview-chart">
+      <CardHeader title="Mock interview scores" description={points.length > 1 ? `${first} → ${last} over your last ${points.length}` : 'Your first one: take another to see a trend.'} />
+      <ScoreLine points={points.map((p) => ({ id: p.id, score: p.score, at: p.at, label: TRACK_LABEL[p.track] ?? p.track }))} />
+    </Card>
+  )
+}
+
+export interface ScorePoint { id: string; score: number; at: string; label: string }
+
+/** A 0-100 score over time: one line, a dot per reading with a hover tooltip, the latest value labelled. */
+export function ScoreLine({ points, height = 'h-36' }: { points: ScorePoint[]; height?: string }) {
+  const [hover, setHover] = useState<number | null>(null)
   const n = points.length
   const x = (i: number) => (n === 1 ? 50 : 4 + (i / (n - 1)) * 92)
   const y = (s: number) => 100 - s
   const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(i)},${y(p.score)}`).join(' ')
-  const first = points[0].score
-  const last = points[n - 1].score
   return (
-    <Card data-testid="interview-chart">
-      <CardHeader title="Mock interview scores" description={n > 1 ? `${first} → ${last} over your last ${n}` : 'Your first one: take another to see a trend.'} />
-      <div className="px-5 pb-4 pt-4">
-        <div className="relative h-36 pl-7">
-          {[0, 50, 100].map((g) => (
-            <div key={g} className="pointer-events-none absolute inset-x-0 flex items-center" style={{ top: `${y(g)}%`, transform: 'translateY(-50%)' }}>
-              <span className="tabular w-6 pr-1 text-right text-[10px] text-fg-subtle">{g}</span>
-              <span className="h-px flex-1 bg-border" />
-            </div>
-          ))}
-          <div className="absolute inset-y-0 left-7 right-0">
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
-              <path d={path} fill="none" stroke="rgb(var(--primary))" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
-              {hover !== null && <line x1={x(hover)} x2={x(hover)} y1="0" y2="100" stroke="rgb(var(--border-strong))" strokeWidth="1" vectorEffect="non-scaling-stroke" opacity="0.5" />}
-            </svg>
-            {points.map((p, i) => (
-              <button key={p.id} type="button" className="absolute -ml-3 -mt-3 grid h-6 w-6 place-items-center focus-visible:ring-0"
-                style={{ left: `${x(i)}%`, top: `${y(p.score)}%` }}
-                onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)}
-                aria-label={`${TRACK_LABEL[p.track] ?? p.track}, ${formatDay(p.at)}: ${p.score} out of 100`}>
-                <span className={cn('h-2.5 w-2.5 rounded-full border-2 border-surface bg-primary ring-1 ring-primary transition-transform', hover === i && 'scale-125')} />
-                {i === n - 1 && hover === null && <span className="tabular absolute -top-4 text-[11px] font-semibold text-fg">{p.score}</span>}
-                {hover === i && (
-                  <span className={cn('pointer-events-none absolute bottom-full z-10 mb-1 w-max rounded-md border border-border bg-surface px-2.5 py-1.5 text-left text-xs shadow-pop',
-                    x(i) > 70 ? 'right-0' : x(i) < 30 ? 'left-0' : '')}>
-                    <span className="tabular block font-medium">{p.score} / 100</span>
-                    <span className="block text-fg-muted">{TRACK_LABEL[p.track] ?? p.track}</span>
-                    <span className="block text-fg-subtle">{formatDay(p.at)}</span>
-                  </span>
-                )}
-              </button>
-            ))}
+    <div className="px-5 pb-4 pt-4">
+      <div className={cn('relative pl-7', height)}>
+        {[0, 50, 100].map((g) => (
+          <div key={g} className="pointer-events-none absolute inset-x-0 flex items-center" style={{ top: `${y(g)}%`, transform: 'translateY(-50%)' }}>
+            <span className="tabular w-6 pr-1 text-right text-[10px] text-fg-subtle">{g}</span>
+            <span className="h-px flex-1 bg-border" />
           </div>
+        ))}
+        <div className="absolute inset-y-0 left-7 right-0">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+            <path d={path} fill="none" stroke="rgb(var(--primary))" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
+            {hover !== null && <line x1={x(hover)} x2={x(hover)} y1="0" y2="100" stroke="rgb(var(--border-strong))" strokeWidth="1" vectorEffect="non-scaling-stroke" opacity="0.5" />}
+          </svg>
+          {points.map((p, i) => (
+            <button key={p.id} type="button" className="absolute -ml-3 -mt-3 grid h-6 w-6 place-items-center focus-visible:ring-0"
+              style={{ left: `${x(i)}%`, top: `${y(p.score)}%` }}
+              onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)}
+              aria-label={`${p.label}, ${formatDay(p.at)}: ${p.score} out of 100`}>
+              <span className={cn('h-2.5 w-2.5 rounded-full border-2 border-surface bg-primary ring-1 ring-primary transition-transform', hover === i && 'scale-125')} />
+              {i === n - 1 && hover === null && <span className="tabular absolute -top-4 text-[11px] font-semibold text-fg">{p.score}</span>}
+              {hover === i && (
+                <span className={cn('pointer-events-none absolute bottom-full z-10 mb-1 w-max max-w-[220px] rounded-md border border-border bg-surface px-2.5 py-1.5 text-left text-xs shadow-pop',
+                  x(i) > 70 ? 'right-0' : x(i) < 30 ? 'left-0' : '')}>
+                  <span className="tabular block font-medium">{p.score} / 100</span>
+                  <span className="block truncate text-fg-muted">{p.label}</span>
+                  <span className="block text-fg-subtle">{formatDay(p.at)}</span>
+                </span>
+              )}
+            </button>
+          ))}
         </div>
       </div>
-    </Card>
+    </div>
   )
 }
 

@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { Copy, HelpCircle, ShieldCheck, Sparkles } from 'lucide-react'
 
+import { cn } from '@/lib/utils'
+
 import type { BulletFeedback, GeneralReview } from '@/lib/api/types'
 import ScoreCard from './ScoreCard'
 
@@ -77,9 +79,41 @@ function BulletCard({ bullet }: { bullet: BulletFeedback }) {
   )
 }
 
+/** Two numbers recruiters scan for, counted from the bullets themselves. */
+function BulletStats({ bullets }: { bullets: BulletFeedback[] }) {
+  const total = bullets.length
+  if (total === 0) return null
+  const withResult = bullets.filter((b) => !b.issues?.includes('no_metric')).length
+  const strongStart = bullets.filter((b) => !b.issues?.includes('weak_start')).length
+  const stats = [
+    { label: 'show a number or result', value: withResult },
+    { label: 'open with a strong verb', value: strongStart },
+  ]
+  return (
+    <div className="grid gap-3 sm:grid-cols-2" data-testid="bullet-stats">
+      {stats.map((st) => (
+        <div key={st.label} className="rounded-lg border border-border p-3">
+          <p className="text-sm text-fg">
+            <span className="tabular text-lg font-semibold">{st.value}</span>
+            <span className="text-muted"> of {total} bullets {st.label}</span>
+          </p>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-subtle">
+            <div className="h-full rounded-full bg-primary" style={{ width: `${(st.value / total) * 100}%` }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export default function GeneralReviewView({ review }: { review: GeneralReview }) {
-  const needsWork = review.bullets.filter((b) => b.rewrite || (b.issues?.length ?? 0) > 0)
-  const fine = review.bullets.filter((b) => !needsWork.includes(b))
+  const [issue, setIssue] = useState<string | null>(null)
+  const issueCounts = new Map<string, number>()
+  for (const b of review.bullets) for (const i of b.issues ?? []) issueCounts.set(i, (issueCounts.get(i) ?? 0) + 1)
+  const issues = Array.from(issueCounts.entries()).sort((a, b) => b[1] - a[1])
+  const shown = issue ? review.bullets.filter((b) => b.issues?.includes(issue)) : review.bullets
+  const needsWork = shown.filter((b) => b.rewrite || (b.issues?.length ?? 0) > 0)
+  const fine = shown.filter((b) => !needsWork.includes(b))
 
   return (
     <div className="space-y-6">
@@ -116,6 +150,21 @@ export default function GeneralReviewView({ review }: { review: GeneralReview })
             <ShieldCheck className="h-3 w-3 text-success" /> Rewrites never add facts; [X] = fill in your real number
           </span>
         </div>
+        <BulletStats bullets={review.bullets} />
+        {issues.length > 0 && (
+          <div className="flex flex-wrap gap-1.5" data-testid="issue-filter" role="group" aria-label="Filter bullets by issue">
+            <button type="button" onClick={() => setIssue(null)} aria-pressed={issue === null}
+              className={cn('rounded-full border px-2.5 py-0.5 text-xs', issue === null ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted hover:text-fg')}>
+              All <span className="tabular">{review.bullets.length}</span>
+            </button>
+            {issues.map(([code, n]) => (
+              <button key={code} type="button" onClick={() => setIssue(issue === code ? null : code)} aria-pressed={issue === code}
+                className={cn('rounded-full border px-2.5 py-0.5 text-xs', issue === code ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted hover:text-fg')}>
+                {ISSUE_LABELS[code] ?? code} <span className="tabular">{n}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <ul className="space-y-3">{needsWork.map((b) => <BulletCard key={b.bullet_id} bullet={b} />)}</ul>
         {fine.length > 0 && (
           <details className="text-sm text-muted">
