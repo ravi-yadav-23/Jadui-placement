@@ -1,15 +1,26 @@
 import { expect, test } from '@playwright/test'
 
 // The coach is one click away from the dashboard's insights and opens as a panel over any page, already asked.
+// A brand-new user sees the welcome screen (starter questions); once anything is set up, the insights row.
 test('an insight opens the coach panel with its question asked', async ({ page }) => {
   await page.goto('/dashboard')
+  const welcome = page.getByTestId('welcome')
   const insights = page.getByTestId('insights')
-  await expect(insights).toContainText("You haven't taken a mock interview yet")
+  await expect(welcome.or(insights)).toBeVisible()
 
-  await insights.getByTestId('insight-ask').first().click()
   const panel = page.getByRole('dialog', { name: 'Coach' })
-  await expect(panel).toBeVisible()
-  await expect(panel.getByText('Which kind of mock interview should I take next, and why?')).toBeVisible()
+  if (await welcome.isVisible()) {
+    const starter = welcome.getByTestId('welcome-ask').first()
+    const question = await starter.getAttribute('data-question')
+    await starter.click()
+    await expect(panel).toBeVisible()
+    await expect(panel.getByText(question ?? '').first()).toBeVisible()
+  } else {
+    await expect(insights).toContainText("You haven't taken a mock interview yet")
+    await insights.getByTestId('insight-ask').first().click()
+    await expect(panel).toBeVisible()
+    await expect(panel.getByText('Which kind of mock interview should I take next, and why?')).toBeVisible()
+  }
   await expect(panel.getByTestId('coach-reply').last()).toBeVisible({ timeout: 20_000 })
 
   await page.keyboard.press('Escape')

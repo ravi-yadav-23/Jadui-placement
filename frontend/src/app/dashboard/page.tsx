@@ -1,9 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowRight, Check, CircleDashed, FileText, Mic, CalendarCheck, MessageSquare, Sparkles } from 'lucide-react'
+import { ArrowRight, Check, FileText, Mic, CalendarCheck, MessageSquare, Sparkles } from 'lucide-react'
 
 import { Badge, Button, ButtonLink, Card, CardHeader, EmptyState, Progress, Skeleton, Notice } from '@/components/ui'
+import { SetupSteps, WelcomeScreen } from '@/features/dashboard/Welcome'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useDashboard } from '@/features/coach/hooks'
 import { useCoach } from '@/features/coach/CoachPanel'
@@ -44,29 +45,30 @@ export default function TodayPage() {
 
       {dashboard.error && <Notice className="mb-6">{dashboard.error.message}</Notice>}
       {!data && !dashboard.error && <LoadingState />}
-      {data && (
+      {data && data.setup.every((s) => !s.done) && <WelcomeScreen steps={data.setup} name={user?.name} />}
+      {data && data.setup.some((s) => s.done) && (
         <div className="space-y-6">
           <KpiRow data={data} />
           {data.catch_up && !dashboard.isPlaceholderData && <CatchUpCard catchUp={data.catch_up} compact />}
-          {data.setup.some((s) => !s.done) && <SetupChecklist steps={data.setup} />}
+          {data.setup.some((s) => !s.done) && <SetupSteps steps={data.setup} compact />}
           <InsightsRow insights={data.insights ?? []} />
           {data.journey && <JourneyCard journey={data.journey} />}
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
             <div className="min-w-0 space-y-6">
               <TodayTasks data={data} readOnly={dashboard.isPlaceholderData} />
-              {data.journey && <WeeklyStudyChart weeks={data.weekly ?? []} />}
-              {data.journey && <StudyHeatmap days={data.heatmap ?? []} />}
+              {data.journey && studyWeeks(data).length > 1 && <WeeklyStudyChart weeks={studyWeeks(data)} />}
+              {data.journey && (data.heatmap ?? []).some((d) => d.minutes > 0) && <StudyHeatmap days={data.heatmap ?? []} />}
             </div>
             <div className="min-w-0 space-y-6">
-              <InterviewTrendChart points={data.interviews ?? []} />
               <ReadinessCard data={data} />
+              {(data.interviews?.length ?? 0) > 0 && <InterviewTrendChart points={data.interviews ?? []} />}
               <NextActions data={data} />
             </div>
           </div>
           <div className="grid gap-6 lg:grid-cols-2">
             <SubjectsCard subjects={data.subjects ?? []} />
             <div className="min-w-0 space-y-6">
-              <GapsCard data={data} />
+              {data.open_gaps.length > 0 && <GapsCard data={data} />}
               <ActivityCard data={data} />
             </div>
           </div>
@@ -76,41 +78,19 @@ export default function TodayPage() {
   )
 }
 
+/** Weekly study, starting from the first week that had anything planned or done (no empty weeks before the plan). */
+function studyWeeks(data: DashboardOverview) {
+  const weeks = data.weekly ?? []
+  const first = weeks.findIndex((w) => w.planned_minutes > 0 || w.done_minutes > 0)
+  return first === -1 ? [] : weeks.slice(first)
+}
+
 function LoadingState() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
       <Skeleton className="h-72" />
       <Skeleton className="h-72" />
     </div>
-  )
-}
-
-function SetupChecklist({ steps }: { steps: DashboardOverview['setup'] }) {
-  const done = steps.filter((s) => s.done).length
-  return (
-    <Card data-testid="setup-checklist">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
-        <div>
-          <h2 className="text-md">Get set up</h2>
-          <p className="text-sm text-fg-muted">Four steps, about 15 minutes. Each one makes the others more useful.</p>
-        </div>
-        <span className="tabular text-sm text-fg-muted">{done} of {steps.length} done</span>
-      </div>
-      <Progress value={done} max={steps.length} className="mx-5 mt-3 w-auto" label="Setup progress" />
-      <ol className="grid gap-px p-2 sm:grid-cols-4">
-        {steps.map((step) => (
-          <li key={step.key}>
-            <Link href={step.href} className={cn('flex h-full items-center gap-2.5 rounded-md px-3 py-2.5 text-sm transition-colors',
-              step.done ? 'text-fg-subtle' : 'font-medium hover:bg-subtle')}>
-              {step.done
-                ? <Check className="h-4 w-4 shrink-0 text-success" aria-label="Done" />
-                : <CircleDashed className="h-4 w-4 shrink-0 text-fg-subtle" aria-hidden />}
-              <span className={cn(step.done && 'line-through')}>{step.label}</span>
-            </Link>
-          </li>
-        ))}
-      </ol>
-    </Card>
   )
 }
 
@@ -149,6 +129,22 @@ function ReadinessCard({ data }: { data: DashboardOverview }) {
         <h2 className="text-md">Readiness breakdown</h2>
         <span className="tabular text-sm text-fg-muted">{readiness.score === null ? 'Not enough data' : `${readiness.score} / 100`}</span>
       </div>
+      {readiness.score === null ? (
+        <>
+          <p className="px-5 pt-1 text-sm text-fg-muted">Your score appears once two of these have data:</p>
+          <ul className="space-y-2 px-5 py-4">
+            {readiness.parts.map((part) => (
+              <li key={part.key} className="flex items-center gap-2.5 text-sm">
+                {part.value === null
+                  ? <span className="h-4 w-4 shrink-0 rounded-full border-2 border-dashed border-border-strong" aria-hidden />
+                  : <Check className="h-4 w-4 shrink-0 text-success" aria-label="Has data" />}
+                <span className="flex-1">{part.label}</span>
+                <span className="text-xs text-fg-subtle">{part.value === null ? part.detail : `${part.value}`}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
       <ul className="space-y-3 px-5 py-4">
         {readiness.parts.map((part) => (
           <li key={part.key}>
@@ -161,6 +157,7 @@ function ReadinessCard({ data }: { data: DashboardOverview }) {
           </li>
         ))}
       </ul>
+      )}
       <details className="border-t border-border px-5 py-3 text-xs text-fg-muted">
         <summary className="cursor-pointer select-none">How is this calculated?</summary>
         <p className="mt-1.5">{readiness.formula}</p>
@@ -170,12 +167,14 @@ function ReadinessCard({ data }: { data: DashboardOverview }) {
 }
 
 function NextActions({ data }: { data: DashboardOverview }) {
-  if (!data.next_actions.length) return null
+  const setupHrefs = new Set(data.setup.filter((s) => !s.done).map((s) => s.href))
+  const actions = data.next_actions.filter((a) => !setupHrefs.has(a.href))
+  if (!actions.length) return null
   return (
     <Card>
       <CardHeader title="Suggested next" />
       <ul className="divide-y divide-border">
-        {data.next_actions.map((a) => (
+        {actions.map((a) => (
           <li key={a.label}>
             <Link href={a.href} className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-subtle">
               <span>

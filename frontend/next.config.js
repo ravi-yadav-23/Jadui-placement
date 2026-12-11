@@ -6,6 +6,9 @@
 const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '')
 
 const nextConfig = {
+  // A second dev server or a test build in the same folder can use its own output folder (e.g. NEXT_DIST_DIR=.next-preview)
+  // instead of overwriting the one `next dev` is already using.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   async rewrites() {
     return SUPABASE_URL ? [{ source: '/sb/:path*', destination: `${SUPABASE_URL}/:path*` }] : []
   },

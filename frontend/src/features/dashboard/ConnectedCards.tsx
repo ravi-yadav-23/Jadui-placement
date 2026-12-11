@@ -19,12 +19,14 @@ const INSIGHT_TONE = { success: 'text-success', warning: 'text-warning', info: '
 export function InsightsRow({ insights }: { insights: Insight[] }) {
   const { ask } = useCoach()
   if (!insights.length) return null
+  // One insight runs the full width as a single row; two or three share the row equally.
+  const single = insights.length === 1
   return (
-    <section aria-label="Insights" className="grid gap-3 md:grid-cols-3" data-testid="insights">
+    <section aria-label="Insights" className={cn('grid gap-3', insights.length === 2 ? 'md:grid-cols-2' : !single && 'md:grid-cols-3')} data-testid="insights">
       {insights.map((insight) => {
         const Icon = INSIGHT_ICON[insight.tone]
         return (
-          <Card key={insight.title} className="flex flex-col p-4">
+          <Card key={insight.title} className={cn('flex flex-col p-4', single && 'md:flex-row md:items-center md:gap-6')}>
             <div className="flex items-start gap-2.5">
               <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', INSIGHT_TONE[insight.tone])} aria-hidden />
               <div className="min-w-0">
@@ -32,7 +34,7 @@ export function InsightsRow({ insights }: { insights: Insight[] }) {
                 <p className="mt-1 text-sm text-fg-muted">{insight.text}</p>
               </div>
             </div>
-            <div className="mt-auto flex items-center gap-3 pl-[26px] pt-3 text-sm">
+            <div className={cn('mt-auto flex items-center gap-3 pl-[26px] pt-3 text-sm', single && 'md:ml-auto md:mt-0 md:shrink-0 md:pl-0 md:pt-0')}>
               <button type="button" onClick={() => ask(insight.ask)} data-testid="insight-ask"
                 className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline">
                 <MessageSquare className="h-3.5 w-3.5" aria-hidden /> Ask coach
