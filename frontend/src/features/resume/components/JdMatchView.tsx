@@ -6,7 +6,8 @@ import { AlertOctagon, ArrowRight, Check, CheckCircle2, CircleDashed, ListOrdere
 
 import type { JdMatch, KnockoutResult, RequirementMatch } from '@/lib/api/types'
 import { cn } from '@/lib/utils'
-import { FillableRewrite, useFixed } from './GeneralReviewView'
+import { useMarks } from '../hooks'
+import { FillableRewrite } from './GeneralReviewView'
 import ScoreCard, { type Verdict } from './ScoreCard'
 
 type Status = RequirementMatch['status']
@@ -130,10 +131,10 @@ function Chips({ items, tone }: { items: string[]; tone: 'warning' | 'neutral' }
   )
 }
 
-export default function JdMatchView({ match, analysisId }: { match: JdMatch; analysisId: string }) {
+export default function JdMatchView({ match, analysisId, marked }: { match: JdMatch; analysisId: string; marked?: string[] | null }) {
   const [filter, setFilter] = useState<Filter>('all')
   const [mustOnly, setMustOnly] = useState(false)
-  const { fixed: applied, toggle } = useFixed(`jd:${analysisId}`)
+  const { fixed: applied, toggle, error: markError, synced } = useMarks(analysisId, marked, `jadui-review-fixed:jd:${analysisId}`)
   const reqs = match.requirements
   const gaps = match.gaps ?? []
   const musts = reqs.filter((r) => r.kind === 'must')
@@ -273,11 +274,13 @@ export default function JdMatchView({ match, analysisId }: { match: JdMatch; ana
               <p className="mt-0.5 text-sm text-fg-muted">Same facts, reworded towards the job. Blanks are for your real numbers.</p>
             </div>
             {tailored.length > 0 && (
-              <p className="text-sm text-fg-muted" data-testid="applied-progress">
+              <p className="text-sm text-fg-muted" data-testid="applied-progress"
+                title={synced ? 'Saved to your account, so it shows on every device' : 'Saved in this browser'}>
                 <span className="tabular font-semibold text-fg">{tailored.filter((t) => applied.includes(t.bullet_id)).length}</span> of {tailored.length} applied
               </p>
             )}
           </div>
+          {markError && <p role="status" className="text-sm text-warning" data-testid="mark-error">{markError}</p>}
           {match.summary_suggestion && <FillableRewrite text={match.summary_suggestion} label="Summary line for this job" />}
           <ul className="space-y-3">
             {tailored.map((t) => applied.includes(t.bullet_id) ? (

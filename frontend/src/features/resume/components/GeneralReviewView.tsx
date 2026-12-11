@@ -6,6 +6,7 @@ import { AlertTriangle, Check, CheckCircle2, ChevronRight, Copy, HelpCircle, Shi
 import { cn } from '@/lib/utils'
 
 import type { BulletFeedback, GeneralReview } from '@/lib/api/types'
+import { useMarks } from '../hooks'
 import ScoreCard from './ScoreCard'
 
 export const ISSUE_LABELS: Record<string, string> = {
@@ -76,20 +77,6 @@ export function FillableRewrite({ text, label = 'Suggested rewrite' }: { text: s
 }
 
 /** Bullets you've marked fixed, kept in this browser per review. */
-export function useFixed(analysisId: string) {
-  const key = `jadui-review-fixed:${analysisId}`
-  const [fixed, setFixed] = useState<string[]>([])
-  useEffect(() => {
-    try { setFixed(JSON.parse(localStorage.getItem(key) ?? '[]')) } catch { setFixed([]) }
-  }, [key])
-  const toggle = (id: string) => {
-    const next = fixed.includes(id) ? fixed.filter((x) => x !== id) : [...fixed, id]
-    setFixed(next)
-    try { localStorage.setItem(key, JSON.stringify(next)) } catch { /* storage full or blocked: keep it in memory */ }
-  }
-  return { fixed, toggle }
-}
-
 function BulletCard({ bullet, fixed, onToggle, flash }: { bullet: BulletFeedback; fixed: boolean; onToggle?: () => void; flash: boolean }) {
   const where = [SECTIONS[bullet.section] ?? bullet.section, bullet.entry_title].filter(Boolean).join(': ')
   if (fixed) {
@@ -183,10 +170,10 @@ function Stat({ value, total, label }: { value: number; total: number; label: st
   )
 }
 
-export default function GeneralReviewView({ review, analysisId }: { review: GeneralReview; analysisId: string }) {
+export default function GeneralReviewView({ review, analysisId, marked }: { review: GeneralReview; analysisId: string; marked?: string[] | null }) {
   const [issue, setIssue] = useState<string | null>(null)
   const [flash, setFlash] = useState<string | null>(null)
-  const { fixed, toggle } = useFixed(analysisId)
+  const { fixed, toggle, error: markError, synced } = useMarks(analysisId, marked, `jadui-review-fixed:${analysisId}`)
   const byId = useMemo(() => new Map(review.bullets.map((b) => [b.bullet_id, b])), [review.bullets])
 
   const issueCounts = new Map<string, number>()
@@ -267,11 +254,13 @@ export default function GeneralReviewView({ review, analysisId }: { review: Gene
             </p>
           </div>
           {toFix.length > 0 && (
-            <p className="text-sm text-fg-muted" data-testid="fixed-progress">
+            <p className="text-sm text-fg-muted" data-testid="fixed-progress"
+              title={synced ? 'Saved to your account, so it shows on every device' : 'Saved in this browser'}>
               <span className="tabular font-semibold text-fg">{fixedCount}</span> of {toFix.length} fixed
             </p>
           )}
         </div>
+        {markError && <p role="status" className="text-sm text-warning" data-testid="mark-error">{markError}</p>}
         {total > 0 && (
           <div className="grid gap-4 rounded-lg bg-subtle/60 p-3 sm:grid-cols-2" data-testid="bullet-stats">
             <Stat value={review.bullets.filter((b) => !b.issues?.includes('no_metric')).length} total={total} label="show a number or result" />

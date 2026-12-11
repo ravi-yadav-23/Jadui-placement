@@ -34,7 +34,7 @@ export default function AnalysisPage({ params }: { params: { analysisId: string 
             questions={data.result.kind === 'jd'
               ? ['Which gaps matter most for this job?', 'Should I add the missing skills to my plan?']
               : ['What should I fix first?', 'Help me rewrite my weakest bullet']} />
-          {data.result.kind === 'jd' ? <JdMatchView match={data.result} analysisId={data.id} /> : <GeneralReviewView review={data.result} analysisId={data.id} />}
+          {data.result.kind === 'jd' ? <JdMatchView match={data.result} analysisId={data.id} marked={data.marked} /> : <GeneralReviewView review={data.result} analysisId={data.id} marked={data.marked} />}
           <VersionCompare current={data} />
           <p className="text-xs text-fg-subtle"
             title={`Model ${data.model ?? 'n/a'}; prompts ${Object.entries(data.prompt_versions ?? {}).map(([name, version]) => `${name} ${version}`).join(', ')}`}>

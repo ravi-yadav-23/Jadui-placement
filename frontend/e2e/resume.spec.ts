@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
 
 const fixtures = path.join(__dirname, 'fixtures')
 
-test('upload -> parse health -> general review -> JD match', async ({ page }) => {
+test('upload -> parse health -> general review -> JD match', async ({ page, browser }) => {
   await page.goto('/dashboard/resume')
   await expect(page.getByRole('heading', { name: 'Resume', exact: true })).toBeVisible()
 
@@ -33,6 +33,15 @@ test('upload -> parse health -> general review -> JD match', async ({ page }) =>
   await blank.fill('30')
   await weakBullet.getByRole('button', { name: 'Mark fixed' }).click()
   await expect(page.getByTestId('fixed-progress')).toContainText('1 of')
+
+  // The mark is saved to the account: another device (a fresh browser, nothing in its storage) sees it too.
+  const other = await browser.newContext()
+  const otherPage = await other.newPage()
+  await otherPage.goto(page.url())
+  await expect(otherPage.getByTestId('fixed-progress')).toContainText('1 of')
+  await expect(otherPage.getByTestId('bullet-feedback').filter({ hasText: 'Responsible for writing unit tests' })
+    .getByRole('button', { name: 'Undo' })).toBeVisible()
+  await other.close()
 
   // JD match.
   await page.goto(resumeUrl)

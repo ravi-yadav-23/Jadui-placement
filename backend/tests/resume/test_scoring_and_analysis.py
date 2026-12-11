@@ -1,6 +1,7 @@
 import pytest
 
 from app.core.config import settings
+from app.resume import analysis
 from app.resume.pipeline import scoring
 from app.resume.schemas import BulletFeedback, Check, Contacts, ResumeProfile
 from tests.resume import builders
@@ -102,3 +103,42 @@ def test_general_review_without_a_role_uses_the_study_plan_role(client, db):
     resp = client.post("/api/v2/analyses", json={"resume_id": resume_id}, headers=auth())
     detail = client.get(f"/api/v2/analyses/{resp.json()['id']}", headers=auth()).json()
     assert detail["target_role"] == "Data / ML Engineer"
+
+
+# ---------- marks ("Mark fixed" / "Mark applied"), saved to the account ----------
+
+@pytest.fixture
+def fresh_marks(monkeypatch):
+    monkeypatch.setattr(analysis, "_marks", {"ok": None, "checked": 0.0})
+
+
+def test_marks_are_saved_on_the_analysis(client, fresh_marks):
+    resume_id = ready_resume(client)
+    analysis_id = client.post("/api/v2/analyses", json={"resume_id": resume_id}, headers=auth()).json()["id"]
+    url = f"/api/v2/analyses/{analysis_id}"
+    assert client.get(url, headers=auth()).json()["marked"] == []
+
+    assert client.put(f"{url}/marks/b1", headers=auth()).json() == {"marked": ["b1"]}
+    assert client.put(f"{url}/marks/b2", headers=auth()).json() == {"marked": ["b1", "b2"]}
+    assert client.put(f"{url}/marks/b1", headers=auth()).json() == {"marked": ["b2", "b1"]}  # no duplicates
+    assert client.delete(f"{url}/marks/b2", headers=auth()).json() == {"marked": ["b1"]}
+    assert client.get(url, headers=auth()).json()["marked"] == ["b1"]  # another device reads the same marks
+
+    assert client.put(f"{url}/marks/bad%20id", headers=auth()).status_code == 422
+    assert client.put(f"{url}/marks/b1", headers=auth("user-b")).status_code == 404  # not their analysis
+
+
+def test_without_the_marks_column_the_page_keeps_marks_in_the_browser(client, db, fresh_marks, monkeypatch):
+    resume_id = ready_resume(client)
+    analysis_id = client.post("/api/v2/analyses", json={"resume_id": resume_id}, headers=auth()).json()["id"]
+    real_list = db.list
+
+    def old_schema(table, user_id, columns="*", **kwargs):
+        if "marked" in columns:
+            raise RuntimeError("column resume_analyses.marked does not exist")
+        return real_list(table, user_id, columns=columns, **kwargs)
+
+    monkeypatch.setattr(db, "list", old_schema)
+    assert client.get(f"/api/v2/analyses/{analysis_id}", headers=auth()).json()["marked"] is None
+    resp = client.put(f"/api/v2/analyses/{analysis_id}/marks/b1", headers=auth())
+    assert resp.status_code == 503 and resp.json()["error"]["code"] == "marks_unavailable"

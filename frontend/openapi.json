@@ -603,6 +603,124 @@
         }
       }
     },
+    "/api/v2/analyses/{analysis_id}/marks/{item_id}": {
+      "put": {
+        "tags": [
+          "resume-v2"
+        ],
+        "summary": "Mark Item",
+        "description": "Mark a bullet fixed (general review) or applied (JD match). Saved to the account, so every device sees it.",
+        "operationId": "mark_item_api_v2_analyses__analysis_id__marks__item_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "analysis_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Analysis Id"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+              "description": "The bullet id to mark.",
+              "title": "Item Id"
+            },
+            "description": "The bullet id to mark."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisMarks"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "resume-v2"
+        ],
+        "summary": "Unmark Item",
+        "description": "Undo a mark.",
+        "operationId": "unmark_item_api_v2_analyses__analysis_id__marks__item_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "analysis_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Analysis Id"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+              "description": "The bullet id to mark.",
+              "title": "Item Id"
+            },
+            "description": "The bullet id to mark."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisMarks"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/interviews": {
       "get": {
         "tags": [
@@ -2715,6 +2833,21 @@
               }
             ],
             "title": "Model"
+          },
+          "marked": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marked",
+            "description": "Items (bullet ids) marked fixed or applied, saved to the account. None until the database supports it: then the page keeps marks in the browser."
           }
         },
         "type": "object",
@@ -2726,6 +2859,22 @@
           "created_at"
         ],
         "title": "AnalysisDetail"
+      },
+      "AnalysisMarks": {
+        "properties": {
+          "marked": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Marked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "marked"
+        ],
+        "title": "AnalysisMarks"
       },
       "AnalysisSummary": {
         "properties": {

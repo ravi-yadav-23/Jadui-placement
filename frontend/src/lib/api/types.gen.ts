@@ -165,6 +165,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/analyses/{analysis_id}/marks/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark Item
+         * @description Mark a bullet fixed (general review) or applied (JD match). Saved to the account, so every device sees it.
+         */
+        put: operations["mark_item_api_v2_analyses__analysis_id__marks__item_id__put"];
+        post?: never;
+        /**
+         * Unmark Item
+         * @description Undo a mark.
+         */
+        delete: operations["unmark_item_api_v2_analyses__analysis_id__marks__item_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/interviews": {
         parameters: {
             query?: never;
@@ -1033,6 +1057,16 @@ export interface components {
             };
             /** Model */
             model?: string | null;
+            /**
+             * Marked
+             * @description Items (bullet ids) marked fixed or applied, saved to the account. None until the database supports it: then the page keeps marks in the browser.
+             */
+            marked?: string[] | null;
+        };
+        /** AnalysisMarks */
+        AnalysisMarks: {
+            /** Marked */
+            marked: string[];
         };
         /** AnalysisSummary */
         AnalysisSummary: {
@@ -3578,6 +3612,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnalysisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_item_api_v2_analyses__analysis_id__marks__item_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analysis_id: string;
+                /** @description The bullet id to mark. */
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisMarks"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unmark_item_api_v2_analyses__analysis_id__marks__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analysis_id: string;
+                /** @description The bullet id to mark. */
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisMarks"];
                 };
             };
             /** @description Validation Error */

@@ -3,7 +3,7 @@
 Routes stay thin: read the request, call service.py, return a response model.
 """
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Response, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Path, Response, UploadFile
 
 from app.core.auth import CurrentUser, get_current_user
 from app.core.config import settings
@@ -11,6 +11,7 @@ from app.core.db import Database, get_db
 from app.resume import analysis, jd, service, summary
 from app.resume.schemas import (
     AnalysisDetail,
+    AnalysisMarks,
     AnalysisSummary,
     CreateAnalysis,
     CreateJd,
@@ -155,3 +156,20 @@ def list_analyses(
 @router.get("/analyses/{analysis_id}", response_model=AnalysisDetail)
 def get_analysis(analysis_id: str, user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
     return analysis.get_analysis(db, user.id, analysis_id)
+
+
+MarkId = Path(pattern=r"^[A-Za-z0-9_.:-]{1,64}$", description="The bullet id to mark.")
+
+
+@router.put("/analyses/{analysis_id}/marks/{item_id}", response_model=AnalysisMarks)
+def mark_item(analysis_id: str, item_id: str = MarkId, user: CurrentUser = Depends(get_current_user),
+              db: Database = Depends(get_db)):
+    """Mark a bullet fixed (general review) or applied (JD match). Saved to the account, so every device sees it."""
+    return {"marked": analysis.set_mark(db, user.id, analysis_id, item_id, True)}
+
+
+@router.delete("/analyses/{analysis_id}/marks/{item_id}", response_model=AnalysisMarks)
+def unmark_item(analysis_id: str, item_id: str = MarkId, user: CurrentUser = Depends(get_current_user),
+                db: Database = Depends(get_db)):
+    """Undo a mark."""
+    return {"marked": analysis.set_mark(db, user.id, analysis_id, item_id, False)}

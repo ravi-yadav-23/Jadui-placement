@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import time
 from datetime import UTC, datetime
 
 from app.core.config import settings
@@ -170,4 +171,46 @@ def get_analysis(db: Database, user_id: str, analysis_id: str) -> dict:
     if row["status"] in ("queued", "running") and is_stale(row["created_at"]):
         row = db.update("resume_analyses", user_id, analysis_id, {
             "status": "failed", "error": "The analysis was interrupted. Please run it again."})
+    row["marked"] = list(row.get("marked") or []) if marks_supported(db, user_id) else None
     return row
+
+
+# ---------- Marks ("Mark fixed" / "Mark applied") ----------
+# Which bullets the student has dealt with, saved on the analysis so every device shows the same progress.
+# Needs the `marked` column (migration 20261212000000). Until it exists, `marked` is None and the page keeps
+# marks in the browser. A "no" is re-checked every few minutes, so syncing switches on without a restart.
+
+MAX_MARKS = 300
+_marks = {"ok": None, "checked": 0.0}
+MARKS_RECHECK_SECONDS = 300
+
+
+def marks_supported(db: Database, user_id: str) -> bool:
+    if _marks["ok"] or (_marks["ok"] is False and time.monotonic() - _marks["checked"] < MARKS_RECHECK_SECONDS):
+        return bool(_marks["ok"])
+    try:
+        db.list("resume_analyses", user_id, columns="id,marked", limit=1)
+        _marks["ok"] = True
+    except Exception:  # noqa: BLE001 - column missing: marks stay in the browser until the migration runs
+        log.warning("resume_analyses.marked is missing: run supabase/migrations/20261212000000_review_marks.sql")
+        _marks["ok"] = False
+    _marks["checked"] = time.monotonic()
+    return bool(_marks["ok"])
+
+
+def set_mark(db: Database, user_id: str, analysis_id: str, item_id: str, done: bool) -> list[str]:
+    """Mark one item (a bullet id) as done or not done. Returns the analysis's marks after the change."""
+    row = db.get("resume_analyses", user_id, analysis_id)
+    if row is None:
+        raise AppError("not_found", "Analysis not found", 404)
+    if not marks_supported(db, user_id):
+        raise AppError("marks_unavailable",
+                       "Marks can't be saved to your account yet. They're kept in this browser.", 503)
+    marked = [m for m in (row.get("marked") or []) if m != item_id]
+    if done:
+        if len(marked) >= MAX_MARKS:
+            raise AppError("too_many_marks", f"At most {MAX_MARKS} items can be marked on one analysis.", 422)
+        marked.append(item_id)
+    if marked != list(row.get("marked") or []):
+        db.update("resume_analyses", user_id, analysis_id, {"marked": marked})
+    return marked

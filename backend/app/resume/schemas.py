@@ -364,3 +364,10 @@ class AnalysisDetail(AnalysisSummary):
     result: GeneralReview | JdMatch | None = Field(None, discriminator="kind")
     prompt_versions: dict = Field(default_factory=dict)
     model: str | None = None
+    marked: list[str] | None = Field(None, description=(
+        "Items (bullet ids) marked fixed or applied, saved to the account. None until the database supports it: "
+        "then the page keeps marks in the browser."))
+
+
+class AnalysisMarks(BaseModel):
+    marked: list[str]

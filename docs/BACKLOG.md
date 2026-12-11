@@ -402,7 +402,7 @@ Done:
   file's text. Applies to resumes uploaded from now on; re-upload an older resume to fix its bullets.
 
 Not done / check:
-- "Mark fixed" lives in the browser only (not synced across devices).
+- "Mark fixed" lives in the browser only (not synced across devices). (Synced since 2026-12-12, see below.)
 - The JD match page got the new score card; its other sections are unchanged (done below).
 
 ## JD match page redesign (2026-12-11)
@@ -420,4 +420,17 @@ Done:
 - "Added to your study plan" lists the gaps with a link to the planner.
 
 Not done / check:
-- "Mark applied" is per browser, like "Mark fixed".
+- "Mark applied" is per browser, like "Mark fixed". (Synced since 2026-12-12, see below.)
+
+## "Mark fixed" / "Mark applied" sync across devices (2026-12-12)
+
+- [ ] **Run the migration** `supabase/migrations/20261212000000_review_marks.sql` in the Supabase SQL editor. Until
+      then marks stay in each browser, as before (nothing breaks); within 5 minutes of running it they start syncing,
+      no restart needed.
+
+Done:
+- Marks are saved on the analysis (`resume_analyses.marked`) through `PUT`/`DELETE /analyses/{id}/marks/{bullet_id}`,
+  so every device shows the same progress. The page picks up changes from another device when you come back to it.
+- Marks made before syncing (kept in a browser) are sent up the first time that browser opens the page.
+- A mark that can't be saved (offline) is kept in the browser and sent up next time; the page says so.
+- The demo account keeps marks in the browser (it can't change anything on the server).
