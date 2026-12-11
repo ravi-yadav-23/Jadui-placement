@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { Trash2 } from 'lucide-react'
 
+import { useAuth } from '@/features/auth/AuthProvider'
 import { cn } from '@/lib/utils'
 import { ErrorBox, Spinner, formatDate, scoreColor } from '@/features/resume/components/ui'
 import { useDeleteInterview, useInterviews } from '../hooks'
@@ -12,6 +13,7 @@ import { TRACKS } from '../labels'
 export default function HistoryList() {
   const interviews = useInterviews()
   const remove = useDeleteInterview()
+  const { demo } = useAuth()
   const items = interviews.data ?? []
 
   const trends: Record<string, number[]> = {}
@@ -47,10 +49,12 @@ export default function HistoryList() {
             {item.status === 'completed' && item.score != null
               ? <span className={cn('font-bold', scoreColor(item.score))}>{item.score}</span>
               : <span className="text-xs text-muted">{item.status === 'active' ? 'in progress' : item.status}</span>}
-            <button title="Delete interview" className="text-muted hover:text-error"
-              onClick={() => confirm('Delete this interview and its feedback?') && remove.mutate(item.id)}>
-              <Trash2 className="h-4 w-4" />
-            </button>
+            {!demo && (
+              <button title="Delete interview" className="text-muted hover:text-error"
+                onClick={() => confirm('Delete this interview and its feedback?') && remove.mutate(item.id)}>
+                <Trash2 className="h-4 w-4" />
+              </button>
+            )}
           </li>
         ))}
       </ul>

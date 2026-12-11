@@ -250,3 +250,28 @@ mic and read-aloud.
       in Firefox. Typing always works.
 - [ ] If end-of-interview scoring fails (for example the Gemini limit), the page shows "Try scoring again". Answers
       are kept, so nothing is lost.
+
+## Demo account (2026-12-11)
+
+Done: "Try the demo" on the landing page, login and signup pages, plus a shareable link `/demo`. It opens a
+read-only account for Aarav Mehta, a made-up student (his resume is fictional, made for the demo), 8 weeks into a
+16-week plan: two resume versions with reviews, three mock interviews, 8 weeks of ticked tasks with a few missed
+days, weekly check-ins and today's tasks.
+
+How it works:
+- The demo uses the existing Supabase user `DEMO_USER_ID` (in `backend/app/core/config.py`). Set `DEMO_USER_ID=` on
+  Render to switch the demo off.
+- Read-only on the server: `DemoGuard` (`backend/app/demo/guard.py`) refuses every write for that user, and the AI
+  client refuses any call for it. This also holds if someone signs in to that account with its password. The coach
+  is shown locked with sign-up links; re-plan, task ticks, uploads, interviews and settings are hidden.
+- The AI ran once, offline: `backend/app/demo/data/fixture.json` holds its output (resume reviews, plan tailoring,
+  interview feedback). Nothing calls the AI when someone opens the demo.
+- Each day the first visitor's request rebuilds the account from that snapshot so the dates stay current
+  (`app/demo/seed.py`, about a second, no AI). It deletes and re-inserts only the demo user's own rows.
+
+- [ ] **To change the demo** (resume, answers, profile): edit `backend/scripts/demo/` (resume HTML, spoken answers)
+      or the profile and job description in `backend/scripts/build_demo_fixture.py`, then run
+      `.venv/Scripts/python scripts/build_demo_fixture.py` from `backend` (real models, about 16 AI calls; use
+      `--fake` for a dry run) and commit the new `fixture.json`. To re-render the resume PDFs from the HTML, print
+      them to PDF (A4) as `backend/app/demo/data/resume-v1.pdf` / `resume-v2.pdf`.
+- [ ] The first demo visit after deploy replaces whatever the demo user had before (including its old resume file).

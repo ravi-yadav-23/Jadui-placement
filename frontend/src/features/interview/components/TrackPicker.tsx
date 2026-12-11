@@ -10,9 +10,12 @@ import { ErrorBox } from '@/features/resume/components/ui'
 import { useJds, useResumes } from '@/features/resume/hooks'
 import { useCreateInterview } from '../hooks'
 import { TOPICS, TRACKS, type TopicKey, type TrackKey } from '../labels'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { DemoNote } from '@/features/demo/TryDemo'
 
 /** Setup form: track, questions, mode, and the resume / JD the questions come from. */
 export default function TrackPicker() {
+  const { demo } = useAuth()
   const router = useRouter()
   const create = useCreateInterview()
   const resumes = (useResumes().data ?? []).filter((r) => r.status === 'ready')
@@ -121,10 +124,12 @@ export default function TrackPicker() {
             ? 'No hints during the interview. Every answer is scored at the end.'
             : 'After each question you see what a strong answer covers. Scores come at the end.'}
         </p>
-        <button onClick={start} disabled={missing || create.isPending} data-testid="start-interview"
-          className="btn-primary flex items-center gap-2 disabled:opacity-50">
-          <Play className="h-4 w-4" /> {create.isPending ? 'Starting…' : 'Start interview'}
-        </button>
+        {demo ? <DemoNote>Mock interviews use the AI, so they&apos;re off in the demo. Open a past interview below to see its report.</DemoNote> : (
+          <button onClick={start} disabled={missing || create.isPending} data-testid="start-interview"
+            className="btn-primary flex items-center gap-2 disabled:opacity-50">
+            <Play className="h-4 w-4" /> {create.isPending ? 'Starting…' : 'Start interview'}
+          </button>
+        )}
       </div>
       {create.error && <ErrorBox error={create.error} />}
     </section>

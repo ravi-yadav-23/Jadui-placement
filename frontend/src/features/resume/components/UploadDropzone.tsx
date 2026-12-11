@@ -8,6 +8,8 @@ import { Loader2, Upload } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useUploadResume } from '../hooks'
 import { ErrorBox } from './ui'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { DemoNote } from '@/features/demo/TryDemo'
 
 const ACCEPT = {
   'application/pdf': ['.pdf'],
@@ -16,6 +18,7 @@ const ACCEPT = {
 
 /** Drop a PDF/DOCX -> upload -> go to the resume page, which polls until processing is done. */
 export default function UploadDropzone() {
+  const { demo } = useAuth()
   const router = useRouter()
   const upload = useUploadResume()
   const [title, setTitle] = useState('')
@@ -31,6 +34,14 @@ export default function UploadDropzone() {
       }),
   })
 
+  if (demo) {
+    return (
+      <div className="card-base">
+        <p className="font-medium text-fg">Uploading is off in the demo.</p>
+        <DemoNote className="mt-1 text-sm text-fg-muted">Open one of the two resume versions below to see its full review.</DemoNote>
+      </div>
+    )
+  }
   return (
     <div className="card-base space-y-4">
       <input

@@ -5,6 +5,7 @@ import { ArrowRight, Github } from 'lucide-react'
 import { ButtonLink } from '@/components/ui'
 import { Logo } from '@/components/shell/Logo'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { TryDemoButton } from '@/features/demo/TryDemo'
 import { HeroDemo } from '@/features/landing/HeroDemo'
 import { Faq, LoopDiagram, PersonaMix } from '@/features/landing/sections'
 import { Walkthrough } from '@/features/landing/Walkthrough'
@@ -72,9 +73,12 @@ export default function LandingPage() {
               </p>
               <div className="mt-8 flex flex-wrap justify-center gap-3">
                 <ButtonLink href={start} size="lg">{user ? 'Open app' : 'Build my plan'} <ArrowRight className="h-4 w-4" /></ButtonLink>
-                <ButtonLink href="#how" variant="secondary" size="lg">See how it works</ButtonLink>
+                {user ? <ButtonLink href="#how" variant="secondary" size="lg">See how it works</ButtonLink>
+                  : <TryDemoButton variant="secondary" size="lg" label="Try the demo" />}
               </div>
-              <p className="mt-4 text-sm text-fg-subtle">Free and open source. Five questions, about three minutes.</p>
+              <p className="mt-4 text-sm text-fg-subtle">
+                {user ? 'Free and open source.' : 'Free and open source. The demo needs no sign-up: look around a student’s plan, resume and mock interviews.'}
+              </p>
             </div>
             <div className="mx-auto mt-14 max-w-5xl animate-fade-up [animation-delay:150ms]">
               <HeroDemo />
@@ -149,7 +153,10 @@ export default function LandingPage() {
               <h2 className="text-2xl text-bg">Start with your plan</h2>
               <p className="mt-1 text-bg/70">Five questions, about three minutes. Delete your data any time.</p>
             </div>
-            <ButtonLink href={start} size="lg">{user ? 'Open app' : 'Create an account'} <ArrowRight className="h-4 w-4" /></ButtonLink>
+            <div className="flex flex-wrap items-start gap-3">
+              {!user && <TryDemoButton variant="secondary" size="lg" label="Try the demo" />}
+              <ButtonLink href={start} size="lg">{user ? 'Open app' : 'Create an account'} <ArrowRight className="h-4 w-4" /></ButtonLink>
+            </div>
           </div>
         </section>
       </main>

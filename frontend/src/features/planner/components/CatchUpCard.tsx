@@ -8,6 +8,7 @@ import { Button, Card, Dialog, Notice } from '@/components/ui'
 import type { CatchUp, PlanTask } from '@/lib/api/types'
 import { formatDay, formatMinutes } from '@/lib/utils'
 import { useCatchUpSeen, useDayOff } from '../hooks'
+import { useAuth } from '@/features/auth/AuthProvider'
 
 function range(first: string, last: string) {
   return first === last ? formatDay(first) : `${formatDay(first)} – ${formatDay(last)}`
@@ -18,7 +19,9 @@ function range(first: string, last: string) {
  * (spread out, never piled on one day), and whether the plan still fits.
  */
 export function CatchUpCard({ catchUp, onTrack, compact = false }: { catchUp: CatchUp; onTrack?: boolean; compact?: boolean }) {
+  const { demo } = useAuth()
   const seen = useCatchUpSeen()
+  if (demo) return null   // its buttons change the plan
   const tasks = `${catchUp.missed_tasks} task${catchUp.missed_tasks === 1 ? '' : 's'}`
   const title = catchUp.day_off
     ? `Day off: ${tasks} moved`

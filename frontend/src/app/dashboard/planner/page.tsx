@@ -11,6 +11,7 @@ import Link from 'next/link'
 import { formatDay } from '@/lib/utils'
 import { UpdatingBadge } from '@/components/ui/UpdatingBadge'
 import { CatchUpCard } from '@/features/planner/components/CatchUpCard'
+import { useAuth } from '@/features/auth/AuthProvider'
 
 type Tab = 'week' | 'roadmap' | 'progress'
 
@@ -21,6 +22,7 @@ export default function PlannerPage() {
 function Planner() {
   const plan = useCurrentPlan()
   const replan = useReplan()
+  const { demo } = useAuth()
   const router = useRouter()
   const params = useSearchParams()
   const tab = (params.get('tab') as Tab) || 'week'
@@ -46,17 +48,17 @@ function Planner() {
       <PageHeader title="Planner"
         description={<>Target {formatDay(data.target_date)} · {data.hours_per_week} h/week usable {data.feasibility.on_track
           ? <Badge tone="success" className="ml-1">On track</Badge> : <Badge tone="warning" className="ml-1">Behind</Badge>}</>}
-        actions={<>
+        actions={demo ? <span className="text-xs text-fg-subtle" data-testid="demo-note">Demo: re-planning and editing are switched off</span> : <>
           {saved && <UpdatingBadge />}
           <Button variant="secondary" size="sm" onClick={() => replan.mutate()} loading={replan.isPending} disabled={saved} title="Rebuild the coming days from today">
             {!replan.isPending && <RefreshCw className="h-3.5 w-3.5" />} Re-plan
           </Button>
           <ButtonLink href="/dashboard/planner/setup" variant="secondary" size="sm"><SlidersHorizontal className="h-3.5 w-3.5" /> Edit answers</ButtonLink>
         </>} />
-      {data.catch_up && !saved && <div className="mb-6"><CatchUpCard catchUp={data.catch_up} onTrack={data.feasibility.on_track} /></div>}
-      {data.checkin_due && !saved && <div className="mb-6"><CheckinCard /></div>}
+      {data.catch_up && !saved && !demo && <div className="mb-6"><CatchUpCard catchUp={data.catch_up} onTrack={data.feasibility.on_track} /></div>}
+      {data.checkin_due && !saved && !demo && <div className="mb-6"><CheckinCard /></div>}
       {data.tailoring?.status === 'pending' && tab === 'week' && <div className="mb-6"><TailoringCard plan={data} /></div>}
-      {!!data.new_gaps?.length && (
+      {!!data.new_gaps?.length && !demo && (
         <Notice tone="warning" className="mb-6">
           New gaps since you made this plan: <span className="font-medium">{data.new_gaps.join(', ')}</span>.{' '}
           <Link href="/dashboard/planner/setup" className="font-medium underline">Add them to your plan</Link>
@@ -66,7 +68,7 @@ function Planner() {
         <Tabs<Tab> value={tab} onChange={setTab} tabs={[
           { value: 'week', label: 'This week' }, { value: 'roadmap', label: 'Roadmap' }, { value: 'progress', label: 'Progress' }]} />
       </div>
-      {tab === 'week' && <WeekView readOnly={saved || data.tailoring?.status === 'pending'}
+      {tab === 'week' && <WeekView readOnly={demo || saved || data.tailoring?.status === 'pending'}
         placeholder={saved ? data.upcoming_tasks ?? [] : undefined} />}
       {tab === 'roadmap' && <RoadmapView plan={data} />}
       {tab === 'progress' && <ProgressView plan={data} />}

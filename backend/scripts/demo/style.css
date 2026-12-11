@@ -1,0 +1,11 @@
+@page { size: A4; margin: 14mm 15mm; }
+body { font-family: "Calibri", "Segoe UI", Arial, sans-serif; font-size: 10.4pt; color: #111; line-height: 1.32; }
+h1 { font-size: 20pt; margin: 0; letter-spacing: .3px; }
+.contact { margin: 3px 0 10px; font-size: 9.6pt; color: #333; }
+h2 { font-size: 11pt; text-transform: uppercase; border-bottom: 1px solid #444; margin: 11px 0 5px; padding-bottom: 2px; letter-spacing: .6px; }
+.row { display: flex; justify-content: space-between; font-weight: 600; }
+.sub { display: flex; justify-content: space-between; font-style: italic; color: #333; }
+ul { margin: 3px 0 7px 0; padding-left: 17px; }
+li { margin: 1.5px 0; }
+p { margin: 3px 0; }
+.skills p { margin: 2px 0; }

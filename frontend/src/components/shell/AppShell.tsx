@@ -10,6 +10,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { useTheme, type Theme } from '@/features/auth/theme'
 import { cn } from '@/lib/utils'
 import { CoachProvider } from '@/features/coach/CoachPanel'
+import { DemoBanner } from '@/features/demo/TryDemo'
 import { useMe } from '@/features/metrics/hooks'
 import { Logo } from './Logo'
 
@@ -66,6 +67,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         )}
 
         <main className="min-w-0 px-4 py-6 sm:px-8 sm:py-8">
+          <DemoBanner />
           <div className="mx-auto max-w-5xl pb-16">{children}</div>
         </main>
       </div>
@@ -98,7 +100,7 @@ function SidebarContent({ pathname }: { pathname: string }) {
 }
 
 function UserMenu() {
-  const { user, signOut } = useAuth()
+  const { user, signOut, demo } = useAuth()
   const { theme, setTheme } = useTheme()
   const router = useRouter()
   if (!user) return null
@@ -117,8 +119,9 @@ function UserMenu() {
           <p className="truncate text-sm font-medium">{user.name}</p>
           <p className="truncate text-xs text-fg-subtle">{user.email}</p>
         </div>
-        <button onClick={async () => { await signOut(); router.replace('/auth/login') }}
-          className="rounded p-1.5 text-fg-subtle hover:bg-subtle hover:text-fg" aria-label="Sign out" title="Sign out">
+        <button onClick={async () => { await signOut(); router.replace(demo ? '/' : '/auth/login') }}
+          className="rounded p-1.5 text-fg-subtle hover:bg-subtle hover:text-fg" aria-label={demo ? 'Exit demo' : 'Sign out'}
+          title={demo ? 'Exit demo' : 'Sign out'}>
           <LogOut className="h-4 w-4" />
         </button>
       </div>

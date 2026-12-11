@@ -24,6 +24,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta, timezone
 
+from app.core import clock
 from app.core.config import settings
 from app.core.db import Database, parallel, utc_now
 from app.core.errors import AppError
@@ -64,7 +65,7 @@ GAP_COLUMNS = "id,skill,source,source_id,resolved_at,created_at"
 
 def today() -> date:
     """One place for "today" so tests can move time. The users' local date (IST), not the server's UTC date."""
-    return datetime.now(timezone(timedelta(minutes=settings.APP_UTC_OFFSET_MINUTES))).date()
+    return clock.now().astimezone(timezone(timedelta(minutes=settings.APP_UTC_OFFSET_MINUTES))).date()
 
 
 # ---------- Profile ----------
@@ -218,7 +219,16 @@ def tailor_plan(db: Database, user_id: str, plan_id: str) -> None:
         log.warning("planner tailoring failed: %s", exc)
         db.update("plans", user_id, plan_id, {"settings": {**plan["settings"], "tailoring_status": "unavailable"}})
         return
+    apply_tailoring(db, user_id, plan, profile, tailoring, words, gaps_rows, interviews, topic_rows)
 
+
+def apply_tailoring(db: Database, user_id: str, plan: dict, profile: PlannerProfile, tailoring: Tailoring,
+                    words: tailoring_step.TailorText, gaps_rows: list[dict], interviews: list[dict],
+                    topic_rows: list[dict]) -> None:
+    """Store the tailoring and rebuild the plan with it (unless you've already started). The demo account replays a
+    saved tailoring through here, so it never needs the LLM."""
+    plan_id = plan["id"]
+    start = _d(plan["start_date"])
     update: dict = {"settings": {**plan["settings"], "tailoring": tailoring.model_dump(), "tailoring_status": "done"}}
     if words.summary:
         update["summary"] = words.summary.model_dump()
@@ -454,7 +464,7 @@ def tailoring_view(plan: dict) -> dict:
     created = datetime.fromisoformat(str(plan["created_at"]).replace("Z", "+00:00"))
     if created.tzinfo is None:
         created = created.replace(tzinfo=UTC)
-    waiting = status_ != "unavailable" and datetime.now(UTC) - created < TAILORING_WAIT
+    waiting = status_ != "unavailable" and clock.now() - created < TAILORING_WAIT
     return {"status": "pending" if waiting else "unavailable"}
 
 

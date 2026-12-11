@@ -1,7 +1,8 @@
 """Strict authentication for the v2 API.
 
 Every request must carry `Authorization: Bearer <supabase access token>`.
-There is deliberately NO demo-user fallback: no valid token -> 401.
+There is deliberately NO anonymous fallback: no valid token -> 401. The one extra token kind is a demo session
+minted by this backend for the read-only demo account (app/demo/guard.py).
 
 Supabase can sign tokens two ways, and the token header tells us which:
   * HS256  -> legacy shared secret (SUPABASE_JWT_SECRET)
@@ -17,6 +18,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.config import settings
 from app.core.errors import AppError
+from app.demo.guard import DEMO_AUDIENCE, DEMO_ISSUER, is_demo_user, signing_key
 
 _bearer = HTTPBearer(auto_error=False)
 CLOCK_SKEW_SECONDS = 60
@@ -50,6 +52,8 @@ def decode_token(token: str) -> dict:
     Raises AppError(401) for a bad token, or 503 if Supabase's signing keys can't be fetched.
     """
     try:
+        if _is_demo_token(token):
+            return _decode_demo(token)
         alg = jwt.get_unverified_header(token).get("alg")
         if alg != "HS256" and alg not in ASYMMETRIC_ALGORITHMS:
             raise AppError("invalid_token", "Invalid authentication token", 401)
@@ -70,6 +74,22 @@ def decode_token(token: str) -> dict:
         raise AppError("auth_unavailable", message, 503) from exc
     except jwt.PyJWTError as exc:
         raise AppError("invalid_token", "Invalid authentication token", 401) from exc
+
+
+def _is_demo_token(token: str) -> bool:
+    try:
+        return jwt.decode(token, options={"verify_signature": False}).get("iss") == DEMO_ISSUER
+    except jwt.PyJWTError:
+        return False
+
+
+def _decode_demo(token: str) -> dict:
+    """A demo session minted by this backend (app/demo): our own key and audience, and only for the demo user."""
+    claims = jwt.decode(token, signing_key(), algorithms=["HS256"], audience=DEMO_AUDIENCE, issuer=DEMO_ISSUER,
+                        leeway=CLOCK_SKEW_SECONDS)
+    if not is_demo_user(claims.get("sub")):
+        raise AppError("invalid_token", "Invalid authentication token", 401)
+    return claims
 
 
 def get_current_user(creds: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> CurrentUser:

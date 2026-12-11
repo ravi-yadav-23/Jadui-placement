@@ -14,6 +14,7 @@ import { COMPANIES, LANGUAGES, ROLES } from '@/features/planner/labels'
 import { api } from '@/lib/api/client'
 import { clearSnapshots } from '@/lib/snapshot'
 import { cn, formatDay, isoDate } from '@/lib/utils'
+import { DemoNote } from '@/features/demo/TryDemo'
 
 const SECTIONS = [
   { id: 'profile', label: 'Profile' },
@@ -26,6 +27,20 @@ const SECTIONS = [
 
 /** Settings: grouped sections with a section menu on wide screens; destructive actions last and confirmed. */
 export default function SettingsPage() {
+  const { demo } = useAuth()
+  if (demo) {
+    return (
+      <>
+        <PageHeader title="Settings" description="Your profile, how the app looks, your study plan's breaks, and your data." />
+        <Card className="p-6">
+          <p className="font-medium">Settings belong to your own account.</p>
+          <p className="mt-1 text-sm text-fg-muted">There you can set your name, add exam weeks and other breaks to your plan,
+            export everything as a file, or delete your data at any time.</p>
+          <DemoNote className="mt-4 text-sm text-fg-muted">The demo account can&apos;t be changed.</DemoNote>
+        </Card>
+      </>
+    )
+  }
   return (
     <>
       <PageHeader title="Settings" description="Your profile, how the app looks, your study plan's breaks, and your data." />

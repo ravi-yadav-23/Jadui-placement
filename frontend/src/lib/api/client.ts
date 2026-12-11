@@ -7,6 +7,7 @@
  * - Turns every failure into an ApiError with a message a student can act on: the backend's error shape
  *   `{ error: { code, message } }`, FastAPI's `{ detail }`, an HTML error page from the host, a timeout or no network.
  */
+import { DEMO_READ_ONLY, demoToken, endDemo, hasDemoSession } from '@/lib/demo'
 import { E2E_TOKEN, supabase } from '@/lib/supabase'
 
 export const BASE_URL = (process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000').replace(/\/$/, '')
@@ -24,7 +25,8 @@ export class ApiError extends Error {
 }
 
 async function accessToken(forceRefresh = false): Promise<string | null> {
-  if (E2E_TOKEN) return E2E_TOKEN   // Playwright run only (see lib/supabase.ts)
+  if (E2E_TOKEN && !hasDemoSession()) return E2E_TOKEN   // Playwright run only (see lib/supabase.ts)
+  if (hasDemoSession()) return demoToken(forceRefresh)   // the read-only demo account (lib/demo.ts)
   if (!supabase) return null
   try {
     if (forceRefresh) {
@@ -82,9 +84,15 @@ async function send(path: string, init: RequestInit, token: string | null): Prom
 }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const method = (init.method || 'GET').toUpperCase()
+  if (method !== 'GET' && hasDemoSession()) throw new ApiError(403, 'demo_read_only', DEMO_READ_ONLY)
   let response = await send(path, init, await accessToken())
 
-  if (response.status === 401 && !E2E_TOKEN && supabase) {
+  if (response.status === 401 && hasDemoSession()) {
+    const fresh = await accessToken(true)
+    if (fresh) response = await send(path, init, fresh)
+    if (response.status === 401) endDemo()
+  } else if (response.status === 401 && !E2E_TOKEN && supabase) {
     // Usually an access token that expired while the tab slept. Refresh once and retry.
     const fresh = await accessToken(true)
     if (fresh) response = await send(path, init, fresh)

@@ -27,6 +27,7 @@ from pydantic import BaseModel, ValidationError
 from app.core.config import settings
 from app.core.db import Database
 from app.core.errors import AppError
+from app.demo.guard import AI_OFF_MESSAGE, ai_blocked, is_demo_user
 from app.llm.providers import FakeProvider, GeminiProvider, GroqProvider, LLMProviderError, TransientLLMError
 
 log = logging.getLogger(__name__)
@@ -85,6 +86,8 @@ class LLMClient:
         """`search=True` lets a provider that supports it (Gemini) ground the answer in Google Search. Search is
         best effort: if a grounded call fails (e.g. the key's quota has no search), the same model is asked again
         without search, and search is not tried on that model for an hour."""
+        if ai_blocked() or is_demo_user(self.user_id):   # the demo account never calls a model (app/demo)
+            raise AppError("demo_ai_off", AI_OFF_MESSAGE, 403)
         prompt = render_prompt(prompt_name, variables)
         now = time.monotonic()
         ready = [p for p in self.providers if _cooldown_until.get(_key(p), 0) <= now]
@@ -165,6 +168,8 @@ class LLMClient:
 
 
 def get_llm(db: Database | None, user_id: str | None) -> LLMClient:
+    if ai_blocked() or is_demo_user(user_id):
+        raise AppError("demo_ai_off", AI_OFF_MESSAGE, 403)
     if settings.LLM_PROVIDER == "fake":
         from app.llm.fake_responses import default_responder
 

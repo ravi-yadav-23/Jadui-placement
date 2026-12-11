@@ -1,0 +1,4686 @@
+{
+ "version": 1,
+ "built_at": "2026-12-11T08:11:45+00:00",
+ "fake": false,
+ "profile": {
+  "status": "student",
+  "degree": "btech",
+  "year": 3,
+  "graduation": "2028-05",
+  "goal": "placement",
+  "stack": [
+   "java",
+   "javascript",
+   "react",
+   "node",
+   "sql"
+  ],
+  "target_role": "sde",
+  "company_types": [
+   "product"
+  ],
+  "weekday_hours": 2,
+  "weekend_hours": 4,
+  "rest_day": "none",
+  "study_time": "evening",
+  "session_minutes": 60,
+  "learn_by": "doing",
+  "blockers": [
+   "forgetting",
+   "stuck_on_problems"
+  ],
+  "language": "java",
+  "language_comfort": 3,
+  "ratings": {
+   "dsa": 2,
+   "os": 1,
+   "dbms": 2,
+   "cn": 1,
+   "oop": 3,
+   "system_design": 0,
+   "aptitude": 2
+  },
+  "problems_solved": "150_300",
+  "projects": 2,
+  "projects_deployed": true,
+  "interview_history": "oa_failed",
+  "worries": [
+   "dsa",
+   "cs"
+  ],
+  "target_companies": [
+   "Amazon",
+   "Flipkart",
+   "Microsoft"
+  ],
+  "include_gaps": []
+ },
+ "tailoring": {
+  "tailoring": {
+   "focus": {
+    "dsa.arrays_hashing/prefix": "Prefix sums frequently appear in product company online coding tests.",
+    "dsa.sliding_window/variable": "Variable-size sliding window problems are heavily tested by top product firms.",
+    "dsa.trees/bfs": "Level-order traversal and tree BFS form the foundation of many standard technical rounds.",
+    "dsa.graphs/bfs_dfs": "Graph traversal is a staple topic in coding assessments for software engineering roles."
+   },
+   "skip": {
+    "dsa.dp_2d/stocks": "Too advanced and rarely asked in entry-level coding tests for general software roles.",
+    "dsa.dp_2d/intervals": "Interval DP is extremely niche and low yield for an entry-level candidate."
+   },
+   "review": {
+    "role.git/basics": "You already use version control in your projects.",
+    "dbms.sql/select": "You have built full stack applications using database technologies.",
+    "hld.fresher_basics/own_project": "You have practical experience building web applications."
+   },
+   "add": {
+    "role.cloud": "Product companies expect basic familiarity with cloud deployment for modern applications.",
+    "role.ci_cd": "Understanding deployment pipelines helps in modern software engineering roles."
+   },
+   "demand": [
+    "Product companies focus heavily on problem-solving ability and clean code during online tests.",
+    "System design rounds require clear explanation of scalability and database choices for freshers.",
+    "Object-oriented programming principles and low-level design are tested through machine-coding scenarios."
+   ],
+   "searched": false,
+   "model": "gemini-3.5-flash-lite"
+  },
+  "summary": {
+   "overview": "This tailored plan focuses heavily on strengthening your core data structures and problem-solving skills to clear online coding tests. It balances essential computer science fundamentals with practical system design and project work suited for top product companies.",
+   "phases": [
+    {
+     "name": "Foundation",
+     "text": "Build a strong base in programming constructs, complexity analysis, and basic data structures."
+    },
+    {
+     "name": "Core",
+     "text": "Master advanced data structures, algorithmic patterns, and core computer science subjects."
+    },
+    {
+     "name": "Advanced",
+     "text": "Tackle system design concepts, design patterns, and complex problem-solving strategies."
+    },
+    {
+     "name": "Final revision and mocks",
+     "text": "Simulate real interview conditions and review essential topics to build confidence."
+    }
+   ],
+   "source": "ai"
+  },
+  "projects": [
+   {
+    "title": "Real-Time Collaborative Code Editor",
+    "why": "Demonstrates full-stack capability, handling concurrency, and real-time communication.",
+    "tech": [
+     "React",
+     "Node.js",
+     "JavaScript",
+     "REST APIs"
+    ],
+    "milestones": [
+     "Set up project structure and version control",
+     "Implement user authentication and session management",
+     "Build real-time text synchronization",
+     "Add document sharing features",
+     "Deploy application and document architecture"
+    ]
+   },
+   {
+    "title": "Distributed Task Scheduler",
+    "why": "Highlights backend proficiency, database indexing, and asynchronous job processing.",
+    "tech": [
+     "Java",
+     "Spring Boot",
+     "MySQL",
+     "Redis"
+    ],
+    "milestones": [
+     "Design database schema and entities",
+     "Implement task queue using Redis",
+     "Build REST endpoints for task submission",
+     "Add background worker processing",
+     "Write unit and integration tests"
+    ]
+   },
+   {
+    "title": "E-Commerce Inventory Management System",
+    "why": "Shows understanding of relational database design, transactions, and scaling concepts.",
+    "tech": [
+     "Java",
+     "Spring Boot",
+     "PostgreSQL",
+     "Docker"
+    ],
+    "milestones": [
+     "Model products and categories in database",
+     "Implement transaction handling for orders",
+     "Add search and filtering features",
+     "Containerize the application using Docker",
+     "Document API endpoints"
+    ]
+   }
+  ]
+ },
+ "events": [
+  {
+   "name": "resume-v1",
+   "day": -6,
+   "time": [
+    21,
+    15
+   ],
+   "base": "2026-12-11T08:10:58.244006+00:00",
+   "mock": null,
+   "tables": {
+    "resumes": [
+     {
+      "id": "ff8bc046-8a4c-4290-830e-f1f7209d8a75",
+      "created_at": "2026-12-11T08:10:58.297811+00:00",
+      "title": "Aarav Mehta resume",
+      "storage_path": "{user}/ff8bc046-8a4c-4290-830e-f1f7209d8a75.pdf",
+      "file_sha256": "74c5c07cd8441e6cf15d3715f62c14e19c487d364ae693037b6254d07431aa6e",
+      "mime_type": "application/pdf",
+      "page_count": 1,
+      "status": "ready",
+      "user_id": "{user}",
+      "raw_text": "AARAV MEHTA\naarav.mehta.demo@example.com | +91 90000 12345 | Bengaluru, Karnataka\nCAREER OBJECTIVE\nA hardworking and passionate Computer Science student looking for an opportunity in a reputed organization where I\ncan use my skills and grow along with the company.\nEDUCATION\nKaveri Institute of Technology, Bengaluru\nB.Tech, Computer Science and Engineering\nDelhi Public School, Jaipur\nClass XII (CBSE)\nINTERNSHIP\nBrightlane Labs, Bengaluru - Intern\nWorked on backend APIs using Node.js.\nHelped in improving the performance of the website.\nWrote test cases for some modules.\nAttended daily standup meetings with the team.\nPROJECTS\nCampusCart - Online marketplace for students\nMade a website where students can buy and sell old books and gadgets.\nAdded login, chat and image upload features.\nStudyBuddy Scheduler\nCreated a timetable generator for study groups.\nWeather App\nShows the weather of any city using an API.\nTECHNICAL SKILLS\n2024 - 2028\nCGPA: 8.4/10\n2024\n91.2%\nMay 2026 - Jul 2026\nReact, Node.js, MongoDB\nJava, Spring Boot, MySQL\nHTML, CSS, JavaScript\nC, C++, Java, Python, JavaScript, HTML, CSS, React, Node.js, Express, Spring Boot, MySQL, MongoDB, Git, Linux, MS\nOffice, Photoshop\nACHIEVEMENTS\nSolved many problems on LeetCode and Codeforces.\nParticipated in Smart India Hackathon 2025.\nHOBBIES\nPlaying cricket, listening to music, travelling.",
+      "extract_meta": {
+       "page_count": 1,
+       "columns": 2,
+       "image_count": 0,
+       "table_count": 0,
+       "header_footer_text": [],
+       "links": [],
+       "filename": "Aarav_Mehta_Resume_v1.pdf",
+       "sections": [
+        "summary",
+        "education",
+        "experience",
+        "projects",
+        "skills",
+        "achievements"
+       ]
+      },
+      "contacts": {
+       "email": "aarav.mehta.demo@example.com",
+       "phone": "+91 90000 12345",
+       "linkedin": null,
+       "github": null,
+       "leetcode": null,
+       "portfolio": null
+      },
+      "checks": [
+       {
+        "id": "text_extractable",
+        "status": "pass",
+        "message": "Text extracts cleanly.",
+        "fix": null
+       },
+       {
+        "id": "garbled",
+        "status": "pass",
+        "message": "No garbled characters.",
+        "fix": null
+       },
+       {
+        "id": "icon_glyphs",
+        "status": "pass",
+        "message": "No icon-font characters.",
+        "fix": null
+       },
+       {
+        "id": "columns",
+        "status": "warn",
+        "message": "Multi-column layout detected. Some parsers mix up the reading order.",
+        "fix": "A single-column layout is safest. Check the extracted text below reads in order."
+       },
+       {
+        "id": "contact_email",
+        "status": "pass",
+        "message": "Email found: aarav.mehta.demo@example.com",
+        "fix": null
+       },
+       {
+        "id": "contact_phone",
+        "status": "pass",
+        "message": "Phone number found.",
+        "fix": null
+       },
+       {
+        "id": "profile_links",
+        "status": "warn",
+        "message": "Missing profile link(s): LinkedIn, GitHub.",
+        "fix": "Tech recruiters expect LinkedIn and GitHub links in the header."
+       },
+       {
+        "id": "hyperlink_only",
+        "status": "pass",
+        "message": "All links are visible as text.",
+        "fix": null
+       },
+       {
+        "id": "headings",
+        "status": "pass",
+        "message": "Standard section headings found.",
+        "fix": null
+       },
+       {
+        "id": "nonstandard_headings",
+        "status": "info",
+        "message": "Unrecognised heading(s): AARAV MEHTA, HOBBIES.",
+        "fix": "Creative headings may not be mapped to the right section by a parser."
+       },
+       {
+        "id": "dates",
+        "status": "pass",
+        "message": "Dates are in a recognisable format.",
+        "fix": null
+       },
+       {
+        "id": "length",
+        "status": "pass",
+        "message": "Length is fine.",
+        "fix": null
+       },
+       {
+        "id": "word_count",
+        "status": "warn",
+        "message": "Only 201 words: the resume looks thin.",
+        "fix": "Add 2-3 specific bullets per role/project describing what you built and the result."
+       },
+       {
+        "id": "images_tables",
+        "status": "pass",
+        "message": "No images or tables.",
+        "fix": null
+       },
+       {
+        "id": "header_footer_contact",
+        "status": "pass",
+        "message": "Contact details are in the main body.",
+        "fix": null
+       },
+       {
+        "id": "filename",
+        "status": "info",
+        "message": "File name 'Aarav_Mehta_Resume_v1.pdf' looks generic.",
+        "fix": "Name it like Firstname_Lastname_Resume.pdf."
+       }
+      ],
+      "profile": {
+       "headline": "Computer Science student",
+       "summary": "A hardworking and passionate Computer Science student looking for an opportunity in a reputed organization where I can use my skills and grow along with the company.",
+       "location": "Bengaluru, Karnataka",
+       "education": [
+        {
+         "institution": "Kaveri Institute of Technology, Bengaluru",
+         "degree": "B.Tech",
+         "field": "Computer Science and Engineering",
+         "start": "2024",
+         "end": "2028",
+         "grad_year": 2028,
+         "cgpa": 8.4,
+         "cgpa_scale": 10.0
+        },
+        {
+         "institution": "Delhi Public School, Jaipur",
+         "degree": "Class XII (CBSE)",
+         "field": null,
+         "start": null,
+         "end": "2024",
+         "grad_year": 2024,
+         "cgpa": null,
+         "cgpa_scale": null
+        }
+       ],
+       "experience": [
+        {
+         "id": "exp0",
+         "title": "Intern",
+         "org": "Brightlane Labs, Bengaluru",
+         "location": null,
+         "start": "May 2026",
+         "end": "Jul 2026",
+         "tech": [],
+         "bullets": [
+          {
+           "id": "exp0.b0",
+           "text": "Worked on backend APIs using Node.js.",
+           "grounded": true
+          },
+          {
+           "id": "exp0.b1",
+           "text": "Helped in improving the performance of the website.",
+           "grounded": true
+          },
+          {
+           "id": "exp0.b2",
+           "text": "Wrote test cases for some modules.",
+           "grounded": true
+          },
+          {
+           "id": "exp0.b3",
+           "text": "Attended daily standup meetings with the team.",
+           "grounded": true
+          }
+         ]
+        }
+       ],
+       "projects": [
+        {
+         "id": "proj0",
+         "title": "CampusCart",
+         "org": null,
+         "location": null,
+         "start": null,
+         "end": null,
+         "tech": [
+          "React",
+          "Node.js",
+          "MongoDB"
+         ],
+         "bullets": [
+          {
+           "id": "proj0.b0",
+           "text": "Online marketplace for students",
+           "grounded": true
+          },
+          {
+           "id": "proj0.b1",
+           "text": "Made a website where students can buy and sell old books and gadgets.",
+           "grounded": true
+          },
+          {
+           "id": "proj0.b2",
+           "text": "Added login, chat and image upload features.",
+           "grounded": true
+          }
+         ]
+        },
+        {
+         "id": "proj1",
+         "title": "StudyBuddy Scheduler",
+         "org": null,
+         "location": null,
+         "start": null,
+         "end": null,
+         "tech": [
+          "Java",
+          "Spring Boot",
+          "MySQL"
+         ],
+         "bullets": [
+          {
+           "id": "proj1.b0",
+           "text": "Created a timetable generator for study groups.",
+           "grounded": true
+          }
+         ]
+        },
+        {
+         "id": "proj2",
+         "title": "Weather App",
+         "org": null,
+         "location": null,
+         "start": null,
+         "end": null,
+         "tech": [
+          "HTML",
+          "CSS",
+          "JavaScript"
+         ],
+         "bullets": [
+          {
+           "id": "proj2.b0",
+           "text": "Shows the weather of any city using an API.",
+           "grounded": true
+          }
+         ]
+        }
+       ],
+       "skills": [
+        "C",
+        "C++",
+        "Java",
+        "Python",
+        "JavaScript",
+        "HTML",
+        "CSS",
+        "React",
+        "Node.js",
+        "Express",
+        "Spring Boot",
+        "MySQL",
+        "MongoDB",
+        "Git",
+        "Linux",
+        "MS Office",
+        "Photoshop"
+       ],
+       "certifications": [],
+       "achievements": [
+        {
+         "id": "ach.b0",
+         "text": "Solved many problems on LeetCode and Codeforces.",
+         "grounded": true
+        },
+        {
+         "id": "ach.b1",
+         "text": "Participated in Smart India Hackathon 2025.",
+         "grounded": true
+        }
+       ]
+      }
+     }
+    ],
+    "resume_analyses": [
+     {
+      "id": "32006ad3-7ab7-4b5f-9f76-fb8392cac069",
+      "created_at": "2026-12-11T08:11:07.405698+00:00",
+      "resume_id": "ff8bc046-8a4c-4290-830e-f1f7209d8a75",
+      "jd_id": null,
+      "mode": "general",
+      "target_role": "Software Development Engineer",
+      "status": "done",
+      "input_hash": "5748d25a6b0a180e1288c0766fec5ee205c535343f8b5fd9d1f25c7665f36222",
+      "prompt_versions": {
+       "resume_review": "v1"
+      },
+      "user_id": "{user}",
+      "overall_score": 37,
+      "sub_scores": [
+       {
+        "key": "parse_health",
+        "label": "Parse health",
+        "score": 14.0,
+        "max": 20,
+        "explanation": "20 points minus 6 per failed check (0) and 2 per warning (3)."
+       },
+       {
+        "key": "impact",
+        "label": "Impact",
+        "score": 7.3,
+        "max": 25,
+        "explanation": "1/11 bullets contain a number (full 15 points at half of them) and 5/11 start with a strong action verb (10 points)."
+       },
+       {
+        "key": "clarity",
+        "label": "Clarity",
+        "score": 2.7,
+        "max": 15,
+        "explanation": "2/11 bullets are 8-32 words with no pronouns, passive voice, buzzwords or vague words."
+       },
+       {
+        "key": "completeness",
+        "label": "Completeness",
+        "score": 12.0,
+        "max": 15,
+        "explanation": "3 points each for: email, education, skills, experience or projects, LinkedIn + GitHub. Missing: LinkedIn + GitHub."
+       },
+       {
+        "key": "substance",
+        "label": "Substance",
+        "score": 0.8,
+        "max": 25,
+        "explanation": "Average AI rating of specificity, technical depth and outcome (27% of max) across 11 bullets, minus 6 for skills listed without evidence."
+       }
+      ],
+      "result": {
+       "kind": "general",
+       "overall_score": 37,
+       "sub_scores": [
+        {
+         "key": "parse_health",
+         "label": "Parse health",
+         "score": 14.0,
+         "max": 20,
+         "explanation": "20 points minus 6 per failed check (0) and 2 per warning (3)."
+        },
+        {
+         "key": "impact",
+         "label": "Impact",
+         "score": 7.3,
+         "max": 25,
+         "explanation": "1/11 bullets contain a number (full 15 points at half of them) and 5/11 start with a strong action verb (10 points)."
+        },
+        {
+         "key": "clarity",
+         "label": "Clarity",
+         "score": 2.7,
+         "max": 15,
+         "explanation": "2/11 bullets are 8-32 words with no pronouns, passive voice, buzzwords or vague words."
+        },
+        {
+         "key": "completeness",
+         "label": "Completeness",
+         "score": 12.0,
+         "max": 15,
+         "explanation": "3 points each for: email, education, skills, experience or projects, LinkedIn + GitHub. Missing: LinkedIn + GitHub."
+        },
+        {
+         "key": "substance",
+         "label": "Substance",
+         "score": 0.8,
+         "max": 25,
+         "explanation": "Average AI rating of specificity, technical depth and outcome (27% of max) across 11 bullets, minus 6 for skills listed without evidence."
+        }
+       ],
+       "bullets": [
+        {
+         "bullet_id": "exp0.b0",
+         "section": "experience",
+         "entry_title": "Intern",
+         "text": "Worked on backend APIs using Node.js.",
+         "issues": [
+          "no_metric",
+          "weak_start",
+          "length",
+          "vague",
+          "low_depth",
+          "unclear_outcome"
+         ],
+         "specificity": 1,
+         "technical_depth": 2,
+         "outcome": 1,
+         "rewrite": "Developed backend APIs using Node.js to handle data requests.",
+         "coach_questions": [
+          "What specific APIs did you build and what data did they process?",
+          "How many requests per second did these APIs handle?"
+         ],
+         "guard_notes": []
+        },
+        {
+         "bullet_id": "exp0.b1",
+         "section": "experience",
+         "entry_title": "Intern",
+         "text": "Helped in improving the performance of the website.",
+         "issues": [
+          "no_metric",
+          "weak_start",
+          "vague",
+          "low_depth"
+         ],
+         "specificity": 1,
+         "technical_depth": 1,
+         "outcome": 3,
+         "rewrite": "Improved website performance, reducing load times by [X]%.",
+         "coach_questions": [
+          "What tools did you use to measure performance?",
+          "What specific bottlenecks did you fix?"
+         ],
+         "guard_notes": []
+        },
+        {
+         "bullet_id": "exp0.b2",
+         "section": "experience",
+         "entry_title": "Intern",
+         "text": "Wrote test cases for some modules.",
+         "issues": [
+          "no_metric",
+          "length",
+          "vague",
+          "low_depth",
+          "unclear_outcome"
+         ],
+         "specificity": 1,
+         "technical_depth": 1,
+         "outcome": 1,
+         "rewrite": "Wrote unit and integration test cases for critical modules.",
+         "coach_questions": [
+          "What testing framework did you use?",
+          "What percentage of code coverage did you achieve?"
+         ],
+         "guard_notes": []
+        },
+        {
+         "bullet_id": "exp0.b3",
+         "section": "experience",
+         "entry_title": "Intern",
+         "text": "Attended daily standup meetings with the team.",
+         "issues": [
+          "no_metric",
+          "length",
+          "vague",
+          "low_depth",
+          "unclear_outcome"
+         ],
+         "specificity": 1,
+         "technical_depth": 1,
+         "outcome": 1,
+         "rewrite": "Participated in daily standup meetings to align on sprint deliverables.",
+         "coach_questions": [
+          "Did you lead any technical discussions or coordinate tasks during these meetings?"
+         ],
+         "guard_notes": []
+        },
+        {
+         "bullet_id": "proj0.b0",
+         "section": "projects",
+         "entry_title": "CampusCart",
+         "text": "Online marketplace for students",
+         "issues": [
+          "no_metric",
+          "weak_start",
+          "length",
+          "vague",
+          "low_depth"
+         ],
+         "specificity": 1,
+         "technical_depth": 1,
+         "outcome": 1,
+         "rewrite": "Built an online marketplace web application for students.",
+         "coach_questions": [
+          "What technologies did you use to build this marketplace?",
+          "What features did you personally implement?"
+         ],
+         "guard_notes": []
+        },
+        {
+         "bullet_id": "proj0.b1",
+         "section": "projects",
+         "entry_title": "CampusCart",
+         "text": "Made a website where students can buy and sell old books and gadgets.",
+         "issues": [
+          "no_metric",
+          "weak_start",
+          "low_depth",
+          "unclear_outcome"
+         ],
+         "specificity": 3,
+         "technical_depth": 1,
+         "outcome": 1,
+         "rewrite": "Designed a platform allowing students to buy and sell old books and gadgets.",
+         "coach_questions": [
+          "What database schema did you use to store listings?",
+          "What tech stack powered this platform?"
+         ],
+         "guard_notes": []
+        },
+        {
+         "bullet_id": "proj0.b2",
+         "section": "projects",
+         "entry_title": "CampusCart",
+         "text": "Added login, chat and image upload features.",
+         "issues": [
+          "no_metric",
+          "length",
+          "vague",
+          "low_depth"
+         ],
+         "specificity": 2,
+         "technical_depth": 1,
+         "outcome": 1,
+         "rewrite": "Integrated user authentication, real-time chat, and image upload features.",
+         "coach_questions": [
+          "How did you handle secure image storage and retrieval?",
+          "What protocol did you use for the real-time chat?"
+         ],
+         "guard_notes": []
+        },
+        {
+         "bullet_id": "proj1.b0",
+         "section": "projects",
+         "entry_title": "StudyBuddy Scheduler",
+         "text": "Created a timetable generator for study groups.",
+         "issues": [
+          "no_metric",
+          "length",
+          "unclear_outcome"
+         ],
+         "specificity": 3,
+         "technical_depth": 2,
+         "outcome": 1,
+         "rewrite": "Engineered an automated timetable generator algorithm for study groups.",
+         "coach_questions": [
+          "What algorithm or constraint satisfaction technique did you use?",
+          "How long did the generation process take for [X] groups?"
+         ],
+         "guard_notes": []
+        },
+        {
+         "bullet_id": "proj2.b0",
+         "section": "projects",
+         "entry_title": "Weather App",
+         "text": "Shows the weather of any city using an API.",
+         "issues": [
+          "no_metric",
+          "weak_start",
+          "low_depth",
+          "unclear_outcome"
+         ],
+         "specificity": 2,
+         "technical_depth": 2,
+         "outcome": 1,
+         "rewrite": "Fetched and displayed real-time weather data for any city using a third-party API.",
+         "coach_questions": [
+          "Which weather API did you integrate?",
+          "How did you handle rate limiting and API failure scenarios?"
+         ],
+         "guard_notes": []
+        },
+        {
+         "bullet_id": "ach.b0",
+         "section": "achievements",
+         "entry_title": null,
+         "text": "Solved many problems on LeetCode and Codeforces.",
+         "issues": [
+          "no_metric",
+          "length",
+          "vague",
+          "low_depth"
+         ],
+         "specificity": 1,
+         "technical_depth": 1,
+         "outcome": 1,
+         "rewrite": "Solved algorithmic problems on LeetCode and Codeforces.",
+         "coach_questions": [
+          "What is your rating or how many problems did you solve on each platform?",
+          "What data structures and algorithms did you focus on?"
+         ],
+         "guard_notes": []
+        },
+        {
+         "bullet_id": "ach.b1",
+         "section": "achievements",
+         "entry_title": null,
+         "text": "Participated in Smart India Hackathon 2025.",
+         "issues": [
+          "weak_start",
+          "length",
+          "vague",
+          "unclear_outcome"
+         ],
+         "specificity": 2,
+         "technical_depth": 1,
+         "outcome": 1,
+         "rewrite": "Competed in the Smart India Hackathon 2025 building software solutions.",
+         "coach_questions": [
+          "What specific problem statement did your team solve?",
+          "What was the outcome or judging result of the hackathon?"
+         ],
+         "guard_notes": []
+        }
+       ],
+       "findings": [
+        {
+         "code": "unsupported_skill",
+         "message": "Listed but never shown in a bullet or project stack: C++, Python, Express.js, Git, Linux. Show where you used them, or consider dropping them."
+        }
+       ],
+       "strengths": [
+        "Covers a diverse range of foundational software development activities including APIs, testing, and UI features.",
+        "Includes relevant side projects demonstrating initiative in building student-focused tools."
+       ],
+       "top_actions": [
+        "Add quantitative metrics (percentages, user counts, latency numbers) to all project and experience bullets.",
+        "Replace vague duty statements with specific technical actions detailing frameworks and architectural choices.",
+        "Start every bullet point with a strong past-tense action verb instead of passive or weak phrasing."
+       ],
+       "ungrounded_count": 0
+      },
+      "model": "gemini-3.5-flash-lite",
+      "completed_at": "2026-12-11T08:11:11.966025+00:00"
+     }
+    ]
+   }
+  },
+  {
+   "name": "interview-1",
+   "day": 9,
+   "time": [
+    19,
+    40
+   ],
+   "base": "2026-12-11T08:11:16.524775+00:00",
+   "mock": {
+    "track": "fundamentals",
+    "topics": [
+     "os",
+     "dbms",
+     "cn",
+     "oop"
+    ]
+   },
+   "tables": {
+    "interviews": [
+     {
+      "id": "192ec6cf-2aa7-40c9-9079-d10d9c210b6b",
+      "created_at": "2026-12-11T08:11:16.533635+00:00",
+      "track": "fundamentals",
+      "mode": "interview",
+      "resume_id": null,
+      "jd_id": null,
+      "target_role": null,
+      "settings": {
+       "question_count": 5,
+       "topics": [
+        "os",
+        "dbms",
+        "cn",
+        "oop"
+       ],
+       "difficulty": "any",
+       "seed": 4211,
+       "scoring": {
+        "state": "running",
+        "answers": 9,
+        "error": null,
+        "started_at": "2026-12-11T08:11:16.700702+00:00"
+       }
+      },
+      "status": "completed",
+      "plan": [
+       {
+        "id": "q0",
+        "type": "fundamentals",
+        "question": "What are the ACID properties of a transaction? Explain each with an example.",
+        "key_points": [
+         "Atomicity: all operations happen or none do, e.g. a bank transfer debits and credits together",
+         "Consistency: a transaction moves the database from one valid state to another, respecting constraints",
+         "Isolation: concurrent transactions do not see each other's partial results",
+         "Durability: once committed, changes survive crashes (write-ahead log)"
+        ],
+        "topic": "dbms",
+        "concept": "ACID properties",
+        "source_ids": [],
+        "bank_id": "dbms.acid",
+        "follow_ups": [
+         {
+          "ask": "Take a bank transfer. What could go wrong without atomicity?",
+          "unless": [
+           "bank",
+           "transfer",
+           "debit",
+           "all or nothing"
+          ]
+         },
+         {
+          "ask": "How does a database make sure a committed change survives a crash?",
+          "unless": [
+           "log",
+           "wal",
+           "write-ahead",
+           "write ahead"
+          ]
+         }
+        ]
+       },
+       {
+        "id": "q1",
+        "type": "fundamentals",
+        "question": "Compare FIFO, LRU and Optimal page replacement. Why is LRU common in practice even though Optimal is better?",
+        "key_points": [
+         "FIFO evicts the oldest loaded page and can suffer Belady's anomaly",
+         "LRU evicts the page unused for the longest time, using recent past to predict the future",
+         "Optimal evicts the page used farthest in the future; it needs future knowledge, so it is only a benchmark",
+         "Exact LRU is costly, so systems approximate it, for example with reference bits or the clock algorithm"
+        ],
+        "topic": "os",
+        "concept": "Page replacement",
+        "source_ids": [],
+        "bank_id": "os.page_replacement",
+        "follow_ups": [
+         {
+          "ask": "Why can't an operating system actually use the Optimal algorithm?",
+          "unless": [
+           "future",
+           "benchmark"
+          ]
+         },
+         {
+          "ask": "Exact LRU is expensive to implement. How do real systems approximate it?",
+          "unless": [
+           "clock",
+           "reference bit",
+           "approximat",
+           "second chance"
+          ]
+         }
+        ]
+       },
+       {
+        "id": "q2",
+        "type": "fundamentals",
+        "question": "What does 'favor composition over inheritance' mean? Give an example.",
+        "key_points": [
+         "Inheritance is an is-a relationship; composition is has-a, building objects from other objects",
+         "Deep inheritance couples classes tightly and the fragile base class problem appears",
+         "Composition lets you swap behaviour at run time and keeps classes small",
+         "A concrete example, e.g. a Car has an Engine instead of Car extending Engine"
+        ],
+        "topic": "oop",
+        "concept": "Composition vs inheritance",
+        "source_ids": [],
+        "bank_id": "oop.composition",
+        "follow_ups": [
+         {
+          "ask": "Give me a concrete example where composition works better than inheritance.",
+          "unless": [
+           "for example",
+           "e.g",
+           "has-a",
+           "has a",
+           "engine"
+          ]
+         },
+         {
+          "ask": "What goes wrong with deep inheritance hierarchies?",
+          "unless": [
+           "fragile",
+           "coupl",
+           "tight"
+          ]
+         }
+        ]
+       },
+       {
+        "id": "q3",
+        "type": "fundamentals",
+        "question": "What does a load balancer do? Compare layer 4 and layer 7 load balancing.",
+        "key_points": [
+         "It spreads incoming requests across several servers for scale and availability",
+         "Algorithms such as round robin, least connections, or IP hash",
+         "Layer 4 routes by IP and port without reading the request; it is fast",
+         "Layer 7 reads HTTP (path, headers, cookies) and can route by content, terminate TLS, or keep sticky sessions",
+         "Health checks remove failed servers"
+        ],
+        "topic": "cn",
+        "concept": "Load balancing",
+        "source_ids": [],
+        "bank_id": "cn.load_balancer",
+        "follow_ups": [
+         {
+          "ask": "What can a layer 7 load balancer do that a layer 4 one cannot?",
+          "unless": [
+           "layer 7",
+           "l7",
+           "header",
+           "path",
+           "cookie"
+          ]
+         },
+         {
+          "ask": "What happens if one of the servers behind it goes down?",
+          "unless": [
+           "health"
+          ]
+         }
+        ]
+       },
+       {
+        "id": "q4",
+        "type": "fundamentals",
+        "question": "What is normalization? Explain 1NF, 2NF and 3NF with a small example.",
+        "key_points": [
+         "Normalization removes redundancy and update, insert and delete anomalies",
+         "1NF: atomic values, no repeating groups",
+         "2NF: 1NF and no partial dependency of a non-key column on part of a composite key",
+         "3NF: 2NF and no transitive dependency (non-key depending on another non-key column)",
+         "A concrete example, such as moving customer address out of an orders table"
+        ],
+        "topic": "dbms",
+        "concept": "Normalization",
+        "source_ids": [],
+        "bank_id": "dbms.normalization",
+        "follow_ups": [
+         {
+          "ask": "Give me a small table that breaks 2NF or 3NF, and show how you would fix it.",
+          "unless": [
+           "for example",
+           "e.g",
+           "for instance",
+           "orders",
+           "student",
+           "customer"
+          ]
+         },
+         {
+          "ask": "What problems does normalization actually prevent?",
+          "unless": [
+           "anomal",
+           "redundan",
+           "duplicat"
+          ]
+         }
+        ]
+       }
+      ],
+      "prompt_versions": {
+       "interview_plan": "v2",
+       "interview_judge_batch": "v1"
+      },
+      "user_id": "{user}",
+      "score": 72,
+      "report": {
+       "score": 72,
+       "band": "almost",
+       "dimensions": {
+        "Correctness": 3.6,
+        "Depth": 2.8,
+        "Clarity": 3.7
+       },
+       "topics": {
+        "dbms": 78,
+        "os": 68,
+        "oop": 70,
+        "cn": 67
+       },
+       "questions": [
+        {
+         "question_id": "q0",
+         "type": "fundamentals",
+         "topic": "dbms",
+         "question": "What are the ACID properties of a transaction? Explain each with an example.",
+         "score": 75,
+         "skipped": false,
+         "covered": [
+          {
+           "point": "Atomicity: all operations happen or none do, e.g. a bank transfer debits and credits together",
+           "quote": "Atomicity means the transaction happens fully or not at all."
+          },
+          {
+           "point": "Consistency: a transaction moves the database from one valid state to another, respecting constraints",
+           "quote": "Consistency means the database stays in a correct state, like the total money stays the same."
+          },
+          {
+           "point": "Isolation: concurrent transactions do not see each other's partial results",
+           "quote": "Isolation means two transactions don't disturb each other, I think it is done using locks."
+          },
+          {
+           "point": "Durability: once committed, changes survive crashes (write-ahead log)",
+           "quote": "Durability means once it is committed it is saved, even if the system restarts."
+          }
+         ],
+         "missed": []
+        },
+        {
+         "question_id": "q1",
+         "type": "fundamentals",
+         "topic": "os",
+         "question": "Compare FIFO, LRU and Optimal page replacement. Why is LRU common in practice even though Optimal is better?",
+         "score": 68,
+         "skipped": false,
+         "covered": [
+          {
+           "point": "FIFO evicts the oldest loaded page and can suffer Belady's anomaly",
+           "quote": "FIFO removes the page that came first."
+          },
+          {
+           "point": "LRU evicts the page unused for the longest time, using recent past to predict the future",
+           "quote": "LRU removes the page that was least recently used."
+          },
+          {
+           "point": "Optimal evicts the page used farthest in the future; it needs future knowledge, so it is only a benchmark",
+           "quote": "Optimal removes the page that will not be used for the longest time in future"
+          },
+          {
+           "point": "Exact LRU is costly, so systems approximate it, for example with reference bits or the clock algorithm",
+           "quote": "I have read something about a reference bit but I don't remember the details."
+          }
+         ],
+         "missed": []
+        },
+        {
+         "question_id": "q2",
+         "type": "fundamentals",
+         "topic": "oop",
+         "question": "What does 'favor composition over inheritance' mean? Give an example.",
+         "score": 70,
+         "skipped": false,
+         "covered": [
+          {
+           "point": "Inheritance is an is-a relationship; composition is has-a, building objects from other objects",
+           "quote": "instead of extending a class we keep an object of another class inside our class."
+          },
+          {
+           "point": "Deep inheritance couples classes tightly and the fragile base class problem appears",
+           "quote": "If a parent class changes, all the child classes can break, so it becomes hard to change."
+          },
+          {
+           "point": "A concrete example, e.g. a Car has an Engine instead of Car extending Engine",
+           "quote": "Like a Car has an Engine instead of Car extends Engine."
+          }
+         ],
+         "missed": [
+          "Composition lets you swap behaviour at run time and keeps classes small"
+         ]
+        },
+        {
+         "question_id": "q3",
+         "type": "fundamentals",
+         "topic": "cn",
+         "question": "What does a load balancer do? Compare layer 4 and layer 7 load balancing.",
+         "score": 67,
+         "skipped": false,
+         "covered": [
+          {
+           "point": "It spreads incoming requests across several servers for scale and availability",
+           "quote": "distributes the incoming requests across multiple servers so that no single server gets overloaded"
+          },
+          {
+           "point": "Layer 4 routes by IP and port without reading the request; it is fast",
+           "quote": "Layer 4 works on the transport layer, so it looks at IP and port."
+          },
+          {
+           "point": "Layer 7 reads HTTP (path, headers, cookies) and can route by content, terminate TLS, or keep sticky sessions",
+           "quote": "Layer 7 works on the application layer and can look at the HTTP request."
+          },
+          {
+           "point": "Health checks remove failed servers",
+           "quote": "The load balancer does health checks, like pinging an endpoint every few seconds. If a server fails the check it is taken out"
+          }
+         ],
+         "missed": [
+          "Algorithms such as round robin, least connections, or IP hash"
+         ]
+        },
+        {
+         "question_id": "q4",
+         "type": "fundamentals",
+         "topic": "dbms",
+         "question": "What is normalization? Explain 1NF, 2NF and 3NF with a small example.",
+         "score": 80,
+         "skipped": false,
+         "covered": [
+          {
+           "point": "Normalization removes redundancy and update, insert and delete anomalies",
+           "quote": "Normalization is organising the tables to reduce redundancy."
+          },
+          {
+           "point": "1NF: atomic values, no repeating groups",
+           "quote": "1NF means every column has atomic values, no lists inside a cell."
+          },
+          {
+           "point": "2NF: 1NF and no partial dependency of a non-key column on part of a composite key",
+           "quote": "2NF means it is in 1NF and there is no partial dependency, so non key columns depend on the full primary key."
+          },
+          {
+           "point": "3NF: 2NF and no transitive dependency (non-key depending on another non-key column)",
+           "quote": "3NF means no transitive dependency."
+          },
+          {
+           "point": "A concrete example, such as moving customer address out of an orders table",
+           "quote": "For example a student table with the department name repeated can be split into student and department tables."
+          }
+         ],
+         "missed": []
+        }
+       ],
+       "delivery": {
+        "voice_answers": 9,
+        "wpm": null,
+        "fillers_per_100_words": 0.7,
+        "repeated": [
+         "means",
+         "page",
+         "used",
+         "class",
+         "layer"
+        ]
+       },
+       "gaps": []
+      },
+      "completed_at": "2026-12-11T08:11:22.943937+00:00"
+     }
+    ],
+    "interview_turns": [
+     {
+      "id": "5a44858f-66c8-401b-aa3f-d7bfcf4de2df",
+      "created_at": "2026-12-11T08:11:16.606895+00:00",
+      "interview_id": "192ec6cf-2aa7-40c9-9079-d10d9c210b6b",
+      "idx": 0,
+      "question_id": "q0",
+      "kind": "main",
+      "question": "What are the ACID properties of a transaction? Explain each with an example.",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "ACID stands for atomicity, consistency, isolation and durability. Atomicity means the transaction happens fully or not at all. Consistency means the database stays in a correct state, like the total money stays the same. Isolation means two transactions don't disturb each other, I think it is done using locks. Durability means once it is committed it is saved, even if the system restarts. Example is a bank transfer from A to B.",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 72,
+       "wpm": null,
+       "fillers": 1,
+       "repeated": [
+        "means"
+       ],
+       "terms": []
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:16.620724+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "Atomicity: all operations happen or none do, e.g. a bank transfer debits and credits together",
+         "quote": "Atomicity means the transaction happens fully or not at all."
+        },
+        {
+         "point": "Consistency: a transaction moves the database from one valid state to another, respecting constraints",
+         "quote": "Consistency means the database stays in a correct state, like the total money stays the same."
+        },
+        {
+         "point": "Isolation: concurrent transactions do not see each other's partial results",
+         "quote": "Isolation means two transactions don't disturb each other, I think it is done using locks."
+        },
+        {
+         "point": "Durability: once committed, changes survive crashes (write-ahead log)",
+         "quote": "Durability means once it is committed it is saved, even if the system restarts."
+        }
+       ],
+       "missed": [],
+       "dimensions": [
+        {
+         "name": "correctness",
+         "anchor": 4,
+         "reason": "Accurately defines all four ACID properties and provides a standard example."
+        },
+        {
+         "name": "depth",
+         "anchor": 4,
+         "reason": "Explains each mechanism and includes a practical bank transfer example."
+        },
+        {
+         "name": "clarity",
+         "anchor": 4,
+         "reason": "Clear and well structured, making it easy to follow the definitions."
+        }
+       ],
+       "rubric": 75,
+       "coverage": 100,
+       "score": 85,
+       "feedback": "You clearly explained all four ACID properties with a helpful example. However, you did not mention write-ahead logging for durability. You could improve by adding technical details about how these properties are implemented.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 85
+     },
+     {
+      "id": "54522246-899e-4ba6-b0d0-17d51d9eeee3",
+      "created_at": "2026-12-11T08:11:16.621096+00:00",
+      "interview_id": "192ec6cf-2aa7-40c9-9079-d10d9c210b6b",
+      "idx": 1,
+      "question_id": "q0",
+      "kind": "follow_up",
+      "question": "How does a database make sure a committed change survives a crash?",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "I think it writes the data to the disk before saying commit. There is some log also, but I don't remember exactly how it is used during recovery.",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 28,
+       "wpm": null,
+       "fillers": 0,
+       "repeated": [],
+       "terms": []
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:16.631159+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "Durability: once committed, changes survive crashes (write-ahead log)",
+         "quote": "I think it writes the data to the disk before saying commit. There is some log also"
+        }
+       ],
+       "missed": [
+        "Atomicity: all operations happen or none do, e.g. a bank transfer debits and credits together",
+        "Consistency: a transaction moves the database from one valid state to another, respecting constraints",
+        "Isolation: concurrent transactions do not see each other's partial results"
+       ],
+       "dimensions": [
+        {
+         "name": "correctness",
+         "anchor": 3,
+         "reason": "Mostly correct about writing to disk and logs, but lacks the specific concept of write-ahead logging."
+        },
+        {
+         "name": "depth",
+         "anchor": 2,
+         "reason": "Mentions logs and disk writes without explaining the recovery process."
+        },
+        {
+         "name": "clarity",
+         "anchor": 3,
+         "reason": "Understandable, but uncertainty about the recovery mechanism makes it vague."
+        }
+       ],
+       "rubric": 42,
+       "coverage": 25,
+       "score": 35,
+       "feedback": "You correctly guessed that logs and disk writes are involved. You did not explain the write-ahead log mechanism or how crash recovery uses it. Make sure to study database recovery protocols.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 35
+     },
+     {
+      "id": "1077b291-3d77-4866-a1a5-8882eebfd2c2",
+      "created_at": "2026-12-11T08:11:16.631253+00:00",
+      "interview_id": "192ec6cf-2aa7-40c9-9079-d10d9c210b6b",
+      "idx": 2,
+      "question_id": "q1",
+      "kind": "main",
+      "question": "Compare FIFO, LRU and Optimal page replacement. Why is LRU common in practice even though Optimal is better?",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "FIFO removes the page that came first. LRU removes the page that was least recently used. Optimal removes the page that will not be used for the longest time in future, so it gives the minimum page faults. LRU is used because it is close to optimal and it is based on the past. FIFO can have Belady's anomaly where more frames give more faults.",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 65,
+       "wpm": null,
+       "fillers": 0,
+       "repeated": [
+        "page",
+        "removes",
+        "used"
+       ],
+       "terms": []
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:16.641282+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "FIFO evicts the oldest loaded page and can suffer Belady's anomaly",
+         "quote": "FIFO removes the page that came first."
+        },
+        {
+         "point": "LRU evicts the page unused for the longest time, using recent past to predict the future",
+         "quote": "LRU removes the page that was least recently used."
+        },
+        {
+         "point": "Optimal evicts the page used farthest in the future; it needs future knowledge, so it is only a benchmark",
+         "quote": "Optimal removes the page that will not be used for the longest time in future"
+        }
+       ],
+       "missed": [
+        "Exact LRU is costly, so systems approximate it, for example with reference bits or the clock algorithm"
+       ],
+       "dimensions": [
+        {
+         "name": "correctness",
+         "anchor": 4,
+         "reason": "Correctly defines all three page replacement algorithms and mentions Belady's anomaly."
+        },
+        {
+         "name": "depth",
+         "anchor": 3,
+         "reason": "Explains the basic mechanisms and purpose of each, but misses approximations used for LRU."
+        },
+        {
+         "name": "clarity",
+         "anchor": 4,
+         "reason": "Direct and logically ordered, answering the prompt clearly."
+        }
+       ],
+       "rubric": 67,
+       "coverage": 75,
+       "score": 70,
+       "feedback": "You provided accurate definitions for FIFO, LRU, and Optimal replacement policies. However, you missed explaining why exact LRU is costly in practice and how it gets approximated. Focus on implementation trade-offs in future answers.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 70
+     },
+     {
+      "id": "6e94c513-f140-41c8-88e8-9598b804bd5d",
+      "created_at": "2026-12-11T08:11:16.641638+00:00",
+      "interview_id": "192ec6cf-2aa7-40c9-9079-d10d9c210b6b",
+      "idx": 3,
+      "question_id": "q1",
+      "kind": "follow_up",
+      "question": "Exact LRU is expensive to implement. How do real systems approximate it?",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "I am not very sure. Maybe they keep a counter or a timestamp for each page and check it? I have read something about a reference bit but I don't remember the details.",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 33,
+       "wpm": null,
+       "fillers": 0,
+       "repeated": [],
+       "terms": []
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:16.651071+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "Exact LRU is costly, so systems approximate it, for example with reference bits or the clock algorithm",
+         "quote": "I have read something about a reference bit but I don't remember the details."
+        }
+       ],
+       "missed": [
+        "FIFO evicts the oldest loaded page and can suffer Belady's anomaly",
+        "LRU evicts the page unused for the longest time, using recent past to predict the future",
+        "Optimal evicts the page used farthest in the future; it needs future knowledge, so it is only a benchmark"
+       ],
+       "dimensions": [
+        {
+         "name": "correctness",
+         "anchor": 2,
+         "reason": "Partly right in mentioning reference bits and counters, but unable to provide correct details."
+        },
+        {
+         "name": "depth",
+         "anchor": 2,
+         "reason": "Names concepts like reference bits and timestamps without explaining how they work."
+        },
+        {
+         "name": "clarity",
+         "anchor": 2,
+         "reason": "Rambling and uncertain, showing a lack of preparation for this follow-up."
+        }
+       ],
+       "rubric": 25,
+       "coverage": 25,
+       "score": 25,
+       "feedback": "You remembered that reference bits exist but could not explain them. You missed the core implementation details of the clock algorithm or reference bit approximations. Be sure to review how operating systems approximate LRU.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 25
+     },
+     {
+      "id": "4621dacf-ce43-416e-bfa7-48db054d32da",
+      "created_at": "2026-12-11T08:11:16.651138+00:00",
+      "interview_id": "192ec6cf-2aa7-40c9-9079-d10d9c210b6b",
+      "idx": 4,
+      "question_id": "q2",
+      "kind": "main",
+      "question": "What does 'favor composition over inheritance' mean? Give an example.",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "It means instead of extending a class we keep an object of another class inside our class. Like a Car has an Engine instead of Car extends Engine. It is more flexible.",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 32,
+       "wpm": null,
+       "fillers": 1,
+       "repeated": [
+        "class"
+       ],
+       "terms": []
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:16.660493+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "Inheritance is an is-a relationship; composition is has-a, building objects from other objects",
+         "quote": "instead of extending a class we keep an object of another class inside our class."
+        },
+        {
+         "point": "A concrete example, e.g. a Car has an Engine instead of Car extending Engine",
+         "quote": "Like a Car has an Engine instead of Car extends Engine."
+        }
+       ],
+       "missed": [
+        "Deep inheritance couples classes tightly and the fragile base class problem appears",
+        "Composition lets you swap behaviour at run time and keeps classes small"
+       ],
+       "dimensions": [
+        {
+         "name": "correctness",
+         "anchor": 4,
+         "reason": "Accurately defines composition versus inheritance with a valid example."
+        },
+        {
+         "name": "depth",
+         "anchor": 3,
+         "reason": "Explains the basic concept and gives an example, but omits discussion on runtime behavior swapping."
+        },
+        {
+         "name": "clarity",
+         "anchor": 4,
+         "reason": "Concise and well structured, making the core concept easy to understand."
+        }
+       ],
+       "rubric": 67,
+       "coverage": 50,
+       "score": 60,
+       "feedback": "You gave a clear definition and a good car-engine example. However, you did not mention how composition allows swapping behavior at runtime. Deepen your answers by discussing flexibility advantages.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 60
+     },
+     {
+      "id": "e3055cbb-c4f3-4a68-8d61-86456ac7e3bb",
+      "created_at": "2026-12-11T08:11:16.660923+00:00",
+      "interview_id": "192ec6cf-2aa7-40c9-9079-d10d9c210b6b",
+      "idx": 5,
+      "question_id": "q2",
+      "kind": "follow_up",
+      "question": "What goes wrong with deep inheritance hierarchies?",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "If a parent class changes, all the child classes can break, so it becomes hard to change. And the code is hard to understand because you have to go up many levels to see where a method comes from.",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 39,
+       "wpm": null,
+       "fillers": 0,
+       "repeated": [],
+       "terms": []
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:16.670106+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "Deep inheritance couples classes tightly and the fragile base class problem appears",
+         "quote": "If a parent class changes, all the child classes can break, so it becomes hard to change."
+        }
+       ],
+       "missed": [
+        "Inheritance is an is-a relationship; composition is has-a, building objects from other objects",
+        "Composition lets you swap behaviour at run time and keeps classes small",
+        "A concrete example, e.g. a Car has an Engine instead of Car extending Engine"
+       ],
+       "dimensions": [
+        {
+         "name": "correctness",
+         "anchor": 4,
+         "reason": "Correctly identifies the fragile base class problem and tight coupling."
+        },
+        {
+         "name": "depth",
+         "anchor": 3,
+         "reason": "Explains the maintenance issues well but lacks architectural depth on why hierarchies grow too deep."
+        },
+        {
+         "name": "clarity",
+         "anchor": 4,
+         "reason": "Clear, direct, and well reasoned."
+        }
+       ],
+       "rubric": 67,
+       "coverage": 25,
+       "score": 50,
+       "feedback": "You correctly identified the fragile base class problem and tight coupling. You did not mention the issue of combinatorial explosion of subclasses. Practice connecting code maintainability to architectural smells.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 50
+     },
+     {
+      "id": "1c66e241-065f-4b3e-a50c-108666426cd2",
+      "created_at": "2026-12-11T08:11:16.670178+00:00",
+      "interview_id": "192ec6cf-2aa7-40c9-9079-d10d9c210b6b",
+      "idx": 6,
+      "question_id": "q3",
+      "kind": "main",
+      "question": "What does a load balancer do? Compare layer 4 and layer 7 load balancing.",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "A load balancer distributes the incoming requests across multiple servers so that no single server gets overloaded, and if one server goes down it stops sending traffic to it. Layer 4 works on the transport layer, so it looks at IP and port. Layer 7 works on the application layer and can look at the HTTP request. I'm not fully sure about the other differences.",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 65,
+       "wpm": null,
+       "fillers": 0,
+       "repeated": [
+        "layer"
+       ],
+       "terms": []
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:16.679690+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "It spreads incoming requests across several servers for scale and availability",
+         "quote": "distributes the incoming requests across multiple servers so that no single server gets overloaded"
+        },
+        {
+         "point": "Layer 4 routes by IP and port without reading the request; it is fast",
+         "quote": "Layer 4 works on the transport layer, so it looks at IP and port."
+        },
+        {
+         "point": "Layer 7 reads HTTP (path, headers, cookies) and can route by content, terminate TLS, or keep sticky sessions",
+         "quote": "Layer 7 works on the application layer and can look at the HTTP request."
+        }
+       ],
+       "missed": [
+        "Algorithms such as round robin, least connections, or IP hash",
+        "Health checks remove failed servers"
+       ],
+       "dimensions": [
+        {
+         "name": "correctness",
+         "anchor": 3,
+         "reason": "The explanation of layer 4 and basic load balancing is correct, but health checks and algorithms are omitted."
+        },
+        {
+         "name": "depth",
+         "anchor": 2,
+         "reason": "It names the layers and basic functions but lacks details on load balancing algorithms and advanced layer 7 features."
+        },
+        {
+         "name": "clarity",
+         "anchor": 4,
+         "reason": "The answer is clear and easy to follow, though it ends with a brief admission of uncertainty."
+        }
+       ],
+       "rubric": 50,
+       "coverage": 60,
+       "score": 54,
+       "feedback": "You correctly explained the basic definition and the distinction between layer 4 and layer 7 balancing. However, you completely missed mentioning specific balancing algorithms and health checks. You should provide more depth on how layer 7 handles routing and termination.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 54
+     },
+     {
+      "id": "8c56f971-e642-4213-bab8-73e058333259",
+      "created_at": "2026-12-11T08:11:16.679976+00:00",
+      "interview_id": "192ec6cf-2aa7-40c9-9079-d10d9c210b6b",
+      "idx": 7,
+      "question_id": "q3",
+      "kind": "follow_up",
+      "question": "What happens if one of the servers behind it goes down?",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "The load balancer does health checks, like pinging an endpoint every few seconds. If a server fails the check it is taken out and traffic goes to the remaining servers, and when it is healthy again it is added back.",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 40,
+       "wpm": null,
+       "fillers": 1,
+       "repeated": [],
+       "terms": []
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:16.689503+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "Health checks remove failed servers",
+         "quote": "The load balancer does health checks, like pinging an endpoint every few seconds. If a server fails the check it is taken out"
+        }
+       ],
+       "missed": [
+        "It spreads incoming requests across several servers for scale and availability",
+        "Algorithms such as round robin, least connections, or IP hash",
+        "Layer 4 routes by IP and port without reading the request; it is fast",
+        "Layer 7 reads HTTP (path, headers, cookies) and can route by content, terminate TLS, or keep sticky sessions"
+       ],
+       "dimensions": [
+        {
+         "name": "correctness",
+         "anchor": 4,
+         "reason": "The description of health checks and failover behavior is accurate and directly answers the follow-up."
+        },
+        {
+         "name": "depth",
+         "anchor": 3,
+         "reason": "It explains the main mechanism of health checks with a brief example, but lacks edge cases or configuration details."
+        },
+        {
+         "name": "clarity",
+         "anchor": 4,
+         "reason": "The response is well structured and logically ordered."
+        }
+       ],
+       "rubric": 67,
+       "coverage": 20,
+       "score": 48,
+       "feedback": "You accurately described how health checks remove failed servers and restore traffic once they recover. To improve, mention specific configurations like thresholds or timeouts used during health checks.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 48
+     },
+     {
+      "id": "bc779f35-aa2d-4b26-ada7-1be8cbdff4d1",
+      "created_at": "2026-12-11T08:11:16.689586+00:00",
+      "interview_id": "192ec6cf-2aa7-40c9-9079-d10d9c210b6b",
+      "idx": 8,
+      "question_id": "q4",
+      "kind": "main",
+      "question": "What is normalization? Explain 1NF, 2NF and 3NF with a small example.",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "Normalization is organising the tables to reduce redundancy. 1NF means every column has atomic values, no lists inside a cell. 2NF means it is in 1NF and there is no partial dependency, so non key columns depend on the full primary key. 3NF means no transitive dependency. For example a student table with the department name repeated can be split into student and department tables.",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 65,
+       "wpm": null,
+       "fillers": 0,
+       "repeated": [
+        "means"
+       ],
+       "terms": []
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:16.700492+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "Normalization removes redundancy and update, insert and delete anomalies",
+         "quote": "Normalization is organising the tables to reduce redundancy."
+        },
+        {
+         "point": "1NF: atomic values, no repeating groups",
+         "quote": "1NF means every column has atomic values, no lists inside a cell."
+        },
+        {
+         "point": "2NF: 1NF and no partial dependency of a non-key column on part of a composite key",
+         "quote": "2NF means it is in 1NF and there is no partial dependency, so non key columns depend on the full primary key."
+        },
+        {
+         "point": "3NF: 2NF and no transitive dependency (non-key depending on another non-key column)",
+         "quote": "3NF means no transitive dependency."
+        },
+        {
+         "point": "A concrete example, such as moving customer address out of an orders table",
+         "quote": "For example a student table with the department name repeated can be split into student and department tables."
+        }
+       ],
+       "missed": [],
+       "dimensions": [
+        {
+         "name": "correctness",
+         "anchor": 4,
+         "reason": "Definitions for 1NF, 2NF, and 3NF are accurate and follow standard database normalization rules."
+        },
+        {
+         "name": "depth",
+         "anchor": 3,
+         "reason": "It covers the main mechanisms of the first three normal forms with a basic example, but omits mention of insert or delete anomalies."
+        },
+        {
+         "name": "clarity",
+         "anchor": 4,
+         "reason": "The answer is concise, logical, and clearly separates each normal form."
+        }
+       ],
+       "rubric": 67,
+       "coverage": 100,
+       "score": 80,
+       "feedback": "You gave clear definitions for the first three normal forms and a helpful example. However, you did not mention update, insert, or delete anomalies which motivate normalization. Ensure you cover why normalization is necessary in practice.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 80
+     }
+    ]
+   }
+  },
+  {
+   "name": "resume-v2",
+   "day": 24,
+   "time": [
+    22,
+    5
+   ],
+   "base": "2026-12-11T08:11:22.958659+00:00",
+   "mock": null,
+   "tables": {
+    "resumes": [
+     {
+      "id": "51d0a89f-fb43-4659-9b16-05351ed06cf4",
+      "created_at": "2026-12-11T08:11:22.963387+00:00",
+      "title": "Aarav Mehta resume (updated)",
+      "storage_path": "{user}/51d0a89f-fb43-4659-9b16-05351ed06cf4.pdf",
+      "file_sha256": "e3ebbbbc551b6a7dbca7ad16624ee2521f998c2e1adecf8f2e04ab422a0af6e0",
+      "mime_type": "application/pdf",
+      "page_count": 1,
+      "status": "ready",
+      "user_id": "{user}",
+      "raw_text": "Aarav Mehta\naarav.mehta.demo@example.com | +91 90000 12345 | github.com/aarav-demo | linkedin.com/in/aarav-demo | Bengaluru\nEDUCATION\nKaveri Institute of Technology, Bengaluru\nAug 2024 - May 2028\nB.Tech, Computer Science and Engineering\nCGPA: 8.4/10\nCoursework: Data Structures and Algorithms, Operating Systems, DBMS, Computer Networks, OOP\nEXPERIENCE\nSoftware Development Intern, Brightlane Labs (ed-tech startup)\nMay 2026 - Jul 2026\nNode.js, Express, PostgreSQL, Redis, Jest\nBengaluru\nBuilt the course-enrolment REST API (Node.js, PostgreSQL) used by 4,000+ students across 12 partner colleges.\nCut the admin dashboard's load time from 3.8 s to 1.2 s by adding Redis caching and paginated queries.\nWrote 60+ Jest tests for the payments module, raising its test coverage from 35% to 78%.\nPROJECTS\nCampusCart: a campus marketplace\nReact, Node.js, MongoDB, Socket.io\nBuilt a marketplace for used books and gadgets; 600+ students signed up and posted 1,100 listings in the first\nsemester.\nAdded real-time buyer-seller chat with Socket.io and image uploads through Cloudinary.\nDeployed on Vercel and Render with a GitHub Actions pipeline that runs tests on every pull request.\nStudyBuddy: study-group timetable generator\nJava, Spring Boot, MySQL\nSchedules study groups with a greedy interval-scheduling algorithm; resolves 200 clashing slots in under 50 ms.\nDesigned the MySQL schema (users, groups, slots) in 3NF, with indexes that halved the busiest query's time.\nTECHNICAL SKILLS\nLanguages: Java, Python, JavaScript, SQL\nFrameworks: React, Node.js, Express, Spring Boot\nDatabases and tools: PostgreSQL, MySQL, MongoDB, Redis, Git, Docker, Linux, Postman\nACHIEVEMENTS\nSolved 230+ problems on LeetCode (contest rating 1,620); Codeforces Pupil (max rating 1,312).\nSmart India Hackathon 2025: won the college round with a bus-pass booking app.\nTech lead of the college coding club (120 members): ran 6 coding contests with 300+ participants.",
+      "extract_meta": {
+       "page_count": 1,
+       "columns": 1,
+       "image_count": 0,
+       "table_count": 0,
+       "header_footer_text": [],
+       "links": [],
+       "filename": "Aarav_Mehta_Resume_v2.pdf",
+       "sections": [
+        "education",
+        "experience",
+        "projects",
+        "skills",
+        "achievements"
+       ]
+      },
+      "contacts": {
+       "email": "aarav.mehta.demo@example.com",
+       "phone": "+91 90000 12345",
+       "linkedin": "linkedin.com/in/aarav-demo",
+       "github": "github.com/aarav-demo",
+       "leetcode": null,
+       "portfolio": null
+      },
+      "checks": [
+       {
+        "id": "text_extractable",
+        "status": "pass",
+        "message": "Text extracts cleanly.",
+        "fix": null
+       },
+       {
+        "id": "garbled",
+        "status": "pass",
+        "message": "No garbled characters.",
+        "fix": null
+       },
+       {
+        "id": "icon_glyphs",
+        "status": "pass",
+        "message": "No icon-font characters.",
+        "fix": null
+       },
+       {
+        "id": "columns",
+        "status": "pass",
+        "message": "Single-column layout.",
+        "fix": null
+       },
+       {
+        "id": "contact_email",
+        "status": "pass",
+        "message": "Email found: aarav.mehta.demo@example.com",
+        "fix": null
+       },
+       {
+        "id": "contact_phone",
+        "status": "pass",
+        "message": "Phone number found.",
+        "fix": null
+       },
+       {
+        "id": "profile_links",
+        "status": "pass",
+        "message": "LinkedIn and GitHub links found.",
+        "fix": null
+       },
+       {
+        "id": "hyperlink_only",
+        "status": "pass",
+        "message": "All links are visible as text.",
+        "fix": null
+       },
+       {
+        "id": "headings",
+        "status": "pass",
+        "message": "Standard section headings found.",
+        "fix": null
+       },
+       {
+        "id": "nonstandard_headings",
+        "status": "pass",
+        "message": "No unusual headings.",
+        "fix": null
+       },
+       {
+        "id": "dates",
+        "status": "pass",
+        "message": "Dates are in a recognisable format.",
+        "fix": null
+       },
+       {
+        "id": "length",
+        "status": "pass",
+        "message": "Length is fine.",
+        "fix": null
+       },
+       {
+        "id": "word_count",
+        "status": "pass",
+        "message": "276 words: good density.",
+        "fix": null
+       },
+       {
+        "id": "images_tables",
+        "status": "pass",
+        "message": "No images or tables.",
+        "fix": null
+       },
+       {
+        "id": "header_footer_contact",
+        "status": "pass",
+        "message": "Contact details are in the main body.",
+        "fix": null
+       },
+       {
+        "id": "filename",
+        "status": "info",
+        "message": "File name 'Aarav_Mehta_Resume_v2.pdf' looks generic.",
+        "fix": "Name it like Firstname_Lastname_Resume.pdf."
+       }
+      ],
+      "profile": {
+       "headline": null,
+       "summary": null,
+       "location": "Bengaluru",
+       "education": [
+        {
+         "institution": "Kaveri Institute of Technology, Bengaluru",
+         "degree": "B.Tech",
+         "field": "Computer Science and Engineering",
+         "start": "Aug 2024",
+         "end": "May 2028",
+         "grad_year": null,
+         "cgpa": 8.4,
+         "cgpa_scale": 10.0
+        }
+       ],
+       "experience": [
+        {
+         "id": "exp0",
+         "title": "Software Development Intern",
+         "org": "Brightlane Labs (ed-tech startup)",
+         "location": "Bengaluru",
+         "start": "May 2026",
+         "end": "Jul 2026",
+         "tech": [
+          "Node.js",
+          "Express",
+          "PostgreSQL",
+          "Redis",
+          "Jest"
+         ],
+         "bullets": [
+          {
+           "id": "exp0.b0",
+           "text": "Built the course-enrolment REST API (Node.js, PostgreSQL) used by 4,000+ students across 12 partner colleges.",
+           "grounded": true
+          },
+          {
+           "id": "exp0.b1",
+           "text": "Cut the admin dashboard's load time from 3.8 s to 1.2 s by adding Redis caching and paginated queries.",
+           "grounded": true
+          },
+          {
+           "id": "exp0.b2",
+           "text": "Wrote 60+ Jest tests for the payments module, raising its test coverage from 35% to 78%.",
+           "grounded": true
+          }
+         ]
+        }
+       ],
+       "projects": [
+        {
+         "id": "proj0",
+         "title": "CampusCart: a campus marketplace",
+         "org": null,
+         "location": null,
+         "start": null,
+         "end": null,
+         "tech": [
+          "React",
+          "Node.js",
+          "MongoDB",
+          "Socket.io"
+         ],
+         "bullets": [
+          {
+           "id": "proj0.b0",
+           "text": "Built a marketplace for used books and gadgets; 600+ students signed up and posted 1,100 listings in the first semester.",
+           "grounded": true
+          },
+          {
+           "id": "proj0.b1",
+           "text": "Added real-time buyer-seller chat with Socket.io and image uploads through Cloudinary.",
+           "grounded": true
+          },
+          {
+           "id": "proj0.b2",
+           "text": "Deployed on Vercel and Render with a GitHub Actions pipeline that runs tests on every pull request.",
+           "grounded": true
+          }
+         ]
+        },
+        {
+         "id": "proj1",
+         "title": "StudyBuddy: study-group timetable generator",
+         "org": null,
+         "location": null,
+         "start": null,
+         "end": null,
+         "tech": [
+          "Java",
+          "Spring Boot",
+          "MySQL"
+         ],
+         "bullets": [
+          {
+           "id": "proj1.b0",
+           "text": "Schedules study groups with a greedy interval-scheduling algorithm; resolves 200 clashing slots in under 50 ms.",
+           "grounded": true
+          },
+          {
+           "id": "proj1.b1",
+           "text": "Designed the MySQL schema (users, groups, slots) in 3NF, with indexes that halved the busiest query's time.",
+           "grounded": true
+          }
+         ]
+        }
+       ],
+       "skills": [
+        "Java",
+        "Python",
+        "JavaScript",
+        "SQL",
+        "React",
+        "Node.js",
+        "Express",
+        "Spring Boot",
+        "PostgreSQL",
+        "MySQL",
+        "MongoDB",
+        "Redis",
+        "Git",
+        "Docker",
+        "Linux",
+        "Postman"
+       ],
+       "certifications": [],
+       "achievements": [
+        {
+         "id": "ach.b0",
+         "text": "Solved 230+ problems on LeetCode (contest rating 1,620); Codeforces Pupil (max rating 1,312).",
+         "grounded": true
+        },
+        {
+         "id": "ach.b1",
+         "text": "Smart India Hackathon 2025: won the college round with a bus-pass booking app.",
+         "grounded": true
+        },
+        {
+         "id": "ach.b2",
+         "text": "Tech lead of the college coding club (120 members): ran 6 coding contests with 300+ participants.",
+         "grounded": true
+        }
+       ]
+      }
+     }
+    ],
+    "resume_analyses": [
+     {
+      "id": "df45eff6-a144-4306-ae5e-d17e0d33da76",
+      "created_at": "2026-12-11T08:11:27.331164+00:00",
+      "resume_id": "51d0a89f-fb43-4659-9b16-05351ed06cf4",
+      "jd_id": "47dd79e5-4d05-4513-8599-4134b37c4630",
+      "mode": "jd",
+      "target_role": null,
+      "status": "done",
+      "input_hash": "89901c07ec3bead434f57a9df1b21cfd3ab3f792769078bf870450ff65f1a462",
+      "prompt_versions": {
+       "jd_parse": "v1",
+       "jd_match": "v1"
+      },
+      "user_id": "{user}",
+      "overall_score": 86,
+      "sub_scores": [
+       {
+        "key": "must_coverage",
+        "label": "Must-haves",
+        "score": 45.0,
+        "max": 45,
+        "explanation": "4 of 4 covered (strong = 1, partial or only listed = 0.5)."
+       },
+       {
+        "key": "nice_coverage",
+        "label": "Nice-to-haves",
+        "score": 12.5,
+        "max": 15,
+        "explanation": "2.5 of 3 covered (strong = 1, partial or only listed = 0.5)."
+       },
+       {
+        "key": "evidence_depth",
+        "label": "Evidence depth",
+        "score": 15.0,
+        "max": 15,
+        "explanation": "4 of 4 covered must-haves are proven by a bullet, not just listed."
+       },
+       {
+        "key": "experience_fit",
+        "label": "Experience fit",
+        "score": 10.0,
+        "max": 10,
+        "explanation": "No experience requirement beyond entry level."
+       },
+       {
+        "key": "role_alignment",
+        "label": "Role alignment",
+        "score": 4.0,
+        "max": 5,
+        "explanation": "AI rating 4/5 of how well your overall direction fits this role."
+       },
+       {
+        "key": "knockouts",
+        "label": "Knockouts",
+        "score": 0.0,
+        "max": 10,
+        "explanation": "At least one eligibility rule isn't met (see the warning)."
+       }
+      ],
+      "result": {
+       "kind": "jd",
+       "overall_score": 86,
+       "tier": "strong",
+       "tier_message": "Strong fit. Apply, and use the tailoring suggestions for your top bullets.",
+       "sub_scores": [
+        {
+         "key": "must_coverage",
+         "label": "Must-haves",
+         "score": 45.0,
+         "max": 45,
+         "explanation": "4 of 4 covered (strong = 1, partial or only listed = 0.5)."
+        },
+        {
+         "key": "nice_coverage",
+         "label": "Nice-to-haves",
+         "score": 12.5,
+         "max": 15,
+         "explanation": "2.5 of 3 covered (strong = 1, partial or only listed = 0.5)."
+        },
+        {
+         "key": "evidence_depth",
+         "label": "Evidence depth",
+         "score": 15.0,
+         "max": 15,
+         "explanation": "4 of 4 covered must-haves are proven by a bullet, not just listed."
+        },
+        {
+         "key": "experience_fit",
+         "label": "Experience fit",
+         "score": 10.0,
+         "max": 10,
+         "explanation": "No experience requirement beyond entry level."
+        },
+        {
+         "key": "role_alignment",
+         "label": "Role alignment",
+         "score": 4.0,
+         "max": 5,
+         "explanation": "AI rating 4/5 of how well your overall direction fits this role."
+        },
+        {
+         "key": "knockouts",
+         "label": "Knockouts",
+         "score": 0.0,
+         "max": 10,
+         "explanation": "At least one eligibility rule isn't met (see the warning)."
+        }
+       ],
+       "jd_title": "Software Development Engineer Intern",
+       "jd_company": "Northwind Commerce",
+       "requirements": [
+        {
+         "requirement_id": "r0",
+         "text": "Strong problem solving with data structures and algorithms",
+         "kind": "must",
+         "skills": [
+          "DSA",
+          "algorithms"
+         ],
+         "status": "strong",
+         "evidence": [
+          {
+           "bullet_id": "ach.b0",
+           "text": "Solved 230+ problems on LeetCode (contest rating 1,620); Codeforces Pupil (max rating 1,312)."
+          },
+          {
+           "bullet_id": "proj1.b0",
+           "text": "Schedules study groups with a greedy interval-scheduling algorithm; resolves 200 clashing slots in under 50 ms."
+          }
+         ],
+         "reason": "LeetCode rating and algorithm usage demonstrate strong problem solving.",
+         "decided_by": "ai"
+        },
+        {
+         "requirement_id": "r1",
+         "text": "Good knowledge of one of Java, C++, Go or Python, and object-oriented design",
+         "kind": "must",
+         "skills": [
+          "C++",
+          "Go",
+          "Java",
+          "Python",
+          "object-oriented design"
+         ],
+         "status": "strong",
+         "evidence": [
+          {
+           "bullet_id": "exp0.b0",
+           "text": "Built the course-enrolment REST API (Node.js, PostgreSQL) used by 4,000+ students across 12 partner colleges."
+          }
+         ],
+         "reason": "Backend development experience with Node.js and REST APIs.",
+         "decided_by": "ai"
+        },
+        {
+         "requirement_id": "r2",
+         "text": "Fundamentals of operating systems, DBMS (SQL, indexing, transactions) and computer networks",
+         "kind": "must",
+         "skills": [
+          "Computer Networks",
+          "DBMS",
+          "Operating Systems",
+          "SQL",
+          "indexing",
+          "transactions"
+         ],
+         "status": "strong",
+         "evidence": [
+          {
+           "bullet_id": "proj1.b1",
+           "text": "Designed the MySQL schema (users, groups, slots) in 3NF, with indexes that halved the busiest query's time."
+          },
+          {
+           "bullet_id": "exp0.b1",
+           "text": "Cut the admin dashboard's load time from 3.8 s to 1.2 s by adding Redis caching and paginated queries."
+          }
+         ],
+         "reason": "Experience with MySQL schema design, indexing, and Redis caching.",
+         "decided_by": "ai"
+        },
+        {
+         "requirement_id": "r3",
+         "text": "Experience building REST APIs and using Git",
+         "kind": "must",
+         "skills": [
+          "Git",
+          "REST APIs"
+         ],
+         "status": "strong",
+         "evidence": [
+          {
+           "bullet_id": "proj0.b2",
+           "text": "Deployed on Vercel and Render with a GitHub Actions pipeline that runs tests on every pull request."
+          },
+          {
+           "bullet_id": "exp0.b0",
+           "text": "Built the course-enrolment REST API (Node.js, PostgreSQL) used by 4,000+ students across 12 partner colleges."
+          }
+         ],
+         "reason": "Shown in your bullets: Git, REST APIs.",
+         "decided_by": "rules"
+        },
+        {
+         "requirement_id": "r4",
+         "text": "Exposure to AWS, Docker and Kubernetes",
+         "kind": "nice",
+         "skills": [
+          "AWS",
+          "Docker",
+          "Kubernetes"
+         ],
+         "status": "listed_only",
+         "evidence": [],
+         "reason": "Listed on your resume, but no bullet shows you using it.",
+         "decided_by": "ai"
+        },
+        {
+         "requirement_id": "r5",
+         "text": "Basics of system design: caching, load balancing, message queues such as Kafka",
+         "kind": "nice",
+         "skills": [
+          "Caching",
+          "Kafka",
+          "System Design",
+          "load balancing",
+          "message queues"
+         ],
+         "status": "strong",
+         "evidence": [
+          {
+           "bullet_id": "exp0.b1",
+           "text": "Cut the admin dashboard's load time from 3.8 s to 1.2 s by adding Redis caching and paginated queries."
+          }
+         ],
+         "reason": "Implemented Redis caching for performance improvement.",
+         "decided_by": "ai"
+        },
+        {
+         "requirement_id": "r6",
+         "text": "Projects or internships with measurable impact",
+         "kind": "nice",
+         "skills": [],
+         "status": "strong",
+         "evidence": [
+          {
+           "bullet_id": "exp0.b0",
+           "text": "Built the course-enrolment REST API (Node.js, PostgreSQL) used by 4,000+ students across 12 partner colleges."
+          },
+          {
+           "bullet_id": "proj0.b0",
+           "text": "Built a marketplace for used books and gadgets; 600+ students signed up and posted 1,100 listings in the first semester."
+          }
+         ],
+         "reason": "Projects and experience show measurable user adoption and impact metrics.",
+         "decided_by": "ai"
+        }
+       ],
+       "knockouts": [
+        {
+         "type": "grad_year",
+         "jd_value": "Summer 2027",
+         "resume_value": "2028",
+         "status": "conflict",
+         "message": "The JD asks for Summer 2027; your resume shows 2028."
+        },
+        {
+         "type": "location",
+         "jd_value": "Bengaluru",
+         "resume_value": "Bengaluru",
+         "status": "ok",
+         "message": "You're in the job's location."
+        }
+       ],
+       "keywords_to_surface": [
+        "Java",
+        "Python",
+        "Docker"
+       ],
+       "missing_keywords": [
+        "Software Engineer",
+        "Backend",
+        "C++",
+        "AWS",
+        "Kubernetes",
+        "System Design"
+       ],
+       "bullet_order": [
+        "exp0.b0",
+        "exp0.b1",
+        "proj0.b2",
+        "proj1.b1",
+        "proj0.b0",
+        "proj1.b0",
+        "ach.b0",
+        "exp0.b2",
+        "proj0.b1",
+        "ach.b1",
+        "ach.b2"
+       ],
+       "tailored_bullets": [
+        {
+         "bullet_id": "exp0.b0",
+         "original": "Built the course-enrolment REST API (Node.js, PostgreSQL) used by 4,000+ students across 12 partner colleges.",
+         "rewrite": "Built the course-enrolment REST API using Node.js and PostgreSQL, serving 4,000+ students.",
+         "keywords": [
+          "REST API",
+          "PostgreSQL",
+          "Node.js"
+         ],
+         "guard_notes": []
+        },
+        {
+         "bullet_id": "exp0.b1",
+         "original": "Cut the admin dashboard's load time from 3.8 s to 1.2 s by adding Redis caching and paginated queries.",
+         "rewrite": "Optimized database queries and added Redis caching to cut admin dashboard load time to 1.2 s.",
+         "keywords": [
+          "Redis",
+          "caching"
+         ],
+         "guard_notes": []
+        },
+        {
+         "bullet_id": "proj1.b1",
+         "original": "Designed the MySQL schema (users, groups, slots) in 3NF, with indexes that halved the busiest query's time.",
+         "rewrite": "Designed the MySQL database schema in 3NF with indexes to optimize query performance.",
+         "keywords": [
+          "MySQL",
+          "indexes"
+         ],
+         "guard_notes": []
+        }
+       ],
+       "summary_suggestion": null,
+       "gaps": []
+      },
+      "model": "gemini-3.5-flash-lite",
+      "completed_at": "2026-12-11T08:11:30.382392+00:00"
+     },
+     {
+      "id": "eea2a754-1bf8-48a1-8699-fb6e0b25209d",
+      "created_at": "2026-12-11T08:11:30.394411+00:00",
+      "resume_id": "51d0a89f-fb43-4659-9b16-05351ed06cf4",
+      "jd_id": null,
+      "mode": "general",
+      "target_role": "Software Development Engineer",
+      "status": "done",
+      "input_hash": "b1828129980c3bf4324d6a7b8dbb17aea0bf3c057579ea277d3a511a47b81448",
+      "prompt_versions": {
+       "resume_review": "v1"
+      },
+      "user_id": "{user}",
+      "overall_score": 83,
+      "sub_scores": [
+       {
+        "key": "parse_health",
+        "label": "Parse health",
+        "score": 20.0,
+        "max": 20,
+        "explanation": "20 points minus 6 per failed check (0) and 2 per warning (0)."
+       },
+       {
+        "key": "impact",
+        "label": "Impact",
+        "score": 22.3,
+        "max": 25,
+        "explanation": "9/11 bullets contain a number (full 15 points at half of them) and 8/11 start with a strong action verb (10 points)."
+       },
+       {
+        "key": "clarity",
+        "label": "Clarity",
+        "score": 15.0,
+        "max": 15,
+        "explanation": "11/11 bullets are 8-32 words with no pronouns, passive voice, buzzwords or vague words."
+       },
+       {
+        "key": "completeness",
+        "label": "Completeness",
+        "score": 15.0,
+        "max": 15,
+        "explanation": "3 points each for: email, education, skills, experience or projects, LinkedIn + GitHub."
+       },
+       {
+        "key": "substance",
+        "label": "Substance",
+        "score": 11.1,
+        "max": 25,
+        "explanation": "Average AI rating of specificity, technical depth and outcome (68% of max) across 11 bullets, minus 6 for skills listed without evidence."
+       }
+      ],
+      "result": {
+       "kind": "general",
+       "overall_score": 83,
+       "sub_scores": [
+        {
+         "key": "parse_health",
+         "label": "Parse health",
+         "score": 20.0,
+         "max": 20,
+         "explanation": "20 points minus 6 per failed check (0) and 2 per warning (0)."
+        },
+        {
+         "key": "impact",
+         "label": "Impact",
+         "score": 22.3,
+         "max": 25,
+         "explanation": "9/11 bullets contain a number (full 15 points at half of them) and 8/11 start with a strong action verb (10 points)."
+        },
+        {
+         "key": "clarity",
+         "label": "Clarity",
+         "score": 15.0,
+         "max": 15,
+         "explanation": "11/11 bullets are 8-32 words with no pronouns, passive voice, buzzwords or vague words."
+        },
+        {
+         "key": "completeness",
+         "label": "Completeness",
+         "score": 15.0,
+         "max": 15,
+         "explanation": "3 points each for: email, education, skills, experience or projects, LinkedIn + GitHub."
+        },
+        {
+         "key": "substance",
+         "label": "Substance",
+         "score": 11.1,
+         "max": 25,
+         "explanation": "Average AI rating of specificity, technical depth and outcome (68% of max) across 11 bullets, minus 6 for skills listed without evidence."
+        }
+       ],
+       "bullets": [
+        {
+         "bullet_id": "exp0.b0",
+         "section": "experience",
+         "entry_title": "Software Development Intern",
+         "text": "Built the course-enrolment REST API (Node.js, PostgreSQL) used by 4,000+ students across 12 partner colleges.",
+         "issues": [],
+         "specificity": 4,
+         "technical_depth": 3,
+         "outcome": 5,
+         "rewrite": null,
+         "coach_questions": [
+          "What was the API response latency or throughput under peak load?"
+         ],
+         "guard_notes": []
+        },
+        {
+         "bullet_id": "exp0.b1",
+         "section": "experience",
+         "entry_title": "Software Development Intern",
+         "text": "Cut the admin dashboard's load time from 3.8 s to 1.2 s by adding Redis caching and paginated queries.",
+         "issues": [],
+         "specificity": 4,
+         "technical_depth": 4,
+         "outcome": 5,
+         "rewrite": null,
+         "coach_questions": [
+          "What was the cache eviction policy used in Redis?"
+         ],
+         "guard_notes": []
+        },
+        {
+         "bullet_id": "exp0.b2",
+         "section": "experience",
+         "entry_title": "Software Development Intern",
+         "text": "Wrote 60+ Jest tests for the payments module, raising its test coverage from 35% to 78%.",
+         "issues": [],
+         "specificity": 4,
+         "technical_depth": 3,
+         "outcome": 5,
+         "rewrite": null,
+         "coach_questions": [
+          "Did catching those edge cases prevent production bugs?"
+         ],
+         "guard_notes": []
+        },
+        {
+         "bullet_id": "proj0.b0",
+         "section": "projects",
+         "entry_title": "CampusCart: a campus marketplace",
+         "text": "Built a marketplace for used books and gadgets; 600+ students signed up and posted 1,100 listings in the first semester.",
+         "issues": [
+          "low_depth"
+         ],
+         "specificity": 4,
+         "technical_depth": 1,
+         "outcome": 5,
+         "rewrite": "Built a marketplace for used books and gadgets, acquiring 600+ student sign-ups and 1,100 listings in the first semester.",
+         "coach_questions": [
+          "What tech stack was used to build this marketplace?",
+          "How did you handle user authentication or database scaling?"
+         ],
+         "guard_notes": []
+        },
+        {
+         "bullet_id": "proj0.b1",
+         "section": "projects",
+         "entry_title": "CampusCart: a campus marketplace",
+         "text": "Added real-time buyer-seller chat with Socket.io and image uploads through Cloudinary.",
+         "issues": [
+          "no_metric",
+          "unclear_outcome"
+         ],
+         "specificity": 3,
+         "technical_depth": 3,
+         "outcome": 1,
+         "rewrite": "Integrated real-time buyer-seller chat using Socket.io and enabled image uploads via Cloudinary to improve user engagement.",
+         "coach_questions": [
+          "How many concurrent chat connections did the system support?",
+          "What optimization did you use for image uploads?"
+         ],
+         "guard_notes": []
+        },
+        {
+         "bullet_id": "proj0.b2",
+         "section": "projects",
+         "entry_title": "CampusCart: a campus marketplace",
+         "text": "Deployed on Vercel and Render with a GitHub Actions pipeline that runs tests on every pull request.",
+         "issues": [
+          "no_metric",
+          "low_depth",
+          "unclear_outcome"
+         ],
+         "specificity": 2,
+         "technical_depth": 3,
+         "outcome": 1,
+         "rewrite": null,
+         "coach_questions": [
+          "What was the build or test execution time?",
+          "Did this pipeline catch any critical bugs before merging?"
+         ],
+         "guard_notes": [
+          "Rejected: the rewrite added CI/CD."
+         ]
+        },
+        {
+         "bullet_id": "proj1.b0",
+         "section": "projects",
+         "entry_title": "StudyBuddy: study-group timetable generator",
+         "text": "Schedules study groups with a greedy interval-scheduling algorithm; resolves 200 clashing slots in under 50 ms.",
+         "issues": [
+          "weak_start"
+         ],
+         "specificity": 4,
+         "technical_depth": 4,
+         "outcome": 5,
+         "rewrite": "Scheduled study groups using a greedy interval-scheduling algorithm, resolving 200 clashing slots in under 50 ms.",
+         "coach_questions": [
+          "What is the time complexity of the greedy scheduling algorithm?"
+         ],
+         "guard_notes": []
+        },
+        {
+         "bullet_id": "proj1.b1",
+         "section": "projects",
+         "entry_title": "StudyBuddy: study-group timetable generator",
+         "text": "Designed the MySQL schema (users, groups, slots) in 3NF, with indexes that halved the busiest query's time.",
+         "issues": [],
+         "specificity": 4,
+         "technical_depth": 4,
+         "outcome": 5,
+         "rewrite": null,
+         "coach_questions": [
+          "Which specific queries were optimized by the indexes?"
+         ],
+         "guard_notes": []
+        },
+        {
+         "bullet_id": "ach.b0",
+         "section": "achievements",
+         "entry_title": null,
+         "text": "Solved 230+ problems on LeetCode (contest rating 1,620); Codeforces Pupil (max rating 1,312).",
+         "issues": [],
+         "specificity": 4,
+         "technical_depth": 2,
+         "outcome": 4,
+         "rewrite": null,
+         "coach_questions": [
+          "What topics or data structures did you focus on during competitive programming?"
+         ],
+         "guard_notes": []
+        },
+        {
+         "bullet_id": "ach.b1",
+         "section": "achievements",
+         "entry_title": null,
+         "text": "Smart India Hackathon 2025: won the college round with a bus-pass booking app.",
+         "issues": [
+          "weak_start",
+          "low_depth"
+         ],
+         "specificity": 3,
+         "technical_depth": 2,
+         "outcome": 3,
+         "rewrite": "Won the college round of Smart India Hackathon 2025 by developing a bus-pass booking application.",
+         "coach_questions": [
+          "What was your specific role in building the bus-pass booking app?",
+          "How many teams competed in the college round?"
+         ],
+         "guard_notes": []
+        },
+        {
+         "bullet_id": "ach.b2",
+         "section": "achievements",
+         "entry_title": null,
+         "text": "Tech lead of the college coding club (120 members): ran 6 coding contests with 300+ participants.",
+         "issues": [
+          "weak_start",
+          "low_depth"
+         ],
+         "specificity": 4,
+         "technical_depth": 1,
+         "outcome": 4,
+         "rewrite": "Led a college coding club of 120 members, organizing 6 competitive programming contests for over 300 participants.",
+         "coach_questions": [
+          "What platform did you use to host and grade the coding contests?"
+         ],
+         "guard_notes": []
+        }
+       ],
+       "findings": [
+        {
+         "code": "unsupported_skill",
+         "message": "Listed but never shown in a bullet or project stack: Python, Docker, Linux, Postman. Show where you used them, or consider dropping them."
+        }
+       ],
+       "strengths": [
+        "Strong inclusion of concrete metrics and scale in multiple engineering bullet points.",
+        "Good demonstration of algorithmic knowledge and database design trade-offs.",
+        "Clear mix of practical web development and competitive programming credentials."
+       ],
+       "top_actions": [
+        "Add metrics or user impact statements to project bullets lacking them.",
+        "Ensure all project and achievement bullets start with strong past-tense action verbs.",
+        "Increase technical depth in hackathon and club leadership descriptions by specifying your exact contribution."
+       ],
+       "ungrounded_count": 0
+      },
+      "model": "gemini-3.5-flash-lite",
+      "completed_at": "2026-12-11T08:11:33.738773+00:00"
+     }
+    ],
+    "job_descriptions": [
+     {
+      "id": "47dd79e5-4d05-4513-8599-4134b37c4630",
+      "created_at": "2026-12-11T08:11:25.719574+00:00",
+      "title": "SDE Intern (Summer 2027)",
+      "company": "Northwind Commerce",
+      "raw_text": "Software Development Engineer Intern (Summer 2027) - Northwind Commerce, Bengaluru\n\nAbout the team: Northwind Commerce runs an online marketplace for 30 million shoppers in India. Interns join the\nOrders and Payments teams and ship production code in a 10-week internship, with a pre-placement offer for strong\nperformers.\n\nWhat you will do:\n- Design, build and test backend services in Java or Go that handle order placement and payment status.\n- Write clean, well-tested code and take part in code reviews.\n- Improve the performance and reliability of existing APIs; add monitoring and alerts.\n- Work with product managers and senior engineers to break features into small, shippable pieces.\n\nWhat we look for:\n- Strong problem solving with data structures and algorithms.\n- Good knowledge of one of Java, C++, Go or Python, and object-oriented design.\n- Fundamentals of operating systems, DBMS (SQL, indexing, transactions) and computer networks.\n- Experience building REST APIs and using Git.\n\nGood to have:\n- Exposure to AWS, Docker and Kubernetes.\n- Basics of system design: caching, load balancing, message queues such as Kafka.\n- Projects or internships with measurable impact.",
+      "text_sha256": "914da326ba1bd6f64744a2f0d8148e6ccd4195368f46461992882cf050a9e164",
+      "status": "ready",
+      "user_id": "{user}",
+      "parsed": {
+       "title": "Software Development Engineer Intern",
+       "company": "Northwind Commerce",
+       "seniority": "intern",
+       "min_years": null,
+       "requirements": [
+        {
+         "text": "Strong problem solving with data structures and algorithms",
+         "kind": "must",
+         "skills": [
+          "DSA",
+          "algorithms"
+         ],
+         "id": "r0"
+        },
+        {
+         "text": "Good knowledge of one of Java, C++, Go or Python, and object-oriented design",
+         "kind": "must",
+         "skills": [
+          "C++",
+          "Go",
+          "Java",
+          "Python",
+          "object-oriented design"
+         ],
+         "id": "r1"
+        },
+        {
+         "text": "Fundamentals of operating systems, DBMS (SQL, indexing, transactions) and computer networks",
+         "kind": "must",
+         "skills": [
+          "Computer Networks",
+          "DBMS",
+          "Operating Systems",
+          "SQL",
+          "indexing",
+          "transactions"
+         ],
+         "id": "r2"
+        },
+        {
+         "text": "Experience building REST APIs and using Git",
+         "kind": "must",
+         "skills": [
+          "Git",
+          "REST APIs"
+         ],
+         "id": "r3"
+        },
+        {
+         "text": "Exposure to AWS, Docker and Kubernetes",
+         "kind": "nice",
+         "skills": [
+          "AWS",
+          "Docker",
+          "Kubernetes"
+         ],
+         "id": "r4"
+        },
+        {
+         "text": "Basics of system design: caching, load balancing, message queues such as Kafka",
+         "kind": "nice",
+         "skills": [
+          "Caching",
+          "Kafka",
+          "System Design",
+          "load balancing",
+          "message queues"
+         ],
+         "id": "r5"
+        },
+        {
+         "text": "Projects or internships with measurable impact",
+         "kind": "nice",
+         "skills": [],
+         "id": "r6"
+        }
+       ],
+       "knockouts": [
+        {
+         "type": "grad_year",
+         "value": "Summer 2027"
+        },
+        {
+         "type": "location",
+         "value": "Bengaluru"
+        }
+       ],
+       "keywords": [
+        "Software Engineer",
+        "Intern",
+        "Backend",
+        "Java",
+        "Go",
+        "C++",
+        "Python",
+        "SQL",
+        "REST APIs",
+        "AWS",
+        "Docker",
+        "Kubernetes",
+        "System Design"
+       ],
+       "responsibilities": [
+        "Design, build and test backend services in Java or Go that handle order placement and payment status",
+        "Write clean, well-tested code and take part in code reviews",
+        "Improve the performance and reliability of existing APIs; add monitoring and alerts",
+        "Work with product managers and senior engineers to break features into small, shippable pieces"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "interview-2",
+   "day": 31,
+   "time": [
+    18,
+    50
+   ],
+   "base": "2026-12-11T08:11:33.749586+00:00",
+   "mock": {
+    "track": "behavioral",
+    "topics": []
+   },
+   "tables": {
+    "interviews": [
+     {
+      "id": "fa0b20f4-4bef-426f-bf3b-a4224f3c839d",
+      "created_at": "2026-12-11T08:11:33.753465+00:00",
+      "track": "behavioral",
+      "mode": "interview",
+      "resume_id": null,
+      "jd_id": null,
+      "target_role": null,
+      "settings": {
+       "question_count": 4,
+       "topics": [
+        "os",
+        "dbms",
+        "cn",
+        "oop"
+       ],
+       "difficulty": "any",
+       "seed": 5150,
+       "scoring": {
+        "state": "running",
+        "answers": 7,
+        "error": null,
+        "started_at": "2026-12-11T08:11:33.846634+00:00"
+       }
+      },
+      "status": "completed",
+      "plan": [
+       {
+        "id": "q0",
+        "type": "behavioral",
+        "question": "Tell me about a time you had to learn a new technology quickly for a project.",
+        "key_points": [
+         "The technology and why it was needed",
+         "How you learned it: docs, small experiments, asking for help",
+         "What you built with it",
+         "How long it took and the result"
+        ],
+        "topic": "behavioral",
+        "concept": "Learning quickly",
+        "source_ids": [],
+        "bank_id": "hr.learning",
+        "follow_ups": [
+         {
+          "ask": "How exactly did you learn it in that short time?",
+          "unless": [
+           "docs",
+           "documentation",
+           "tutorial",
+           "course",
+           "experiment"
+          ]
+         },
+         {
+          "ask": "What did you build with it, and how long did that take?",
+          "unless": [
+           "built",
+           "days",
+           "weeks",
+           "hours"
+          ]
+         }
+        ]
+       },
+       {
+        "id": "q1",
+        "type": "behavioral",
+        "question": "Tell me about a time you received critical feedback. How did you respond?",
+        "key_points": [
+         "The situation and the feedback",
+         "Your initial reaction, honestly",
+         "What you changed as a result",
+         "The outcome after the change"
+        ],
+        "topic": "behavioral",
+        "concept": "Handling feedback",
+        "source_ids": [],
+        "bank_id": "hr.feedback",
+        "follow_ups": [
+         {
+          "ask": "What did you actually change after that feedback?",
+          "unless": [
+           "changed",
+           "started",
+           "now i",
+           "improved"
+          ]
+         },
+         {
+          "ask": "How did you feel when you first heard it?",
+          "unless": [
+           "felt",
+           "initially",
+           "at first",
+           "defensive"
+          ]
+         }
+        ]
+       },
+       {
+        "id": "q2",
+        "type": "behavioral",
+        "question": "Tell me about yourself, focusing on what makes you a fit for a software engineering role.",
+        "key_points": [
+         "Current status: degree, year and focus area",
+         "One or two concrete projects or experiences, with what you built",
+         "Specific technical skills tied to those projects",
+         "Why you want this kind of role and what you want to do next"
+        ],
+        "topic": "behavioral",
+        "concept": "Introducing yourself",
+        "source_ids": [],
+        "bank_id": "hr.intro",
+        "follow_ups": [
+         {
+          "ask": "Pick one project you mentioned. What did you build yourself?",
+          "unless": [
+           "i built",
+           "i developed",
+           "i implemented",
+           "i made",
+           "i created"
+          ]
+         },
+         {
+          "ask": "Why do you want a software engineering role specifically?",
+          "unless": [
+           "i want",
+           "interest",
+           "passion",
+           "goal",
+           "looking for"
+          ]
+         }
+        ]
+       },
+       {
+        "id": "q3",
+        "type": "behavioral",
+        "question": "What is your biggest weakness, and what are you doing about it?",
+        "key_points": [
+         "A genuine, relevant weakness",
+         "An example of when it affected your work",
+         "Concrete steps you are taking to improve",
+         "Evidence of progress"
+        ],
+        "topic": "behavioral",
+        "concept": "Self-awareness",
+        "source_ids": [],
+        "bank_id": "hr.strengths_weakness",
+        "follow_ups": [
+         {
+          "ask": "Can you give an example of when this weakness affected your work?",
+          "unless": [
+           "for example",
+           "once",
+           "when i",
+           "example"
+          ]
+         },
+         {
+          "ask": "What are you doing to improve it, and is it working?",
+          "unless": [
+           "improv",
+           "working on",
+           "practis",
+           "practic",
+           "now i"
+          ]
+         }
+        ]
+       }
+      ],
+      "prompt_versions": {
+       "interview_plan": "v2",
+       "interview_judge_batch": "v1"
+      },
+      "user_id": "{user}",
+      "score": 76,
+      "report": {
+       "score": 76,
+       "band": "ready",
+       "dimensions": {
+        "STAR structure": 3.9,
+        "Impact": 3.1,
+        "Reflection": 3.4
+       },
+       "topics": {
+        "behavioral": 76
+       },
+       "questions": [
+        {
+         "question_id": "q0",
+         "type": "behavioral",
+         "topic": "behavioral",
+         "question": "Tell me about a time you had to learn a new technology quickly for a project.",
+         "score": 85,
+         "skipped": false,
+         "covered": [
+          {
+           "point": "The technology and why it was needed",
+           "quote": "I had never used Redis before."
+          },
+          {
+           "point": "How you learned it: docs, small experiments, asking for help",
+           "quote": "I read the official Redis docs, built a small prototype that cached one slow query"
+          },
+          {
+           "point": "What you built with it",
+           "quote": "added caching with expiry to the three slowest endpoints and paginated the queries."
+          },
+          {
+           "point": "How long it took and the result",
+           "quote": "load time came down from 3.8 seconds to about 1.2 seconds"
+          }
+         ],
+         "missed": []
+        },
+        {
+         "question_id": "q1",
+         "type": "behavioral",
+         "topic": "behavioral",
+         "question": "Tell me about a time you received critical feedback. How did you respond?",
+         "score": 80,
+         "skipped": false,
+         "covered": [
+          {
+           "point": "The situation and the feedback",
+           "quote": "first pull request for the payments module was rejected. The reviewer said there were almost no tests"
+          },
+          {
+           "point": "Your initial reaction, honestly",
+           "quote": "Honestly I felt bad at first"
+          },
+          {
+           "point": "What you changed as a result",
+           "quote": "I split the function into three smaller ones and wrote tests for each case"
+          },
+          {
+           "point": "The outcome after the change",
+           "quote": "The second version got merged."
+          }
+         ],
+         "missed": []
+        },
+        {
+         "question_id": "q2",
+         "type": "behavioral",
+         "topic": "behavioral",
+         "question": "Tell me about yourself, focusing on what makes you a fit for a software engineering role.",
+         "score": 75,
+         "skipped": false,
+         "covered": [
+          {
+           "point": "Current status: degree, year and focus area",
+           "quote": "third-year Computer Science student at Kaveri Institute of Technology."
+          },
+          {
+           "point": "One or two concrete projects or experiences, with what you built",
+           "quote": "built the course enrolment API used by more than four thousand students and made the admin dashboard about three times faster"
+          },
+          {
+           "point": "Specific technical skills tied to those projects",
+           "quote": "solved around 230 problems on LeetCode"
+          },
+          {
+           "point": "Why you want this kind of role and what you want to do next",
+           "quote": "I enjoy backend work the most"
+          }
+         ],
+         "missed": []
+        },
+        {
+         "question_id": "q3",
+         "type": "behavioral",
+         "topic": "behavioral",
+         "question": "What is your biggest weakness, and what are you doing about it?",
+         "score": 62,
+         "skipped": false,
+         "covered": [
+          {
+           "point": "A genuine, relevant weakness",
+           "quote": "I sometimes spend too long trying to make something perfect before showing it to anyone."
+          },
+          {
+           "point": "An example of when it affected your work",
+           "quote": "In a hackathon this cost us time because I kept polishing one feature."
+          },
+          {
+           "point": "Concrete steps you are taking to improve",
+           "quote": "Now I try to share a working version early, even if it is rough, and I set a time limit for each task."
+          }
+         ],
+         "missed": [
+          "Evidence of progress"
+         ]
+        }
+       ],
+       "delivery": {
+        "voice_answers": 7,
+        "wpm": null,
+        "fillers_per_100_words": 0.6,
+        "repeated": [
+         "tests",
+         "students",
+         "internship",
+         "three",
+         "college"
+        ]
+       },
+       "gaps": []
+      },
+      "completed_at": "2026-12-11T08:11:39.369154+00:00"
+     }
+    ],
+    "interview_turns": [
+     {
+      "id": "8f18fc8c-8244-4c8a-89e9-749f97aacebf",
+      "created_at": "2026-12-11T08:11:33.770388+00:00",
+      "interview_id": "fa0b20f4-4bef-426f-bf3b-a4224f3c839d",
+      "idx": 0,
+      "question_id": "q0",
+      "kind": "main",
+      "question": "Tell me about a time you had to learn a new technology quickly for a project.",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "During my internship at Brightlane Labs, in the second week my mentor asked me to add caching to the admin dashboard because it was taking almost four seconds to load. I had never used Redis before. I gave myself two days: I read the official Redis docs, built a small prototype that cached one slow query, and showed it to my mentor. Then I added caching with expiry to the three slowest endpoints and paginated the queries. The load time came down from 3.8 seconds to about 1.2 seconds and the change went to production in the same sprint.",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 101,
+       "wpm": null,
+       "fillers": 0,
+       "repeated": [
+        "seconds"
+       ],
+       "terms": [
+        "Caching",
+        "Redis"
+       ]
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:33.781259+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "The technology and why it was needed",
+         "quote": "I had never used Redis before."
+        },
+        {
+         "point": "How you learned it: docs, small experiments, asking for help",
+         "quote": "I read the official Redis docs, built a small prototype that cached one slow query"
+        },
+        {
+         "point": "What you built with it",
+         "quote": "added caching with expiry to the three slowest endpoints and paginated the queries."
+        },
+        {
+         "point": "How long it took and the result",
+         "quote": "load time came down from 3.8 seconds to about 1.2 seconds"
+        }
+       ],
+       "missed": [],
+       "dimensions": [
+        {
+         "name": "structure",
+         "anchor": 5,
+         "reason": "Tight STAR story focused on learning Redis quickly with a clear ending."
+        },
+        {
+         "name": "impact",
+         "anchor": 4,
+         "reason": "A concrete outcome with numbers showing load time reduction from 3.8 to 1.2 seconds."
+        },
+        {
+         "name": "reflection",
+         "anchor": 3,
+         "reason": "A specific lesson on how to quickly ramp up on a new technology using docs and prototypes."
+        }
+       ],
+       "rubric": 75,
+       "coverage": 100,
+       "score": 85,
+       "feedback": "You gave a very strong and structured answer with clear metrics on your impact. To improve further, you could explicitly state the broader takeaway or how this experience changed your approach to learning future technologies.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 85
+     },
+     {
+      "id": "350e4611-677a-4085-b72d-0f98db1a06e6",
+      "created_at": "2026-12-11T08:11:33.781507+00:00",
+      "interview_id": "fa0b20f4-4bef-426f-bf3b-a4224f3c839d",
+      "idx": 1,
+      "question_id": "q1",
+      "kind": "main",
+      "question": "Tell me about a time you received critical feedback. How did you respond?",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "In my internship my first pull request for the payments module was rejected. The reviewer said there were almost no tests and the function was doing too many things. Honestly I felt bad at first, but I asked him to sit with me for fifteen minutes and show what good tests look like in that codebase. I split the function into three smaller ones and wrote tests for each case, including failure cases. The second version got merged.",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 78,
+       "wpm": null,
+       "fillers": 1,
+       "repeated": [
+        "tests"
+       ],
+       "terms": []
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:33.791866+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "The situation and the feedback",
+         "quote": "first pull request for the payments module was rejected. The reviewer said there were almost no tests"
+        },
+        {
+         "point": "Your initial reaction, honestly",
+         "quote": "Honestly I felt bad at first"
+        },
+        {
+         "point": "What you changed as a result",
+         "quote": "I split the function into three smaller ones and wrote tests for each case"
+        },
+        {
+         "point": "The outcome after the change",
+         "quote": "The second version got merged."
+        }
+       ],
+       "missed": [],
+       "dimensions": [
+        {
+         "name": "structure",
+         "anchor": 4,
+         "reason": "Clear situation, task, own actions, and result presented in a concise story."
+        },
+        {
+         "name": "impact",
+         "anchor": 3,
+         "reason": "A concrete outcome of getting the code merged, but without larger scale metrics."
+        },
+        {
+         "name": "reflection",
+         "anchor": 3,
+         "reason": "A specific lesson about accepting feedback and writing tests, though it lacks long-term behavioural change details."
+        }
+       ],
+       "rubric": 58,
+       "coverage": 100,
+       "score": 75,
+       "feedback": "You handled the critique maturely and described your actions clearly. However, you missed expanding on the broader behavioural change you adopted as a result, which is covered more in your follow-up.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 75
+     },
+     {
+      "id": "bfe8e2fa-6d54-4267-b447-b2ac1091c21e",
+      "created_at": "2026-12-11T08:11:33.792208+00:00",
+      "interview_id": "fa0b20f4-4bef-426f-bf3b-a4224f3c839d",
+      "idx": 2,
+      "question_id": "q1",
+      "kind": "follow_up",
+      "question": "What did you actually change after that feedback?",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "I started writing the tests before raising a PR, not after. By the end of the internship I had written more than sixty Jest tests for the payments module and its coverage went from 35 to 78 percent. I also keep my pull requests small now so they are easier to review.",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 52,
+       "wpm": null,
+       "fillers": 0,
+       "repeated": [],
+       "terms": [
+        "Jest"
+       ]
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:33.802471+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "What you changed as a result",
+         "quote": "I started writing the tests before raising a PR, not after."
+        },
+        {
+         "point": "The outcome after the change",
+         "quote": "coverage went from 35 to 78 percent."
+        }
+       ],
+       "missed": [
+        "The situation and the feedback",
+        "Your initial reaction, honestly"
+       ],
+       "dimensions": [
+        {
+         "name": "structure",
+         "anchor": 3,
+         "reason": "Direct follow-up addressing the change made, though lacking a full standalone STAR format."
+        },
+        {
+         "name": "impact",
+         "anchor": 4,
+         "reason": "Concrete numbers showing test coverage improvement from 35 to 78 percent."
+        },
+        {
+         "name": "reflection",
+         "anchor": 5,
+         "reason": "A specific lesson applied later with strong evidence that it worked effectively."
+        }
+       ],
+       "rubric": 75,
+       "coverage": 50,
+       "score": 65,
+       "feedback": "You provided excellent quantitative evidence of how you changed your habits. Make sure to connect it back to the initial context when answering follow-up questions to maintain the full narrative.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 65
+     },
+     {
+      "id": "db5ba55c-fba6-4b3c-bcf2-8dadc253468d",
+      "created_at": "2026-12-11T08:11:33.802545+00:00",
+      "interview_id": "fa0b20f4-4bef-426f-bf3b-a4224f3c839d",
+      "idx": 3,
+      "question_id": "q2",
+      "kind": "main",
+      "question": "Tell me about yourself, focusing on what makes you a fit for a software engineering role.",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "I'm Aarav, a third-year Computer Science student at Kaveri Institute of Technology. I enjoy backend work the most. Last summer I interned at Brightlane Labs, an ed-tech startup, where I built the course enrolment API used by more than four thousand students and made the admin dashboard about three times faster with caching. I also built CampusCart, a marketplace for students in my college, which six hundred students use. I have solved around 230 problems on LeetCode and I lead our college coding club, so I'm comfortable with problem solving and also with working in a team.",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 99,
+       "wpm": null,
+       "fillers": 0,
+       "repeated": [
+        "students"
+       ],
+       "terms": [
+        "Caching"
+       ]
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:33.812317+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "Current status: degree, year and focus area",
+         "quote": "third-year Computer Science student at Kaveri Institute of Technology."
+        },
+        {
+         "point": "One or two concrete projects or experiences, with what you built",
+         "quote": "built the course enrolment API used by more than four thousand students and made the admin dashboard about three times faster"
+        },
+        {
+         "point": "Specific technical skills tied to those projects",
+         "quote": "solved around 230 problems on LeetCode"
+        },
+        {
+         "point": "Why you want this kind of role and what you want to do next",
+         "quote": "I enjoy backend work the most"
+        }
+       ],
+       "missed": [],
+       "dimensions": [
+        {
+         "name": "structure",
+         "anchor": 4,
+         "reason": "Clear introduction covering background, projects, and technical fit effectively."
+        },
+        {
+         "name": "impact",
+         "anchor": 4,
+         "reason": "Concrete scale provided with user counts for the API and student marketplace."
+        },
+        {
+         "name": "reflection",
+         "anchor": 3,
+         "reason": "A specific lesson or realization about enjoying backend development and problem-solving."
+        }
+       ],
+       "rubric": 67,
+       "coverage": 100,
+       "score": 80,
+       "feedback": "You gave a well-rounded introduction with strong project metrics. Ensure you clearly state what you want to do next in your career to fully address all parts of the prompt.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 80
+     },
+     {
+      "id": "1e19219d-cac5-43ca-ad13-416df1ee1b73",
+      "created_at": "2026-12-11T08:11:33.812754+00:00",
+      "interview_id": "fa0b20f4-4bef-426f-bf3b-a4224f3c839d",
+      "idx": 4,
+      "question_id": "q2",
+      "kind": "follow_up",
+      "question": "Why do you want a software engineering role specifically?",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "I like building things that people actually use. When students in my college started using CampusCart, and when the enrolment API I wrote at my internship was used by thousands of students, that felt great. I enjoy the backend side, making things fast and reliable, and a software engineering role lets me do that every day while learning from senior engineers.",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 61,
+       "wpm": null,
+       "fillers": 2,
+       "repeated": [],
+       "terms": []
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:33.823071+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "One or two concrete projects or experiences, with what you built",
+         "quote": "when students in my college started using CampusCart, and when the enrolment API I wrote at my internship was used by thousands of students"
+        },
+        {
+         "point": "Why you want this kind of role and what you want to do next",
+         "quote": "I enjoy the backend side, making things fast and reliable, and a software engineering role lets me do that"
+        }
+       ],
+       "missed": [
+        "Current status: degree, year and focus area",
+        "Specific technical skills tied to those projects"
+       ],
+       "dimensions": [
+        {
+         "name": "structure",
+         "anchor": 3,
+         "reason": "Answers the specific motivation question, though somewhat brief as a follow-up."
+        },
+        {
+         "name": "impact",
+         "anchor": 3,
+         "reason": "Mentions the outcome of seeing people use products, but lacks specific new scale metrics."
+        },
+        {
+         "name": "reflection",
+         "anchor": 3,
+         "reason": "A specific realization regarding what brings fulfillment in software engineering."
+        }
+       ],
+       "rubric": 50,
+       "coverage": 50,
+       "score": 50,
+       "feedback": "You effectively tied your motivation to real-world usage and your past projects. To strengthen this, explicitly link your desire to learn from senior engineers to your short-term career goals.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 50
+     },
+     {
+      "id": "c6859497-9f25-462e-8675-4ba67dce8ef8",
+      "created_at": "2026-12-11T08:11:33.823145+00:00",
+      "interview_id": "fa0b20f4-4bef-426f-bf3b-a4224f3c839d",
+      "idx": 5,
+      "question_id": "q3",
+      "kind": "main",
+      "question": "What is your biggest weakness, and what are you doing about it?",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "I sometimes spend too long trying to make something perfect before showing it to anyone. In a hackathon this cost us time because I kept polishing one feature. Now I try to share a working version early, even if it is rough, and I set a time limit for each task.",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 51,
+       "wpm": null,
+       "fillers": 0,
+       "repeated": [],
+       "terms": []
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:33.833763+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "A genuine, relevant weakness",
+         "quote": "I sometimes spend too long trying to make something perfect before showing it to anyone."
+        },
+        {
+         "point": "An example of when it affected your work",
+         "quote": "In a hackathon this cost us time because I kept polishing one feature."
+        },
+        {
+         "point": "Concrete steps you are taking to improve",
+         "quote": "Now I try to share a working version early, even if it is rough, and I set a time limit for each task."
+        }
+       ],
+       "missed": [
+        "Evidence of progress"
+       ],
+       "dimensions": [
+        {
+         "name": "structure",
+         "anchor": 4,
+         "reason": "Clear situation, action taken to improve, and updated process."
+        },
+        {
+         "name": "impact",
+         "anchor": 2,
+         "reason": "Vague outcome regarding saving time without specific evidence of improvement."
+        },
+        {
+         "name": "reflection",
+         "anchor": 4,
+         "reason": "A specific lesson and concrete change in behaviour, though lacking long-term proof of success."
+        }
+       ],
+       "rubric": 58,
+       "coverage": 75,
+       "score": 65,
+       "feedback": "You chose a genuine weakness and outlined actionable steps to fix it. However, you missed providing evidence or an example of your progress since implementing these changes.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 65
+     },
+     {
+      "id": "e074e4f3-7cf7-4fd5-920f-cbe1fb1c4763",
+      "created_at": "2026-12-11T08:11:33.834042+00:00",
+      "interview_id": "fa0b20f4-4bef-426f-bf3b-a4224f3c839d",
+      "idx": 6,
+      "question_id": "q3",
+      "kind": "follow_up",
+      "question": "Can you give an example of when this weakness affected your work?",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "In the Smart India Hackathon college round I spent almost three hours on the booking screen animations while the payment flow was still not done. We finished it in the last hour and it worked, but it was stressful. After that I started making a checklist at the start with must-have features first.",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 54,
+       "wpm": null,
+       "fillers": 0,
+       "repeated": [],
+       "terms": []
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:33.846551+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "A genuine, relevant weakness",
+         "quote": "spent almost three hours on the booking screen animations while the payment flow was still not done"
+        },
+        {
+         "point": "An example of when it affected your work",
+         "quote": "In the Smart India Hackathon college round I spent almost three hours on the booking screen animations"
+        },
+        {
+         "point": "Concrete steps you are taking to improve",
+         "quote": "After that I started making a checklist at the start with must-have features first."
+        }
+       ],
+       "missed": [
+        "Evidence of progress"
+       ],
+       "dimensions": [
+        {
+         "name": "structure",
+         "anchor": 4,
+         "reason": "You provided a clear situation, task, own actions, and result regarding the hackathon."
+        },
+        {
+         "name": "impact",
+         "anchor": 2,
+         "reason": "You mentioned it was stressful and finished in the last hour, which remains a vague outcome."
+        },
+        {
+         "name": "reflection",
+         "anchor": 3,
+         "reason": "You shared a specific lesson about making a checklist, but did not show evidence of it working later."
+        }
+       ],
+       "rubric": 50,
+       "coverage": 75,
+       "score": 60,
+       "feedback": "You gave a concrete example of the weakness affecting your work during the hackathon and explained your action item. However, you did not provide evidence of progress showing how this change worked in a later project. Focus on tying your remediation to a measured outcome.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 60
+     }
+    ]
+   }
+  },
+  {
+   "name": "interview-3",
+   "day": 50,
+   "time": [
+    20,
+    10
+   ],
+   "base": "2026-12-11T08:11:39.381613+00:00",
+   "mock": {
+    "track": "fundamentals",
+    "topics": [
+     "os",
+     "dbms",
+     "cn",
+     "oop"
+    ]
+   },
+   "tables": {
+    "interviews": [
+     {
+      "id": "3f84179c-72fa-441d-91a7-57f54777a51a",
+      "created_at": "2026-12-11T08:11:39.385072+00:00",
+      "track": "fundamentals",
+      "mode": "interview",
+      "resume_id": null,
+      "jd_id": null,
+      "target_role": null,
+      "settings": {
+       "question_count": 6,
+       "topics": [
+        "os",
+        "dbms",
+        "cn",
+        "oop"
+       ],
+       "difficulty": "any",
+       "seed": 6033,
+       "scoring": {
+        "state": "running",
+        "answers": 8,
+        "error": null,
+        "started_at": "2026-12-11T08:11:39.494931+00:00"
+       }
+      },
+      "status": "completed",
+      "plan": [
+       {
+        "id": "q0",
+        "type": "fundamentals",
+        "question": "What is denormalization, and when is it a good idea?",
+        "key_points": [
+         "Deliberately adding redundant data to avoid expensive joins",
+         "Improves read performance for read-heavy workloads or reporting",
+         "Costs: more storage and the risk of inconsistent copies, so writes need extra care",
+         "Example: storing a cached order total or author name alongside a post"
+        ],
+        "topic": "dbms",
+        "concept": "Denormalization",
+        "source_ids": [],
+        "bank_id": "dbms.denormalization",
+        "follow_ups": [
+         {
+          "ask": "What is the risk of keeping redundant copies of the same data?",
+          "unless": [
+           "inconsisten",
+           "out of sync",
+           "stale"
+          ]
+         },
+         {
+          "ask": "Give an example where denormalizing is worth it.",
+          "unless": [
+           "for example",
+           "e.g",
+           "report",
+           "read-heavy",
+           "read heavy"
+          ]
+         }
+        ]
+       },
+       {
+        "id": "q1",
+        "type": "fundamentals",
+        "question": "How does paging work, and what problem does it solve?",
+        "key_points": [
+         "Logical memory is split into fixed-size pages and physical memory into frames of the same size",
+         "A page table maps page numbers to frame numbers; the address is split into page number and offset",
+         "It removes external fragmentation because any free frame can hold any page",
+         "The TLB caches recent translations to avoid a page-table lookup on every access"
+        ],
+        "topic": "os",
+        "concept": "Paging",
+        "source_ids": [],
+        "bank_id": "os.paging",
+        "follow_ups": [
+         {
+          "ask": "How is a logical address turned into a physical address?",
+          "unless": [
+           "page table",
+           "offset",
+           "frame number"
+          ]
+         },
+         {
+          "ask": "Looking up the page table on every memory access is slow. How do CPUs avoid that?",
+          "unless": [
+           "tlb",
+           "translation lookaside"
+          ]
+         }
+        ]
+       },
+       {
+        "id": "q2",
+        "type": "fundamentals",
+        "question": "What is a constructor? Explain default, parameterized and copy constructors.",
+        "key_points": [
+         "A constructor initializes a new object and has the class name with no return type",
+         "A default constructor takes no arguments",
+         "A parameterized constructor sets fields from arguments",
+         "A copy constructor creates an object from another; shallow vs deep copy matters"
+        ],
+        "topic": "oop",
+        "concept": "Constructors",
+        "source_ids": [],
+        "bank_id": "oop.constructor",
+        "follow_ups": [
+         {
+          "ask": "What is the difference between a shallow and a deep copy in a copy constructor?",
+          "unless": [
+           "shallow",
+           "deep"
+          ]
+         },
+         {
+          "ask": "What happens if you don't write any constructor at all?",
+          "unless": [
+           "default constructor",
+           "compiler"
+          ]
+         }
+        ]
+       },
+       {
+        "id": "q3",
+        "type": "fundamentals",
+        "question": "What is a subnet mask, and what is the difference between public and private IP addresses?",
+        "key_points": [
+         "An IPv4 address is 32 bits, split into network and host parts by the subnet mask (e.g. /24)",
+         "Subnetting divides a network into smaller networks",
+         "Private ranges (10.x, 172.16-31.x, 192.168.x) are not routed on the internet",
+         "NAT lets many private hosts share one public IP"
+        ],
+        "topic": "cn",
+        "concept": "IP addressing and subnets",
+        "source_ids": [],
+        "bank_id": "cn.ip_subnet",
+        "follow_ups": [
+         {
+          "ask": "How can many devices at home share one public IP address?",
+          "unless": [
+           "nat",
+           "network address translation"
+          ]
+         },
+         {
+          "ask": "What does /24 mean in an address like 192.168.1.0/24?",
+          "unless": [
+           "/24",
+           "24 bits",
+           "255.255.255.0",
+           "network part",
+           "host part"
+          ]
+         }
+        ]
+       },
+       {
+        "id": "q4",
+        "type": "fundamentals",
+        "question": "Explain primary key, candidate key, foreign key and super key.",
+        "key_points": [
+         "A super key is any set of columns that uniquely identifies a row",
+         "A candidate key is a minimal super key; a table can have several",
+         "The primary key is the chosen candidate key and cannot be NULL",
+         "A foreign key references another table's key to enforce referential integrity"
+        ],
+        "topic": "dbms",
+        "concept": "Database keys",
+        "source_ids": [],
+        "bank_id": "dbms.keys",
+        "follow_ups": [
+         {
+          "ask": "How is a candidate key different from a super key?",
+          "unless": [
+           "minimal"
+          ]
+         },
+         {
+          "ask": "What does a foreign key enforce?",
+          "unless": [
+           "referential",
+           "references",
+           "integrity"
+          ]
+         }
+        ]
+       },
+       {
+        "id": "q5",
+        "type": "fundamentals",
+        "question": "What is a race condition? Give an example and explain how to fix it.",
+        "key_points": [
+         "The result depends on the timing or interleaving of threads accessing shared data",
+         "Example: two threads doing count++ (read, modify, write) can lose an update",
+         "The code that touches shared data is the critical section",
+         "Fix with mutual exclusion (locks) or atomic operations"
+        ],
+        "topic": "os",
+        "concept": "Race conditions",
+        "source_ids": [],
+        "bank_id": "os.race_condition",
+        "follow_ups": [
+         {
+          "ask": "Show me with a simple example, like count++, how two threads can lose an update.",
+          "unless": [
+           "count++",
+           "increment",
+           "lost update",
+           "read, modify"
+          ]
+         },
+         {
+          "ask": "How would you fix it, and what do we call the part of the code you protect?",
+          "unless": [
+           "critical section",
+           "lock",
+           "mutex",
+           "atomic"
+          ]
+         }
+        ]
+       }
+      ],
+      "prompt_versions": {
+       "interview_plan": "v2",
+       "interview_judge_batch": "v1"
+      },
+      "user_id": "{user}",
+      "score": 94,
+      "report": {
+       "score": 94,
+       "band": "ready",
+       "dimensions": {
+        "Correctness": 4.8,
+        "Depth": 4.2,
+        "Clarity": 5.0
+       },
+       "topics": {
+        "dbms": 100,
+        "os": 95,
+        "oop": 95,
+        "cn": 80
+       },
+       "questions": [
+        {
+         "question_id": "q0",
+         "type": "fundamentals",
+         "topic": "dbms",
+         "question": "What is denormalization, and when is it a good idea?",
+         "score": 100,
+         "skipped": false,
+         "covered": [
+          {
+           "point": "Deliberately adding redundant data to avoid expensive joins",
+           "quote": "deliberately adding redundant data or combining tables so that reads become faster, because you avoid expensive joins"
+          },
+          {
+           "point": "Improves read performance for read-heavy workloads or reporting",
+           "quote": "good idea for read-heavy systems, like reporting dashboards or a product page that is read thousands of times"
+          },
+          {
+           "point": "Costs: more storage and the risk of inconsistent copies, so writes need extra care",
+           "quote": "trade-off is that writes become more complex and the copies can go out of sync"
+          },
+          {
+           "point": "Example: storing a cached order total or author name alongside a post",
+           "quote": "storing the author name inside each post so we don't join with users on every read"
+          }
+         ],
+         "missed": []
+        },
+        {
+         "question_id": "q1",
+         "type": "fundamentals",
+         "topic": "os",
+         "question": "How does paging work, and what problem does it solve?",
+         "score": 100,
+         "skipped": false,
+         "covered": [
+          {
+           "point": "Logical memory is split into fixed-size pages and physical memory into frames of the same size",
+           "quote": "logical memory of a process is divided into fixed-size pages and physical memory into frames of the same size"
+          },
+          {
+           "point": "A page table maps page numbers to frame numbers; the address is split into page number and offset",
+           "quote": "a page table for each process maps page numbers to frame numbers"
+          },
+          {
+           "point": "It removes external fragmentation because any free frame can hold any page",
+           "quote": "This solves external fragmentation, because memory does not need to be contiguous"
+          },
+          {
+           "point": "The TLB caches recent translations to avoid a page-table lookup on every access",
+           "quote": "and the cost of the page table lookup, which the TLB speeds up"
+          }
+         ],
+         "missed": []
+        },
+        {
+         "question_id": "q2",
+         "type": "fundamentals",
+         "topic": "oop",
+         "question": "What is a constructor? Explain default, parameterized and copy constructors.",
+         "score": 95,
+         "skipped": false,
+         "covered": [
+          {
+           "point": "A constructor initializes a new object and has the class name with no return type",
+           "quote": "special method with the same name as the class that runs when an object is created, and it initialises the object's fields"
+          },
+          {
+           "point": "A default constructor takes no arguments",
+           "quote": "A default constructor takes no arguments and sets default values; if we don't write any constructor the compiler provides one"
+          },
+          {
+           "point": "A parameterized constructor sets fields from arguments",
+           "quote": "A parameterized constructor takes arguments so we can create objects with specific values, like new Student(\"Aarav\", 21)"
+          },
+          {
+           "point": "A copy constructor creates an object from another; shallow vs deep copy matters",
+           "quote": "A copy constructor creates a new object from an existing object of the same class"
+          }
+         ],
+         "missed": []
+        },
+        {
+         "question_id": "q3",
+         "type": "fundamentals",
+         "topic": "cn",
+         "question": "What is a subnet mask, and what is the difference between public and private IP addresses?",
+         "score": 80,
+         "skipped": false,
+         "covered": [
+          {
+           "point": "An IPv4 address is 32 bits, split into network and host parts by the subnet mask (e.g. /24)",
+           "quote": "tells which part of an IP address is the network part and which part is the host part"
+          },
+          {
+           "point": "Private ranges (10.x, 172.16-31.x, 192.168.x) are not routed on the internet",
+           "quote": "Private IP addresses are reserved ranges like 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16 that are used inside local networks and are not routed on the internet"
+          },
+          {
+           "point": "NAT lets many private hosts share one public IP",
+           "quote": "Using NAT, network address translation, on the home router. Each device has a private IP. When a device sends a packet out, the router replaces the private IP and port with its public IP and a unique port and remembers the mapping in a table."
+          }
+         ],
+         "missed": [
+          "Subnetting divides a network into smaller networks"
+         ]
+        },
+        {
+         "question_id": "q4",
+         "type": "fundamentals",
+         "topic": "dbms",
+         "question": "Explain primary key, candidate key, foreign key and super key.",
+         "score": 100,
+         "skipped": false,
+         "covered": [
+          {
+           "point": "A super key is any set of columns that uniquely identifies a row",
+           "quote": "A super key is any set of columns that uniquely identifies a row"
+          },
+          {
+           "point": "A candidate key is a minimal super key; a table can have several",
+           "quote": "A candidate key is a minimal super key, so if you remove any column it is no longer unique."
+          },
+          {
+           "point": "The primary key is the chosen candidate key and cannot be NULL",
+           "quote": "The primary key is the candidate key we choose as the main identifier, it cannot be null."
+          },
+          {
+           "point": "A foreign key references another table's key to enforce referential integrity",
+           "quote": "A foreign key is a column in one table that refers to the primary key of another table"
+          }
+         ],
+         "missed": []
+        },
+        {
+         "question_id": "q5",
+         "type": "fundamentals",
+         "topic": "os",
+         "question": "What is a race condition? Give an example and explain how to fix it.",
+         "score": 90,
+         "skipped": false,
+         "covered": [
+          {
+           "point": "The result depends on the timing or interleaving of threads accessing shared data",
+           "quote": "A race condition happens when two or more threads access shared data at the same time and at least one of them writes, so the result depends on the timing of the threads."
+          },
+          {
+           "point": "Example: two threads doing count++ (read, modify, write) can lose an update",
+           "quote": "For example two threads both doing count++ on a shared counter."
+          },
+          {
+           "point": "The code that touches shared data is the critical section",
+           "quote": "The code that touches the shared data is the critical section."
+          },
+          {
+           "point": "Fix with mutual exclusion (locks) or atomic operations",
+           "quote": "We fix it with mutual exclusion, like a mutex or synchronized block, so only one thread is in the critical section at a time"
+          }
+         ],
+         "missed": []
+        }
+       ],
+       "delivery": {
+        "voice_answers": 8,
+        "wpm": null,
+        "fillers_per_100_words": 1.3,
+        "repeated": [
+         "table",
+         "key",
+         "page",
+         "same",
+         "any"
+        ]
+       },
+       "gaps": []
+      },
+      "completed_at": "2026-12-11T08:11:45.257716+00:00"
+     }
+    ],
+    "interview_turns": [
+     {
+      "id": "3a388a30-190a-4f0a-b581-788492639530",
+      "created_at": "2026-12-11T08:11:39.401503+00:00",
+      "interview_id": "3f84179c-72fa-441d-91a7-57f54777a51a",
+      "idx": 0,
+      "question_id": "q0",
+      "kind": "main",
+      "question": "What is denormalization, and when is it a good idea?",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "Denormalization means deliberately adding redundant data or combining tables so that reads become faster, because you avoid expensive joins. It is a good idea for read-heavy systems, like reporting dashboards or a product page that is read thousands of times but updated rarely. For example storing the author name inside each post so we don't join with users on every read. The trade-off is that writes become more complex and the copies can go out of sync, so you need to update all copies or accept some staleness.",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 90,
+       "wpm": null,
+       "fillers": 1,
+       "repeated": [
+        "read"
+       ],
+       "terms": []
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:39.412953+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "Deliberately adding redundant data to avoid expensive joins",
+         "quote": "deliberately adding redundant data or combining tables so that reads become faster, because you avoid expensive joins"
+        },
+        {
+         "point": "Improves read performance for read-heavy workloads or reporting",
+         "quote": "good idea for read-heavy systems, like reporting dashboards or a product page that is read thousands of times"
+        },
+        {
+         "point": "Costs: more storage and the risk of inconsistent copies, so writes need extra care",
+         "quote": "trade-off is that writes become more complex and the copies can go out of sync"
+        },
+        {
+         "point": "Example: storing a cached order total or author name alongside a post",
+         "quote": "storing the author name inside each post so we don't join with users on every read"
+        }
+       ],
+       "missed": [],
+       "dimensions": [
+        {
+         "name": "correctness",
+         "anchor": 5,
+         "reason": "You accurately described denormalization, its use cases, and the associated write trade-offs with precise terminology."
+        },
+        {
+         "name": "depth",
+         "anchor": 5,
+         "reason": "You explained the mechanism, trade-offs, and provided a clear real-world example."
+        },
+        {
+         "name": "clarity",
+         "anchor": 5,
+         "reason": "Your answer is clear, concise, and logically structured from definition to trade-offs."
+        }
+       ],
+       "rubric": 100,
+       "coverage": 100,
+       "score": 100,
+       "feedback": "You clearly explained what denormalization is, when to use it, and the trade-offs involved. Your example with author names and posts was spot on. There were no missing points for this question.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 100
+     },
+     {
+      "id": "49f22cbf-b019-4283-855c-27d71e733279",
+      "created_at": "2026-12-11T08:11:39.413222+00:00",
+      "interview_id": "3f84179c-72fa-441d-91a7-57f54777a51a",
+      "idx": 1,
+      "question_id": "q1",
+      "kind": "main",
+      "question": "How does paging work, and what problem does it solve?",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "In paging, the logical memory of a process is divided into fixed-size pages and physical memory into frames of the same size, for example 4 KB. Any page can go into any free frame, and a page table for each process maps page numbers to frame numbers. This solves external fragmentation, because memory does not need to be contiguous, and it makes it easy to load only some pages and swap others to disk, which is what virtual memory builds on. The downside is a little internal fragmentation in the last page and the cost of the page table lookup, which the TLB speeds up.",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 106,
+       "wpm": null,
+       "fillers": 0,
+       "repeated": [
+        "page",
+        "memory"
+       ],
+       "terms": []
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:39.423832+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "Logical memory is split into fixed-size pages and physical memory into frames of the same size",
+         "quote": "logical memory of a process is divided into fixed-size pages and physical memory into frames of the same size"
+        },
+        {
+         "point": "A page table maps page numbers to frame numbers; the address is split into page number and offset",
+         "quote": "a page table for each process maps page numbers to frame numbers"
+        },
+        {
+         "point": "It removes external fragmentation because any free frame can hold any page",
+         "quote": "This solves external fragmentation, because memory does not need to be contiguous"
+        },
+        {
+         "point": "The TLB caches recent translations to avoid a page-table lookup on every access",
+         "quote": "and the cost of the page table lookup, which the TLB speeds up"
+        }
+       ],
+       "missed": [],
+       "dimensions": [
+        {
+         "name": "correctness",
+         "anchor": 5,
+         "reason": "You correctly described paging mechanisms, memory management, and fragmentation."
+        },
+        {
+         "name": "depth",
+         "anchor": 5,
+         "reason": "You detailed pages, frames, page tables, fragmentation, and mentioned TLB optimization."
+        },
+        {
+         "name": "clarity",
+         "anchor": 5,
+         "reason": "The explanation is well-organized and easy to follow."
+        }
+       ],
+       "rubric": 100,
+       "coverage": 100,
+       "score": 100,
+       "feedback": "You gave a complete and accurate breakdown of paging and how it handles fragmentation. Mentioning the TLB and virtual memory extension added great depth. Your structure was easy to follow.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 100
+     },
+     {
+      "id": "d1dd19bc-4297-44d9-b2d6-f6d76514a611",
+      "created_at": "2026-12-11T08:11:39.424081+00:00",
+      "interview_id": "3f84179c-72fa-441d-91a7-57f54777a51a",
+      "idx": 2,
+      "question_id": "q2",
+      "kind": "main",
+      "question": "What is a constructor? Explain default, parameterized and copy constructors.",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "A constructor is a special method with the same name as the class that runs when an object is created, and it initialises the object's fields. It has no return type. A default constructor takes no arguments and sets default values; if we don't write any constructor the compiler provides one. A parameterized constructor takes arguments so we can create objects with specific values, like new Student(\"Aarav\", 21). A copy constructor creates a new object from an existing object of the same class. In C++ it is built in, in Java we write it ourselves, like Student(Student other).",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 100,
+       "wpm": null,
+       "fillers": 2,
+       "repeated": [
+        "constructor",
+        "object",
+        "student"
+       ],
+       "terms": [
+        "C++",
+        "Java"
+       ]
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:39.435550+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "A constructor initializes a new object and has the class name with no return type",
+         "quote": "special method with the same name as the class that runs when an object is created, and it initialises the object's fields"
+        },
+        {
+         "point": "A default constructor takes no arguments",
+         "quote": "A default constructor takes no arguments and sets default values; if we don't write any constructor the compiler provides one"
+        },
+        {
+         "point": "A parameterized constructor sets fields from arguments",
+         "quote": "A parameterized constructor takes arguments so we can create objects with specific values, like new Student(\"Aarav\", 21)"
+        },
+        {
+         "point": "A copy constructor creates an object from another; shallow vs deep copy matters",
+         "quote": "A copy constructor creates a new object from an existing object of the same class"
+        }
+       ],
+       "missed": [],
+       "dimensions": [
+        {
+         "name": "correctness",
+         "anchor": 5,
+         "reason": "You accurately defined constructors and all three requested types with correct examples."
+        },
+        {
+         "name": "depth",
+         "anchor": 4,
+         "reason": "You explained the mechanics and gave examples for each constructor type."
+        },
+        {
+         "name": "clarity",
+         "anchor": 5,
+         "reason": "Your explanation is direct, well-structured, and easy to read."
+        }
+       ],
+       "rubric": 92,
+       "coverage": 100,
+       "score": 95,
+       "feedback": "You clearly differentiated between default, parameterized, and copy constructors with good examples. You covered all the necessary points accurately. Keep up the structured approach.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 95
+     },
+     {
+      "id": "ef97c354-22ab-476c-8f72-f7ff00132aec",
+      "created_at": "2026-12-11T08:11:39.435801+00:00",
+      "interview_id": "3f84179c-72fa-441d-91a7-57f54777a51a",
+      "idx": 3,
+      "question_id": "q2",
+      "kind": "follow_up",
+      "question": "What is the difference between a shallow and a deep copy in a copy constructor?",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "A shallow copy copies only the field values, so if a field is a reference, like a list, both objects point to the same list and changing one changes the other. A deep copy also creates new copies of the referenced objects, so the two objects are fully independent. For a class with a list of marks, a deep copy would do new ArrayList<>(other.marks).",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 66,
+       "wpm": null,
+       "fillers": 1,
+       "repeated": [
+        "copy",
+        "list",
+        "objects"
+       ],
+       "terms": []
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:39.447401+00:00",
+      "evaluation": {
+       "covered": [],
+       "missed": [
+        "A constructor initializes a new object and has the class name with no return type",
+        "A default constructor takes no arguments",
+        "A parameterized constructor sets fields from arguments",
+        "A copy constructor creates an object from another; shallow vs deep copy matters"
+       ],
+       "dimensions": [
+        {
+         "name": "correctness",
+         "anchor": 5,
+         "reason": "You accurately explained the difference between shallow and deep copies."
+        },
+        {
+         "name": "depth",
+         "anchor": 4,
+         "reason": "You explained reference sharing versus independent duplication with a concrete example."
+        },
+        {
+         "name": "clarity",
+         "anchor": 5,
+         "reason": "The explanation is concise and logically sound."
+        }
+       ],
+       "rubric": 92,
+       "coverage": 0,
+       "score": 55,
+       "feedback": "You clearly explained shallow and deep copies using a helpful list example. You did not miss any important details regarding this follow-up question.",
+       "follow_up": null,
+       "demoted_quotes": 1
+      },
+      "score": 55
+     },
+     {
+      "id": "be57f516-8681-4b99-8e03-13b5510b3fc1",
+      "created_at": "2026-12-11T08:11:39.447504+00:00",
+      "interview_id": "3f84179c-72fa-441d-91a7-57f54777a51a",
+      "idx": 4,
+      "question_id": "q3",
+      "kind": "main",
+      "question": "What is a subnet mask, and what is the difference between public and private IP addresses?",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "A subnet mask tells which part of an IP address is the network part and which part is the host part. For example 255.255.255.0, or /24, means the first 24 bits are the network, so 192.168.1.10 and 192.168.1.20 are in the same subnet. Public IP addresses are globally unique and routable on the internet, given by the ISP. Private IP addresses are reserved ranges like 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16 that are used inside local networks and are not routed on the internet.",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 103,
+       "wpm": null,
+       "fillers": 1,
+       "repeated": [
+        "part",
+        "255",
+        "192",
+        "168"
+       ],
+       "terms": []
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:39.460367+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "An IPv4 address is 32 bits, split into network and host parts by the subnet mask (e.g. /24)",
+         "quote": "tells which part of an IP address is the network part and which part is the host part"
+        },
+        {
+         "point": "Private ranges (10.x, 172.16-31.x, 192.168.x) are not routed on the internet",
+         "quote": "Private IP addresses are reserved ranges like 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16 that are used inside local networks and are not routed on the internet"
+        }
+       ],
+       "missed": [
+        "Subnetting divides a network into smaller networks",
+        "NAT lets many private hosts share one public IP"
+       ],
+       "dimensions": [
+        {
+         "name": "correctness",
+         "anchor": 4,
+         "reason": "You correctly explained subnet masks and private IP ranges, though you omitted explicit mention of subnetting as a division process and NAT."
+        },
+        {
+         "name": "depth",
+         "anchor": 3,
+         "reason": "You explained the main mechanism of subnet masks and IP types, but missed discussing how subnetting divides networks or how NAT operates."
+        },
+        {
+         "name": "clarity",
+         "anchor": 5,
+         "reason": "Your definitions and examples like /24 are clear and easy to follow."
+        }
+       ],
+       "rubric": 75,
+       "coverage": 50,
+       "score": 65,
+       "feedback": "You explained subnet masks and private IP ranges very well. However, you did not mention how subnetting divides a larger network into smaller ones or introduce NAT for public-private translation.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 65
+     },
+     {
+      "id": "b3689974-9bb9-465a-8970-076fac005cb4",
+      "created_at": "2026-12-11T08:11:39.460623+00:00",
+      "interview_id": "3f84179c-72fa-441d-91a7-57f54777a51a",
+      "idx": 5,
+      "question_id": "q3",
+      "kind": "follow_up",
+      "question": "How can many devices at home share one public IP address?",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "Using NAT, network address translation, on the home router. Each device has a private IP. When a device sends a packet out, the router replaces the private IP and port with its public IP and a unique port and remembers the mapping in a table. When the reply comes back, it uses that table to send it to the right device.",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 61,
+       "wpm": null,
+       "fillers": 0,
+       "repeated": [
+        "device"
+       ],
+       "terms": []
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:39.471968+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "NAT lets many private hosts share one public IP",
+         "quote": "Using NAT, network address translation, on the home router. Each device has a private IP. When a device sends a packet out, the router replaces the private IP and port with its public IP and a unique port and remembers the mapping in a table."
+        }
+       ],
+       "missed": [
+        "An IPv4 address is 32 bits, split into network and host parts by the subnet mask (e.g. /24)",
+        "Subnetting divides a network into smaller networks",
+        "Private ranges (10.x, 172.16-31.x, 192.168.x) are not routed on the internet"
+       ],
+       "dimensions": [
+        {
+         "name": "correctness",
+         "anchor": 5,
+         "reason": "You accurately described how NAT works using port and IP translation tables."
+        },
+        {
+         "name": "depth",
+         "anchor": 4,
+         "reason": "You explained the mechanism of NAT and table mapping clearly."
+        },
+        {
+         "name": "clarity",
+         "anchor": 5,
+         "reason": "Your explanation is straightforward and directly answers the follow-up question."
+        }
+       ],
+       "rubric": 92,
+       "coverage": 25,
+       "score": 65,
+       "feedback": "You gave a great explanation of NAT and how routers map private IPs and ports to a single public IP. You covered all necessary points for this follow-up.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 65
+     },
+     {
+      "id": "2995ae69-9213-4946-b7d3-33707d5e0053",
+      "created_at": "2026-12-11T08:11:39.472065+00:00",
+      "interview_id": "3f84179c-72fa-441d-91a7-57f54777a51a",
+      "idx": 6,
+      "question_id": "q4",
+      "kind": "main",
+      "question": "Explain primary key, candidate key, foreign key and super key.",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "A super key is any set of columns that uniquely identifies a row, it can have extra columns. A candidate key is a minimal super key, so if you remove any column it is no longer unique. A table can have many candidate keys, like roll number and email for a student. The primary key is the candidate key we choose as the main identifier, it cannot be null. A foreign key is a column in one table that refers to the primary key of another table, like department_id in Student referring to Department, and it enforces referential integrity.",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 100,
+       "wpm": null,
+       "fillers": 2,
+       "repeated": [
+        "key",
+        "candidate",
+        "table"
+       ],
+       "terms": []
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:39.483592+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "A super key is any set of columns that uniquely identifies a row",
+         "quote": "A super key is any set of columns that uniquely identifies a row"
+        },
+        {
+         "point": "A candidate key is a minimal super key; a table can have several",
+         "quote": "A candidate key is a minimal super key, so if you remove any column it is no longer unique."
+        },
+        {
+         "point": "The primary key is the chosen candidate key and cannot be NULL",
+         "quote": "The primary key is the candidate key we choose as the main identifier, it cannot be null."
+        },
+        {
+         "point": "A foreign key references another table's key to enforce referential integrity",
+         "quote": "A foreign key is a column in one table that refers to the primary key of another table"
+        }
+       ],
+       "missed": [],
+       "dimensions": [
+        {
+         "name": "correctness",
+         "anchor": 5,
+         "reason": "You accurately defined all key database concepts with precise terminology and constraints."
+        },
+        {
+         "name": "depth",
+         "anchor": 5,
+         "reason": "You explained the mechanisms, provided clear examples for keys, and noted integrity enforcement."
+        },
+        {
+         "name": "clarity",
+         "anchor": 5,
+         "reason": "Your response is well-structured, concise, and very easy to follow."
+        }
+       ],
+       "rubric": 100,
+       "coverage": 100,
+       "score": 100,
+       "feedback": "You clearly defined all four types of keys and provided helpful examples. Your explanation of candidate keys and primary keys was exceptionally precise. There are no significant missing points.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 100
+     },
+     {
+      "id": "fc89ede1-2ccd-4ff7-b092-b7f045f11463",
+      "created_at": "2026-12-11T08:11:39.483822+00:00",
+      "interview_id": "3f84179c-72fa-441d-91a7-57f54777a51a",
+      "idx": 7,
+      "question_id": "q5",
+      "kind": "main",
+      "question": "What is a race condition? Give an example and explain how to fix it.",
+      "status": "evaluated",
+      "user_id": "{user}",
+      "answer": "A race condition happens when two or more threads access shared data at the same time and at least one of them writes, so the result depends on the timing of the threads. For example two threads both doing count++ on a shared counter. The code that touches the shared data is the critical section. We fix it with mutual exclusion, like a mutex or synchronized block, so only one thread is in the critical section at a time, or by using atomic operations like AtomicInteger in Java.",
+      "answer_mode": "voice",
+      "duration_seconds": null,
+      "delivery": {
+       "words": 88,
+       "wpm": null,
+       "fillers": 2,
+       "repeated": [
+        "threads",
+        "shared"
+       ],
+       "terms": [
+        "Java"
+       ]
+      },
+      "error": null,
+      "answered_at": "2026-12-11T08:11:39.494671+00:00",
+      "evaluation": {
+       "covered": [
+        {
+         "point": "The result depends on the timing or interleaving of threads accessing shared data",
+         "quote": "A race condition happens when two or more threads access shared data at the same time and at least one of them writes, so the result depends on the timing of the threads."
+        },
+        {
+         "point": "Example: two threads doing count++ (read, modify, write) can lose an update",
+         "quote": "For example two threads both doing count++ on a shared counter."
+        },
+        {
+         "point": "The code that touches shared data is the critical section",
+         "quote": "The code that touches the shared data is the critical section."
+        },
+        {
+         "point": "Fix with mutual exclusion (locks) or atomic operations",
+         "quote": "We fix it with mutual exclusion, like a mutex or synchronized block, so only one thread is in the critical section at a time"
+        }
+       ],
+       "missed": [],
+       "dimensions": [
+        {
+         "name": "correctness",
+         "anchor": 4,
+         "reason": "Your answer is correct and accurately identifies the mechanism and fixes without real errors."
+        },
+        {
+         "name": "depth",
+         "anchor": 4,
+         "reason": "You explained the mechanism, defined the critical section, and gave a clear example with trade-offs or solutions."
+        },
+        {
+         "name": "clarity",
+         "anchor": 5,
+         "reason": "Your response is logically ordered and very easy to understand on the first reading."
+        }
+       ],
+       "rubric": 83,
+       "coverage": 100,
+       "score": 90,
+       "feedback": "You gave a great explanation of race conditions, accurately defined the critical section, and provided a strong example. However, explicitly detailing the read-modify-write lost update sequence in your example would have made the depth complete.",
+       "follow_up": null,
+       "demoted_quotes": 0
+      },
+      "score": 90
+     }
+    ]
+   }
+  }
+ ],
+ "files": {
+  "{user}/ff8bc046-8a4c-4290-830e-f1f7209d8a75.pdf": "resume-v1.pdf",
+  "{user}/51d0a89f-fb43-4659-9b16-05351ed06cf4.pdf": "resume-v2.pdf"
+ }
+}

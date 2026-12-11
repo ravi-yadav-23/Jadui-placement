@@ -12,6 +12,8 @@ from app.core.config import settings
 from app.core.errors import CatchAllErrors, register_error_handlers
 from app.core.timing import ServerTiming
 from app.dashboard.api import router as dashboard_v2_router
+from app.demo.api import router as demo_router
+from app.demo.guard import DemoGuard
 from app.interview.api import router as interview_v2_router
 from app.llm.client import configured_models
 from app.metrics.api import router as metrics_router
@@ -47,6 +49,7 @@ app = FastAPI(title="Jadui Placement API", lifespan=lifespan)
 
 # Order matters: the middleware added last runs first. CORS must wrap the crash handler so a 500 still carries
 # Access-Control-Allow-Origin (without it the browser hides the error behind "Failed to fetch").
+app.add_middleware(DemoGuard)        # innermost: the demo account is read-only and never calls the AI
 app.add_middleware(CatchAllErrors)
 app.add_middleware(ServerTiming)
 app.add_middleware(
@@ -66,6 +69,7 @@ app.include_router(planner_v2_router, prefix="/api/v2")
 app.include_router(dashboard_v2_router, prefix="/api/v2")
 app.include_router(coach_v2_router, prefix="/api/v2")
 app.include_router(metrics_router, prefix="/api/v2")
+app.include_router(demo_router, prefix="/api/v2")
 
 
 @app.get("/health")

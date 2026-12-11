@@ -2,15 +2,18 @@
 
 /** The coach conversation, used by the full page and the side panel. Suggestions are buttons; nothing runs until clicked. */
 import { useQueryClient } from '@tanstack/react-query'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { ArrowUp, CalendarCheck, Check, Copy, FileText, Mic, MicOff, RotateCcw, Sparkles, Square, Trash2, Volume2, VolumeX } from 'lucide-react'
 
-import { Button, Spinner } from '@/components/ui'
+import { Button, Spinner, buttonClass } from '@/components/ui'
+import { useAuth } from '@/features/auth/AuthProvider'
 import { useCreateInterview } from '@/features/interview/hooks'
 import { useSpeechInput } from '@/features/interview/useSpeechInput'
 import { useMoveTask, useReplan, useUpdateTask } from '@/features/planner/hooks'
 import type { CoachAction, CoachMessage, DashboardOverview } from '@/lib/api/types'
+import { endDemo } from '@/lib/demo'
 import { cn } from '@/lib/utils'
 import { useCoachMessages, useDeleteThread } from './hooks'
 import { useCoach } from './CoachPanel'
@@ -48,6 +51,44 @@ const GROUPS = [
 const MAX_CHARS = 2000
 
 export function CoachChat({ variant = 'page' }: { variant?: 'page' | 'panel' }) {
+  const { demo } = useAuth()
+  return demo ? <CoachLocked panel={variant === 'panel'} /> : <LiveCoachChat variant={variant} />
+}
+
+/** The demo account never calls the AI: the coach explains what it would do and how to get it. */
+function CoachLocked({ panel }: { panel: boolean }) {
+  return (
+    <div className={cn('flex flex-col', panel ? 'min-h-0 flex-1 px-4 py-4' : '')} data-testid="coach-locked">
+      <div className={cn('rounded-xl border border-border bg-surface', panel ? 'p-4' : 'p-6')}>
+        <div className="flex items-start gap-3">
+          <Avatar />
+          <div>
+            <p className="font-medium">The coach is switched off in the demo.</p>
+            <p className="mt-1 text-sm text-fg-muted">
+              With your own account, the coach sees your plan, today&apos;s tasks, resume review and interview scores, and
+              answers from them. You can type or speak, have replies read aloud, and act on its suggestions with one click.
+            </p>
+          </div>
+        </div>
+        <p className="mb-2 mt-5 text-sm font-medium text-fg-muted">Students usually ask things like</p>
+        <ul className="space-y-1.5 text-sm">
+          {['What should I focus on this week?', 'I missed two days. How do I catch up?', 'Which topic should I practise in a mock interview?']
+            .map((q) => <li key={q} className="rounded-lg bg-subtle/60 px-3 py-2 text-fg-muted">{q}</li>)}
+        </ul>
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <Link href="/auth/signup" onClick={() => endDemo()} className={buttonClass('primary', 'md')} data-testid="coach-locked-signup">
+            Sign up to use the coach
+          </Link>
+          <Link href="/auth/login" onClick={() => endDemo()} className="text-sm font-medium text-fg-muted hover:text-fg">
+            I already have an account
+          </Link>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function LiveCoachChat({ variant = 'page' }: { variant?: 'page' | 'panel' }) {
   const { send, sendMessage, page, thread, setThread, speaker } = useCoach()
   const messages = useCoachMessages(thread)
   const remove = useDeleteThread()

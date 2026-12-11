@@ -63,6 +63,12 @@ class Settings(BaseSettings):
     # Emails that may open /dashboard/admin (the measured metrics report). Set on Render, e.g. ["you@example.com"].
     ADMIN_EMAILS: list[str] = []
 
+    # --- Demo account (read-only; see app/demo) ---
+    # "Try the demo" signs visitors into this account. It must exist in Supabase Auth (the tables reference
+    # auth.users). Empty turns the demo off. Every write and every AI call for this user is refused.
+    DEMO_USER_ID: str = "ea84c488-d30f-4f8c-8eb9-51258e989ece"
+    DEMO_SESSION_HOURS: int = 8
+
     # --- App ---
     PORT: int = 8000
     DEBUG: bool = False

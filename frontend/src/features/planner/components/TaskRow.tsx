@@ -9,6 +9,7 @@ import type { PlanTask } from '@/lib/api/types'
 import { cn, formatMinutes, formatWeekday, isoDate } from '@/lib/utils'
 import { useMoveTask, useUpdateTask } from '../hooks'
 import { KINDS, subjectLabel } from '../labels'
+import { useAuth } from '@/features/auth/AuthProvider'
 
 type Resource = { title: string; url: string; kind?: 'video' | 'written' }
 type Details = {
@@ -26,7 +27,9 @@ export function interviewHref(interview: { track: string; topics?: string[] }) {
 }
 
 /** One task: checkbox, title, subject/kind/time, and details (problems, resource, mock interview link). */
-export function TaskRow({ task, readOnly = false }: { task: PlanTask; readOnly?: boolean }) {
+export function TaskRow({ task, readOnly: locked = false }: { task: PlanTask; readOnly?: boolean }) {
+  const { demo } = useAuth()
+  const readOnly = locked || demo   // nothing can be ticked in the demo account
   const update = useUpdateTask()
   const [open, setOpen] = useState(false)
   const [moving, setMoving] = useState(false)

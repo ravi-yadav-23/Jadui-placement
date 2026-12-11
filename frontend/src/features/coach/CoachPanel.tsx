@@ -17,6 +17,7 @@ import Link from 'next/link'
 import { useSpeaker } from '@/lib/speaker'
 import { useCoachThreads, useSendMessage } from './hooks'
 import { CoachChat } from './CoachChat'
+import { useAuth } from '@/features/auth/AuthProvider'
 
 type CoachState = {
   open: boolean
@@ -43,11 +44,12 @@ export function useCoach(): CoachState {
 
 export function CoachProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname()
+  const { demo } = useAuth()
   const send = useSendMessage()
   const speaker = useSpeaker('voice:coach', false)
   const [open, setOpen] = useState(false)
   const onCoachPage = pathname === '/dashboard/coach'
-  const threads = useCoachThreads(open || onCoachPage)
+  const threads = useCoachThreads(!demo && (open || onCoachPage))
   // Until you pick one, the most recent conversation is open (or a new chat if there is none).
   const [chosen, setChosen] = useState<string | null | undefined>(undefined)
   const thread = chosen !== undefined ? chosen : threads.data ? (threads.data[0]?.id ?? null) : undefined
@@ -69,10 +71,10 @@ export function CoachProvider({ children }: { children: ReactNode }) {
 
   const ask = useCallback((question: string) => {
     setOpen(!onCoachPage)
-    if (!question.trim() || send.isPending) return
+    if (demo || !question.trim() || send.isPending) return   // the demo's coach is switched off (no AI)
     setChosen(null)                       // a question from a page starts its own conversation
     deliver(question.trim(), null)
-  }, [onCoachPage, send.isPending, deliver])
+  }, [onCoachPage, send.isPending, deliver, demo])
 
   useEffect(() => {
     if (!open) return
@@ -105,6 +107,7 @@ function CoachLauncher() {
 
 function CoachDrawer() {
   const { setOpen, setThread, thread } = useCoach()
+  const { demo } = useAuth()
   return (
     <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Coach">
       <div className="absolute inset-0 bg-black/30" onClick={() => setOpen(false)} />
@@ -115,7 +118,7 @@ function CoachDrawer() {
             <p className="text-xs text-fg-muted">Sees your plan, scores and this page</p>
           </div>
           <div className="flex items-center gap-1">
-            {thread !== null && (
+            {thread !== null && !demo && (
               <button type="button" onClick={() => setThread(null)} aria-label="New chat" title="New chat" data-testid="coach-new-chat"
                 className="rounded p-1.5 text-fg-subtle hover:bg-subtle hover:text-fg">
                 <SquarePen className="h-4 w-4" />

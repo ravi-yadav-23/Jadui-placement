@@ -15,16 +15,16 @@ import threading
 import uuid
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Any, Protocol
 
+from app.core import clock
 from app.core.config import settings
 from app.core.timing import instrument_httpx
 
 
 def utc_now() -> str:
-    return datetime.now(UTC).isoformat()
+    return clock.now().isoformat()
 
 
 _pool = ThreadPoolExecutor(max_workers=16, thread_name_prefix="db")

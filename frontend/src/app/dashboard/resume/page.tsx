@@ -8,6 +8,7 @@ import { ScoreLine } from '@/features/dashboard/Charts'
 import { useAnalyses, useDeleteResume, useResumes } from '@/features/resume/hooks'
 import UploadDropzone from '@/features/resume/components/UploadDropzone'
 import { ErrorBox, Spinner, StatusBadge, formatDate, scoreColor } from '@/features/resume/components/ui'
+import { useAuth } from '@/features/auth/AuthProvider'
 import { cn } from '@/lib/utils'
 
 /** Resume library: upload a version, open a version, see recent analyses. */
@@ -15,6 +16,7 @@ export default function ResumeLibraryPage() {
   const resumes = useResumes()
   const analyses = useAnalyses()
   const remove = useDeleteResume()
+  const { demo } = useAuth()
   const titles = Object.fromEntries((resumes.data ?? []).map((r) => [r.id, r.title]))
   // General reviews only: a JD match score depends on the job, so it can't be compared across versions.
   const reviews = (analyses.data ?? [])
@@ -57,13 +59,13 @@ export default function ResumeLibraryPage() {
                   )}
                 </p>
               </Link>
-              <button
+              {!demo && <button
                 title="Delete resume"
                 className="text-muted hover:text-error"
                 onClick={() => confirm(`Delete "${resume.title}" and its analyses?`) && remove.mutate(resume.id)}
               >
                 <Trash2 className="h-4 w-4" />
-              </button>
+              </button>}
             </li>
           ))}
         </ul>
