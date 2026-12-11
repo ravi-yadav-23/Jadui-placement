@@ -12,11 +12,17 @@ Page = Literal["today", "planner", "roadmap", "progress", "plan_setup", "intervi
 
 class CoachAction(BaseModel):
     """Something the coach proposes. It runs only when the student clicks the button (human in the loop)."""
-    type: Literal["open_page", "start_interview", "mark_task_done", "move_task", "replan"]
+    type: Literal["open_page", "start_interview", "mark_task_done", "move_task", "replan",
+                  "set_hours", "set_target_date", "drop_topic", "set_topic_priority", "catch_up_week"]
     label: str = Field(description="Button text, at most 6 words")
     page: Page | None = Field(None, description="open_page only")
     task_id: str | None = Field(None, description="mark_task_done / move_task: an id from the context's tasks")
-    date: dt.date | None = Field(None, description="move_task only: the new date")
+    date: dt.date | None = Field(None, description="move_task / set_target_date: the new date")
+    minutes: int | None = Field(None, description="set_hours only: minutes added to (negative: taken from) every "
+                                                  "study day, -120..180")
+    topic_id: str | None = Field(None, description="drop_topic / set_topic_priority: an id from plan.topics")
+    priority: Literal["must", "should", "nice"] | None = Field(None, description="set_topic_priority only")
+    preview: str | None = Field(None, description="Leave empty: the app fills in what the change will do")
     track: Literal["mixed", "resume", "jd", "fundamentals", "behavioral"] | None = Field(
         None, description="start_interview only")
     topics: list[Literal["os", "dbms", "cn", "oop"]] = Field(default_factory=list,

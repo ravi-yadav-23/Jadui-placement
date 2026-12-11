@@ -68,7 +68,9 @@ export function KpiRow({ data }: { data: DashboardOverview }) {
         <p className="tabular text-xl font-semibold">{data.readiness.score ?? '–'}<span className="text-sm font-normal text-fg-subtle"> / 100</span></p>
       </Tile>
       <Tile icon={<IconDot className={t.streak_days ? 'bg-warning-soft text-warning' : 'bg-subtle text-fg-subtle'}><Flame className="h-5 w-5" aria-hidden /></IconDot>}
-        label="Study streak" hint={t.has_plan ? (t.streak_days ? 'Days in a row with a finished task' : 'Finish a task today to start one') : 'Starts with your plan'}>
+        label="Study streak" hint={t.has_plan
+          ? (t.streak_days ? `Rest days don't count · ${t.streak_skips_left ?? 2} skip ${(t.streak_skips_left ?? 2) === 1 ? 'day' : 'days'} left this week` : 'Finish a task today to start one')
+          : 'Starts with your plan'}>
         <p className="tabular text-xl font-semibold">{t.streak_days} <span className="text-sm font-normal text-fg-subtle">{t.streak_days === 1 ? 'day' : 'days'}</span></p>
       </Tile>
       <Tile icon={<IconDot className="bg-primary-soft text-primary"><Clock className="h-5 w-5" aria-hidden /></IconDot>} label="This week" href={t.has_plan ? '/dashboard/planner' : undefined}

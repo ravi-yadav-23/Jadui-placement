@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
 import { CalendarCheck, RefreshCw, SlidersHorizontal } from 'lucide-react'
 
-import { Badge, Button, ButtonLink, EmptyState, Notice, PageHeader, Spinner, Tabs } from '@/components/ui'
+import { Button, ButtonLink, EmptyState, Notice, PageHeader, Spinner, Tabs } from '@/components/ui'
 import { useCurrentPlan, useReplan } from '@/features/planner/hooks'
 import { CheckinCard, ProgressView, RoadmapView, TailoringCard, WeekView } from '@/features/planner/components/PlanViews'
 import Link from 'next/link'
@@ -12,6 +12,7 @@ import { formatDay } from '@/lib/utils'
 import { UpdatingBadge } from '@/components/ui/UpdatingBadge'
 import { CatchUpCard } from '@/features/planner/components/CatchUpCard'
 import { FitCard, PlanEndCard } from '@/features/planner/components/PlanChoices'
+import { CatchUpWeekCard, ChangesCard, ForecastBadge } from '@/features/planner/components/LiveCards'
 import { useAuth } from '@/features/auth/AuthProvider'
 
 type Tab = 'week' | 'roadmap' | 'progress'
@@ -47,9 +48,7 @@ function Planner() {
   return (
     <>
       <PageHeader title="Planner"
-        description={<>Target {formatDay(data.target_date)} · {data.hours_per_week} h/week usable {data.ended
-          ? <Badge className="ml-1">Ended</Badge> : data.feasibility.on_track
-          ? <Badge tone="success" className="ml-1">On track</Badge> : <Badge tone="warning" className="ml-1">Behind</Badge>}</>}
+        description={<>Target {formatDay(data.target_date)} · {data.hours_per_week} h/week usable <ForecastBadge plan={data} /></>}
         actions={demo ? <span className="text-xs text-fg-subtle" data-testid="demo-note">Demo: re-planning and editing are switched off</span> : <>
           {saved && <UpdatingBadge />}
           <Button variant="secondary" size="sm" onClick={() => replan.mutate()} loading={replan.isPending} disabled={saved} title="Rebuild the coming days from today">
@@ -58,6 +57,8 @@ function Planner() {
           <ButtonLink href="/dashboard/planner/setup" variant="secondary" size="sm"><SlidersHorizontal className="h-3.5 w-3.5" /> Edit answers</ButtonLink>
         </>} />
       {data.ended && !saved && !demo && <div className="mb-6"><PlanEndCard plan={data} /></div>}
+      {data.changes && !saved && !demo && <div className="mb-6"><ChangesCard plan={data} /></div>}
+      {(data.catch_up_mode || data.catch_up_offer) && !saved && !demo && <div className="mb-6"><CatchUpWeekCard plan={data} /></div>}
       {data.catch_up && !saved && !demo && <div className="mb-6"><CatchUpCard catchUp={data.catch_up} onTrack={data.feasibility.on_track || data.fit_choice_due} /></div>}
       {data.fit_choice_due && !saved && !demo && <div className="mb-6"><FitCard plan={data} /></div>}
       {data.checkin_due && !saved && !demo && <div className="mb-6"><CheckinCard /></div>}

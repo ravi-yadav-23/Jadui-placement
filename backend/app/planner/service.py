@@ -29,8 +29,8 @@ from app.core.config import settings
 from app.core.db import Database, parallel, utc_now
 from app.core.errors import AppError
 from app.llm.client import get_llm
+from app.planner import live, text
 from app.planner import tailor as tailoring_step
-from app.planner import text
 from app.planner.builder import (
     DEFAULT_FACTOR,
     BuiltPlan,
@@ -50,6 +50,7 @@ from app.planner.schemas import (
     ProfileResponse,
     ProfileSuggestions,
     Tailoring,
+    TaskFeedback,
     TaskUpdate,
 )
 from app.planner.selection import CS_SUBJECTS, minutes_per_problem
@@ -247,6 +248,9 @@ def _rebuild(db: Database, user_id: str, active: ActivePlan, profile: PlannerPro
     return new_plan
 
 
+KEPT_DETAILS = ("hard", "dropped", "priority_set", "closed_by_score")   # your own choices survive a rebuild
+
+
 def _merge_progress(topics: list[PlanTopic], old_rows: list[dict]) -> list[PlanTopic]:
     """New topic selection + old progress, matched by topic id. Topics the new answers leave out are kept only
     if you had done some of them (as done, so they stop being planned) or they came from a mock interview."""
@@ -260,16 +264,21 @@ def _merge_progress(topics: list[PlanTopic], old_rows: list[dict]) -> list[PlanT
             learned = _d(row["learned_on"]) if row.get("learned_on") else None
             update: dict = {"planned_minutes": planned, "done_minutes": row["done_minutes"],
                             "review_stage": row["review_stage"], "learned_on": learned}
-            if dropped:
-                update["details"] = {**topic.details, "dropped_minutes": dropped}
+            mine = {k: v for k, v in (row.get("details") or {}).items() if k in KEPT_DETAILS}
+            if dropped or mine:
+                update["details"] = {**topic.details, **mine, **({"dropped_minutes": dropped} if dropped else {})}
+            if mine.get("priority_set"):
+                update["priority"] = row["priority"]
             if row["status"] == "done" or (row["done_minutes"] and row["done_minutes"] >= planned):
                 update |= {"status": "done", "learned_on": learned or today()}
             elif row["done_minutes"]:
                 update["status"] = "in_progress"
+            if mine.get("dropped"):
+                update["status"] = "cut"
             topic = topic.model_copy(update=update)
         out.append(topic)
     for row in old.values():
-        if row["source"] == "interview_gap" and row["topic_id"].endswith(".relearn"):
+        if row["source"] == "interview_gap":
             out.append(PlanTopic.model_validate(row))
         elif row["done_minutes"] > 0:
             out.append(PlanTopic.model_validate({**row, "planned_minutes": row["done_minutes"], "status": "done",
@@ -460,7 +469,8 @@ def plan_view(plan: dict, topics: list[PlanTopic], tasks: list[dict], checkins: 
         "weeks": round(days / 7, 1),
         "hours_per_week": round(usable / 60 / (days / 7), 1),
         "allocation": [a.model_dump() for a in allocation(topics, weights)],
-        "topics": [t.model_dump() for t in topics],
+        "topics": [t.model_dump() | {k: t.details.get(k) for k in ("hard", "dropped", "closed_by_score")
+                                     if t.details.get(k) is not None} for t in topics],
         "study_time": profile.study_time,
         "checkin_due": checkin_due(plan, checkins),
         "tailoring": tailoring_view(plan),
@@ -471,7 +481,73 @@ def plan_view(plan: dict, topics: list[PlanTopic], tasks: list[dict], checkins: 
         "busy": [b for b in profile.busy if b.end >= now and b.label != "Day off"],
         "fit_choice_due": now <= target and bool(fit_signature(plan["feasibility"]))
                           and fit_signature(plan["feasibility"]) != (plan["settings"].get("fit_seen") or ""),
+        **live_view(plan, topics, tasks, now),
     }
+
+
+def live_view(plan: dict, topics: list[PlanTopic], tasks: list[dict], now: date) -> dict:
+    """The planner's "live" parts: what changed, the forecast, your pace and the catch-up week."""
+    paces = live.pace(tasks)
+    labels = {s: sub.label for s, sub in load_curriculum().items()}
+    forecast = live.forecast(plan, topics, tasks, paces, now)
+    changes = plan["settings"].get("changes")
+    mode = catch_up_mode(plan, now)
+    return {
+        "changes": changes if changes and changes.get("notes") else None,
+        "forecast": forecast,
+        "pace": [{"subject": s, "label": labels.get(s, s), "factor": f} for s, f in sorted(paces.items())],
+        "catch_up_mode": mode,
+        "catch_up_offer": None if mode else catch_up_offer(plan, tasks, forecast, now),
+    }
+
+
+def catch_up_mode(plan: dict, now: date) -> dict | None:
+    mode = plan["settings"].get("catch_up_mode")
+    return mode if mode and _d(mode["until"]) >= now else None
+
+
+def _week_of(day: date) -> str:
+    return (day - timedelta(days=day.weekday())).isoformat()
+
+
+CATCH_UP_MIN_MISSED = 3
+
+
+def catch_up_offer(plan: dict, tasks: list[dict], forecast: dict | None, now: date) -> str | None:
+    """Why a catch-up week would help now (offered at most once a week):
+      new_week  it's Monday and last week had missed work: a fresh start
+      behind    your real pace says you'll finish late
+      missed    3+ missed tasks are waiting"""
+    if now > _d(plan["target_date"]) or plan["settings"].get("catch_up_offer_seen") == _week_of(now):
+        return None
+    missed = [t for t in tasks if t["status"] == "skipped" and t["details"].get("missed")
+              and not t["details"].get("dropped") and now - timedelta(days=7) <= _d(t["date"]) < now]
+    if now.weekday() == 0 and missed:
+        return "new_week"
+    if forecast and forecast["status"] == "behind" and forecast["basis"] == "recent":
+        return "behind"
+    if len(missed) >= CATCH_UP_MIN_MISSED:
+        return "missed"
+    return None
+
+
+CATCH_UP_WEEK_DAYS = 7
+
+
+def set_catch_up_mode(db: Database, user_id: str, on: bool) -> None:
+    """On: for a week no new topics start; overdue reviews (the most forgotten first) and unfinished topics fill
+    the days. Off (or "not now"): back to normal, and the offer stays away for the rest of the week."""
+    plan = current_plan(db, user_id)
+    now = today()
+    extra = ({"catch_up_mode": {"until": (now + timedelta(days=CATCH_UP_WEEK_DAYS - 1)).isoformat()},
+              "catch_up_seen": now.isoformat()} if on else {"catch_up_mode": None})
+    note = ("Catch-up week on: no new topics until "
+            f"{(now + timedelta(days=CATCH_UP_WEEK_DAYS - 1)).strftime('%d %b')}. Reviews and unfinished topics "
+            "come first" if on else None)
+    changes = _add_changes(plan, [note] if note else [], now)
+    db.update("plans", user_id, plan["id"], {"settings": {
+        **plan["settings"], **extra, "catch_up_offer_seen": _week_of(now), "changes": changes}})
+    replan_now(db, user_id)
 
 
 CATCH_UP_DAYS = 21
@@ -566,8 +642,8 @@ def adjust_plan(db: Database, user_id: str, change: PlanAdjust) -> dict:
         raise AppError("nothing_to_change", "Choose a new date or new hours.", 422)
     if extra := patch.pop("add_minutes_per_day", None):
         snapshot = active.plan["profile_snapshot"]
-        patch["weekday_hours"] = min(8.0, round(snapshot["weekday_hours"] + extra / 60, 2))
-        patch["weekend_hours"] = min(10.0, round(snapshot["weekend_hours"] + extra / 60, 2))
+        patch["weekday_hours"] = min(8.0, max(0.5, round(snapshot["weekday_hours"] + extra / 60, 2)))
+        patch["weekend_hours"] = min(10.0, max(0.5, round(snapshot["weekend_hours"] + extra / 60, 2)))
     profile = PlannerProfile.model_validate({**active.plan["profile_snapshot"], **patch})
     if change.target_date is None:   # keep the plan's real end date even if the answers had none
         profile.target_date = _d(active.plan["target_date"])
@@ -707,8 +783,10 @@ def refresh_rows(db: Database, user_id: str, plan: dict, tasks: list[dict], topi
         lambda: db.list("interviews", user_id, columns=INTERVIEW_COLUMNS, limit=30),
         (lambda: gaps) if gaps is not None else (lambda: open_gaps(db, user_id)),
     )
-    topic_rows = [*topic_rows, *_ingest_interviews(db, user_id, plan, topic_rows, interviews, gaps)]
+    added, closed, notes = _ingest_interviews(db, user_id, plan, topic_rows, interviews, gaps)
+    topic_rows = [*topic_rows, *added]
     original = {r["id"]: r for r in topic_rows}
+    topic_rows = [closed.get(r["id"], r) for r in topic_rows]
 
     missed = []
     for t in tasks:
@@ -742,33 +820,46 @@ def refresh_rows(db: Database, user_id: str, plan: dict, tasks: list[dict], topi
         elif t["topic_id"]:
             pinned_minutes[t["topic_id"]] += t["minutes"]
     topics = _topics(topic_rows)
-    for_scheduling = [t.model_copy(update={"done_minutes": t.done_minutes + pinned_minutes[t.topic_id],
-                                           "review_stage": max(t.review_stage, pinned_stage[t.topic_id])})
-                      for t in topics]
+    # Learned pace: a subject that takes you 1.3x our estimate is planned at 1.3x (topics are stored in estimated
+    # minutes; each task records the estimated "work" it covers, so ticking it counts the right amount).
+    paces = live.pace(tasks)
+    for_scheduling = [_scaled(t, paces.get(t.subject, 1.0), pinned_minutes[t.topic_id],
+                              pinned_stage[t.topic_id]) for t in topics]
 
     profile = PlannerProfile.model_validate(plan["profile_snapshot"])
+    mode = plan["settings"].get("catch_up_mode") or {}
+    no_new = _d(mode["until"]) if mode.get("until") and _d(mode["until"]) >= now else None
     built = schedule_topics(profile, for_scheduling, plan["settings"]["weights"], start, target,
-                            float(plan["capacity_factor"]), plan["settings"]["minutes_per_problem"], dict(reserved))
+                            float(plan["capacity_factor"]), plan["settings"]["minutes_per_problem"], dict(reserved),
+                            paces, no_new)
     status_by_id = {t.topic_id: t.status for t in built.topics}
     final_rows = []
     for row in topic_rows:
         new = status_by_id.get(row["topic_id"])
         if row["status"] in ("planned", "cut") and new in ("planned", "cut") and new != row["status"]:
+            notes.append(f"Left out for now, there isn't time: {row['title']}" if new == "cut"
+                         else f"Back in your plan: {row['title']}")
             row = {**row, "status": new}
         final_rows.append(row)
     changed = [r for r in final_rows if r != original.get(r["id"])]
+    notes += _pace_notes(plan["settings"].get("pace") or {}, paces)
+    if set_aside:
+        notes.append(f"Set aside {len(set_aside)} task{'s' if len(set_aside) > 1 else ''} you'd already moved twice, "
+                     "so they don't pile up again")
 
     kept = defaultdict(int)
     for t in pinned:
         kept[_d(t["date"])] += 1
     update = {"roadmap": built.schedule.roadmap.model_dump(mode="json"),
               "feasibility": built.feasibility.model_dump(mode="json"), "refreshed_on": now.isoformat()}
+    if notes or paces != (plan["settings"].get("pace") or {}):
+        update["settings"] = {**plan["settings"], "pace": paces, "changes": _add_changes(plan, notes, now)}
     # Independent writes (different rows), so all at once: one round trip instead of five.
     _, _, _, inserted, updated = parallel(
         lambda: db.save_rows("plan_tasks", user_id, missed),
         lambda: db.delete_many("plan_tasks", user_id, stale),
         lambda: db.save_rows("plan_topics", user_id, changed),
-        lambda: _store_horizon(db, user_id, plan["id"], built, kept, carried),
+        lambda: _store_horizon(db, user_id, plan["id"], built, kept, carried, paces),
         lambda: db.update("plans", user_id, plan["id"], update),
     )
     gone = set(stale) | {t["id"] for t in missed}
@@ -787,8 +878,8 @@ def _drop_work(topic_rows: list[dict], tasks: list[dict]) -> list[dict]:
         if task["kind"] == "review":
             row["review_stage"] = max(row["review_stage"], task["details"].get("stage", 1))
             continue
-        row["planned_minutes"] = max(row["planned_minutes"] - task["minutes"], row["done_minutes"])
-        dropped = row["details"].get("dropped_minutes", 0) + task["minutes"]
+        row["planned_minutes"] = max(row["planned_minutes"] - task_work(task), row["done_minutes"])
+        dropped = row["details"].get("dropped_minutes", 0) + task_work(task)
         row["details"] = {**row["details"], "dropped_minutes": dropped}
         if row["done_minutes"] and row["done_minutes"] >= row["planned_minutes"] and row["status"] != "done":
             row["status"] = "done"
@@ -816,8 +907,24 @@ def carried_from(missed: list[dict], stale: list[dict]) -> dict[tuple[str, bool]
     return out
 
 
+def _scaled(topic: PlanTopic, pace: float, pinned: int, pinned_stage: int) -> PlanTopic:
+    """The topic in YOUR minutes (estimate x pace), with time already booked by kept tasks counted as done."""
+    update: dict = {"done_minutes": round(topic.done_minutes * pace) + pinned,
+                    "review_stage": max(topic.review_stage, pinned_stage)}
+    if pace != 1.0:
+        update |= {"planned_minutes": round(topic.planned_minutes * pace),
+                   "learn_minutes": round(topic.learn_minutes * pace)}
+    return topic.model_copy(update=update)
+
+
+def task_work(task: dict) -> int:
+    """Estimated minutes of topic work a task covers (its length, unless your pace made the task longer/shorter)."""
+    return int(task["details"].get("work", task["minutes"]))
+
+
 def _store_horizon(db: Database, user_id: str, plan_id: str, built: BuiltPlan, kept_per_day: dict,
-                   carried: dict[tuple[str, bool], tuple[str, int]] | None = None) -> list[dict]:
+                   carried: dict[tuple[str, bool], tuple[str, int]] | None = None,
+                   paces: dict[str, float] | None = None) -> list[dict]:
     """Store the next PLANNER_HORIZON_DAYS of tasks. The first new task for each topic whose work was missed says
     so (`details.carried_from`, and `carried_count` = times moved), so moved work is visible instead of silently
     re-appearing."""
@@ -831,6 +938,9 @@ def _store_horizon(db: Database, user_id: str, plan_id: str, built: BuiltPlan, k
         key = (t.topic_id, t.kind == "review")
         if t.topic_id and key in carried:
             details["carried_from"], details["carried_count"] = carried.pop(key)
+        pace = (paces or {}).get(t.subject, 1.0)
+        if pace != 1.0 and t.topic_id and t.kind != "review":
+            details["work"] = max(round(t.minutes / pace), 1)
         rows.append({
             "plan_id": plan_id, "date": t.date.isoformat(), "position": t.position + kept_per_day.get(t.date, 0),
             "kind": t.kind, "subject": t.subject, "topic_id": t.topic_id, "title": t.title, "minutes": t.minutes,
@@ -839,30 +949,92 @@ def _store_horizon(db: Database, user_id: str, plan_id: str, built: BuiltPlan, k
     return db.insert_many("plan_tasks", user_id, rows)
 
 
+AREA_TOPICS = {   # a weak mock score in these areas adds one practice topic (CS subjects get a re-learn topic)
+    "hr": ("practice.hr_stories", "Fix your weak HR answers: write and rehearse three STAR stories",
+           {"interview": {"track": "behavioral"}}),
+    "projects": ("practice.project_stories", "Rehearse your project stories: problem, design, trade-offs, results",
+                 {"interview": {"track": "resume"}}),
+}
+WEAK_SCORE, STRONG_SCORE = 60, 75
+
+
 def _ingest_interviews(db: Database, user_id: str, plan: dict, topic_rows: list[dict], interviews: list[dict],
-                       gaps: list[dict]) -> list[dict]:
-    """Mock interviews done since the plan started: weak CS topics get a re-learn topic; strong ones close gaps.
-    Returns the new topic rows."""
-    scores = topic_scores(interviews, after=plan["created_at"])
-    existing = {r["topic_id"] for r in topic_rows}
+                       gaps: list[dict]) -> tuple[list[dict], dict[str, dict], list[str]]:
+    """Every mock interview since the plan started feeds it, by your LATEST score per area:
+      below 60  -> one topic to fix it (re-learn the CS subject, rehearse HR answers or project stories)
+      75 and up -> that fix topic (if not started) and the subject's checkpoint mock are closed, and its gaps too
+    Returns (new topic rows, closed rows by id, notes for "what changed")."""
+    scores = live.area_scores(interviews, after=plan["created_at"])
+    by_topic = {r["topic_id"]: r for r in topic_rows}
     labels = {s: sub.label for s, sub in load_curriculum().items()}
-    new_rows, resolved = [], []
-    for subject, score in scores.items():
-        if score < 60 and f"{subject}.relearn" not in existing and any(t.startswith(f"{subject}.") for t in existing):
+    new_rows, closed, notes, resolved = [], {}, [], []
+    for area, score in scores.items():
+        if area in AREA_TOPICS:
+            topic_id, title, details = AREA_TOPICS[area]
+            subject = "practice"
+        else:
+            topic_id, subject = f"{area}.relearn", area
+            title = f"Re-learn weak {labels[area]} topics from your mock interview"
+            details = {"interview": {"track": "fundamentals", "topics": [area]}}
+        label = live.AREA_LABELS[area]
+        in_plan = area in AREA_TOPICS or any(t.startswith(f"{area}.") for t in by_topic)
+        if score < WEAK_SCORE and topic_id not in by_topic and in_plan:
             new_rows.append(PlanTopic(
-                topic_id=f"{subject}.relearn", subject=subject, priority="must", source="interview_gap", position=200,
-                title=f"Re-learn weak {labels[subject]} topics from your mock interview",
-                planned_minutes=RELEARN_MINUTES,
-                details={"interview": {"track": "fundamentals", "topics": [subject]}},
+                topic_id=topic_id, subject=subject, priority="must", source="interview_gap", position=200,
+                title=title, planned_minutes=RELEARN_MINUTES, details=details,
             ).model_dump(mode="json") | {"plan_id": plan["id"]})
-        if score >= 75:
-            prefix = f"{CS_GAP_LABELS[subject]}:"
-            resolved += [g["id"] for g in gaps if g["source"] == "interview" and g["skill"].startswith(prefix)]
-    if not new_rows and not resolved:
-        return []
+            notes.append(f"Added after your mock ({label} {score}/100): {title}")
+        if score >= STRONG_SCORE:
+            for row in by_topic.values():
+                fix = row["topic_id"] == topic_id and row["done_minutes"] == 0
+                checkpoint = row["source"] == "checkpoint" and row["subject"] == area
+                if (fix or checkpoint) and row["status"] not in ("done", "cut"):
+                    closed[row["id"]] = {**row, "status": "done", "planned_minutes": row["done_minutes"],
+                                         "learned_on": row.get("learned_on") or today().isoformat(),
+                                         "details": {**row["details"], "closed_by_score": score}}
+                    notes.append(f"Your {score} in {label} closed: {row['title']}")
+            if area in CS_GAP_LABELS:
+                prefix = f"{CS_GAP_LABELS[area]}:"
+                resolved += [g["id"] for g in gaps if g["source"] == "interview" and g["skill"].startswith(prefix)]
     inserted = [db.insert("plan_topics", user_id, row) for row in new_rows]
-    db.update_many("skill_gaps", user_id, resolved, {"resolved_at": utc_now()})
-    return inserted
+    if resolved:
+        db.update_many("skill_gaps", user_id, resolved, {"resolved_at": utc_now()})
+    return inserted, closed, notes
+
+
+def _pace_notes(old: dict[str, float], new: dict[str, float]) -> list[str]:
+    labels = {s: sub.label for s, sub in load_curriculum().items()}
+    out = []
+    for subject in sorted(set(old) | set(new)):
+        before, after = old.get(subject, 1.0), new.get(subject, 1.0)
+        if abs(after - before) < 0.1:
+            continue
+        name = labels.get(subject, subject)
+        if abs(after - 1) < PACE_SAME:
+            out.append(f"{name} now takes you about as long as estimated, so it's planned at the normal length")
+        elif after > 1:
+            out.append(f"{name} takes you about {after:.1f}x our estimate, so its sessions are planned longer")
+        else:
+            out.append(f"You get through {name} faster than estimated ({after:.1f}x), so it's planned shorter")
+    return out
+
+
+PACE_SAME = 0.1
+MAX_CHANGE_NOTES = 8
+
+
+def _add_changes(plan: dict, notes: list[str], now: date) -> dict | None:
+    """The "your plan changed" card: today's notes, added to any not yet dismissed."""
+    old = plan["settings"].get("changes") or {}
+    if not notes:
+        return old or None
+    kept = old.get("notes", []) if old else []
+    return {"on": now.isoformat(), "notes": list(dict.fromkeys([*notes, *kept]))[:MAX_CHANGE_NOTES]}
+
+
+def acknowledge_changes(db: Database, user_id: str) -> None:
+    plan = current_plan(db, user_id)
+    db.update("plans", user_id, plan["id"], {"settings": {**plan["settings"], "changes": None}})
 
 
 # ---------- Tasks ----------
@@ -903,7 +1075,7 @@ def update_task(db: Database, user_id: str, task_id: str, change: TaskUpdate) ->
         elif old == "done":
             db.update("plan_topics", user_id, topic["id"], {"review_stage": min(topic["review_stage"], stage - 1)})
     elif topic:
-        delta = task["minutes"] * ((new == "done") - (old == "done"))
+        delta = task_work(task) * ((new == "done") - (old == "done"))
         if delta:
             done = max(topic["done_minutes"] + delta, 0)
             finished = done >= topic["planned_minutes"]
@@ -916,9 +1088,84 @@ def update_task(db: Database, user_id: str, task_id: str, change: TaskUpdate) ->
     if past:
         change_row["details"] = {**task["details"], "missed": new != "done", "late": new == "done"}
     updated = db.update("plan_tasks", user_id, task_id, change_row)
-    if past:
+    if past or new == "skipped" or old == "skipped":   # skipped work moves to later days (or comes back)
         replan_now(db, user_id)
     return updated
+
+
+def task_feedback(db: Database, user_id: str, task_id: str, feedback: TaskFeedback) -> dict:
+    """"Took about X min, felt easy / OK / hard" after ticking a task. Times teach the plan your pace per subject;
+    "hard" gives a topic an extra early review (and keeps a review due), "easy" spaces reviews out."""
+    task = get_task(db, user_id, task_id)
+    if task["status"] != "done":
+        raise AppError("not_done", "Tick the task first, then say how it went.", 409)
+    if feedback.actual_minutes is None and feedback.felt is None:
+        raise AppError("nothing_to_change", "Choose a time or how it felt.", 422)
+    details = {**task["details"]}
+    if feedback.actual_minutes is not None:
+        details["actual_minutes"] = feedback.actual_minutes
+    if feedback.felt is not None:
+        details["felt"] = feedback.felt
+    updated = db.update("plan_tasks", user_id, task_id, {"details": details})
+    replan = feedback.actual_minutes is not None and task["kind"] != "review"
+    topic = db.find_one("plan_topics", user_id, plan_id=task["plan_id"], topic_id=task["topic_id"]) \
+        if task["topic_id"] and feedback.felt else None
+    if topic and task["kind"] == "review":
+        stage = task["details"].get("stage", 1)
+        new_stage = {"hard": min(topic["review_stage"], stage - 1),          # not remembered: due again soon
+                     "easy": min(max(topic["review_stage"], stage + 1), MAX_REVIEW_STAGE),   # skip one review
+                     "ok": topic["review_stage"]}[feedback.felt]
+        if new_stage != topic["review_stage"]:
+            db.update("plan_topics", user_id, topic["id"], {"review_stage": new_stage})
+            replan = True
+    elif topic and feedback.felt != "ok" and bool(topic["details"].get("hard")) != (feedback.felt == "hard"):
+        db.update("plan_topics", user_id, topic["id"],
+                  {"details": {**topic["details"], "hard": feedback.felt == "hard"}})
+        replan = True
+    if replan:
+        replan_now(db, user_id)
+    return updated
+
+
+MAX_REVIEW_STAGE = 4
+
+
+def _plan_topic(db: Database, user_id: str, topic_id: str) -> tuple[dict, dict]:
+    plan = current_plan(db, user_id)
+    row = db.find_one("plan_topics", user_id, plan_id=plan["id"], topic_id=topic_id)
+    if row is None:
+        raise AppError("not_found", "That topic isn't in your plan.", 404)
+    return plan, row
+
+
+def drop_topic(db: Database, user_id: str, topic_id: str) -> None:
+    """Take a topic out of the plan for good (from the coach). Work already done on it stays counted."""
+    plan, row = _plan_topic(db, user_id, topic_id)
+    if row["status"] == "done":
+        raise AppError("not_droppable", "This topic is already finished.", 409)
+    if row["details"].get("dropped"):
+        return
+    db.update("plan_topics", user_id, row["id"], {"status": "cut", "details": {**row["details"], "dropped": True}})
+    db.update("plans", user_id, plan["id"], {"settings": {
+        **plan["settings"], "changes": _add_changes(plan, [f"Removed from your plan: {row['title']}"], today())}})
+    replan_now(db, user_id)
+
+
+PRIORITY_WORDS = {"must": "a must-do", "should": "a should-do", "nice": "nice to have"}
+
+
+def set_topic_priority(db: Database, user_id: str, topic_id: str, priority: str) -> None:
+    """Must / should / nice for one topic (from the coach). Must-dos are planned first and cut last. A topic you
+    had removed comes back."""
+    plan, row = _plan_topic(db, user_id, topic_id)
+    details = {k: v for k, v in row["details"].items() if k != "dropped"} | {"priority_set": True}
+    update: dict = {"priority": priority, "details": details}
+    if row["details"].get("dropped"):
+        update["status"] = "in_progress" if row["done_minutes"] else "planned"
+    db.update("plan_topics", user_id, row["id"], update)
+    db.update("plans", user_id, plan["id"], {"settings": {**plan["settings"], "changes": _add_changes(
+        plan, [f"{row['title']} is now {PRIORITY_WORDS[priority]}"], today())}})
+    replan_now(db, user_id)
 
 
 def replan_now(db: Database, user_id: str) -> None:
@@ -941,7 +1188,8 @@ def complete_mock_task(db: Database, user_id: str, track: str, topics: list[str]
         if wanted.get("topics") and not set(wanted["topics"]) & set(topics or []):
             continue
         update_task(db, user_id, task["id"], TaskUpdate(status="done"))
-        return
+        break
+    replan_now(db, user_id)   # the new score feeds the plan: weak areas get practice, strong ones close
 
 
 def move_task(db: Database, user_id: str, task_id: str, day: date) -> dict:

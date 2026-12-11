@@ -300,5 +300,33 @@ Done (from the planner audit report, phase 1):
   ticked something is now applied with your progress kept (the card no longer describes changes that weren't made);
   "part N" titles no longer restart at part 1 after a re-plan; the page's "today" is India time, like the server's.
 
-Not done yet (phase 2 of the report): learning your real task times and difficulty, re-planning on every event,
-mock scores beyond OS/DBMS/CN/OOP feeding the plan, an "on track for" forecast, coach tools that change hours/date.
+Phase 2 followed the same day (below).
+
+## Planner phase 2: a live planner (2026-12-11)
+
+Done (from the planner audit report, phase 2). The signals live in `backend/app/planner/live.py` (pure functions):
+- **One-tap rating after a task.** Ticking a task opens "Took 30 min, less / 50 min / longer / about double" and
+  "Felt easy / OK / hard" (reviews: "Remembered it / Mostly / Forgot a lot"), `POST /tasks/{id}/feedback`. Times
+  give a per-subject pace (geometric mean of actual / estimate, pulled towards 1.0 until there are ~4 ratings,
+  clamped 0.6-1.8); upcoming sessions are sized to it (`details.work` keeps the estimate so the pace never feeds on
+  itself). "Hard" gives a topic an extra early review; a review rated "forgot a lot" stays due; "easy" skips one.
+- **Re-plan on events, and say what changed.** Skipping, mock interviews, ratings, catch-up week and coach edits
+  re-plan straight away. Each re-plan records notes (topics added or closed by a mock score, topics cut or back in,
+  pace changes, work set aside) shown in a "Your plan changed" card until dismissed.
+- **Every mock score feeds the plan**, by the latest score per area: below 60 adds a fix topic (CS re-learn,
+  "rehearse HR answers" from behavioural questions, "rehearse project stories" from project / JD questions); 75+
+  closes that topic (if not started), the subject's checkpoint mock, and its interview gaps.
+- **Forecast.** "On track for 27 Feb" / "About 3 weeks behind" / "Ahead" on the planner and the dashboard journey:
+  remaining work x your pace / your real study rate over the last 14 days (planned hours x 0.85 for the first week;
+  "ahead" only from real data). A dashboard insight when real pace says you're behind.
+- **Catch-up week.** Offered when you're behind at your real pace, when 3+ missed tasks wait, or on a Monday after a
+  week with missed work ("New week, fresh start"); at most once a week. For 7 days no new topics start, reviews get
+  up to 35% of the day (most overdue first) and started topics come first.
+- **Coach tools that edit the plan:** add/remove daily minutes, move the target date, drop a topic, change a topic's
+  priority (a cut topic made a must comes back), start a catch-up week. Each button shows an app-written preview
+  of the change before "Apply" (prompt `coach.v3`).
+- **Forgiving streak.** Rest days, breaks and days with nothing planned never break it, and 2 missed days a week are
+  forgiven; the dashboard shows the skip days left.
+
+Not done yet: a DSA interview track (so DSA scores could feed the plan the same way), using "felt" ratings to tune
+the difficulty of the next DSA problems, and push reminders.

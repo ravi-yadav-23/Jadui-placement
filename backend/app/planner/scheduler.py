@@ -27,6 +27,7 @@ REVIEW_OFFSETS = (2, 7, 21)
 EXTRA_REVIEW_OFFSETS = (1, 3, 7, 21)    # "I forget what I study": one more early review
 REVIEW_MINUTES = 15
 MAX_REVIEW_SHARE = 0.2
+CATCH_UP_REVIEW_SHARE = 0.35   # catch-up week: more room for the reviews you're most likely to have forgotten
 MIN_SESSION = 25
 DEFAULT_SESSION = 60
 LONG_SESSION = {"projects": 120, "lld": 120, "hld": 90}
@@ -88,6 +89,14 @@ class Settings:
     session: int = DEFAULT_SESSION   # longest sitting you asked for
     review_offsets: tuple[int, ...] = REVIEW_OFFSETS
     guided: bool = False             # "I don't know what to study next": every session says how to run it
+    pace: dict[str, float] = field(default_factory=dict)   # learned: how long this subject really takes you
+    no_new_until: date | None = None  # catch-up week: no new topics until this day (finish what you started)
+
+    def per_problem(self) -> float:
+        return self.minutes_per_problem * self.pace.get("dsa", 1.0)
+
+    def catching_up(self, day: date) -> bool:
+        return self.no_new_until is not None and day <= self.no_new_until
 
     def session_for(self, subject: str) -> int:
         if subject in LONG_SESSION:
@@ -107,7 +116,7 @@ def build_schedule(topics: list[PlanTopic], calendar: list[tuple[date, int]], fi
             continue
         if topic.status == "done" or remaining <= 0:
             finished[topic.topic_id] = topic.learned_on or date.min   # done before this plan
-            reviews += _pending_reviews(topic, settings.review_offsets)
+            reviews += _pending_reviews(topic, _offsets(topic, settings))
             continue
         queues[topic.subject].append(Unit(topic, remaining, max(topic.learn_minutes - topic.done_minutes, 0)))
 
@@ -120,10 +129,11 @@ def build_schedule(topics: list[PlanTopic], calendar: list[tuple[date, int]], fi
     for day, capacity in calendar:
         capacity -= settings.reserved.get(day, 0)
         day_tasks: list[TaskDraft] = []
-        remaining = capacity - _place_reviews(day, capacity, reviews, day_tasks)
+        share = CATCH_UP_REVIEW_SHARE if settings.catching_up(day) else MAX_REVIEW_SHARE
+        remaining = capacity - _place_reviews(day, capacity, reviews, day_tasks, share)
         tried: set[str] = set()
         while remaining >= MIN_SESSION:
-            subject = _pick_subject(queues, day, finished, in_plan, allocated, settings.weights, tried)
+            subject = _pick_subject(queues, day, finished, in_plan, allocated, settings, tried)
             if subject is None:
                 break
             unit = queues[subject][0]
@@ -143,7 +153,7 @@ def build_schedule(topics: list[PlanTopic], calendar: list[tuple[date, int]], fi
                 finished[unit.topic.topic_id] = day
                 if subject in REVIEWABLE:
                     reviews += [Review(day + timedelta(days=off), unit.topic.topic_id, subject, unit.topic.title, i + 1)
-                                for i, off in enumerate(settings.review_offsets)]
+                                for i, off in enumerate(_offsets(unit.topic, settings))]
         all_learned = not any(queues.values())
         if (final_start and day >= final_start) or (all_learned and day != learning_end):
             final_counter = _fill_final_day(day, remaining, settings, final_counter, day_tasks)
@@ -164,9 +174,16 @@ def _pending_reviews(topic: PlanTopic, offsets: tuple[int, ...] = REVIEW_OFFSETS
                    topic.title, stage + 1) for stage in range(topic.review_stage, len(offsets))]
 
 
-def _place_reviews(day: date, capacity: int, reviews: list[Review], out: list[TaskDraft]) -> int:
-    """Due reviews first, oldest first, within 20% of the day. Ones that don't fit wait for the next day."""
-    budget = int(capacity * MAX_REVIEW_SHARE)
+def _offsets(topic: PlanTopic, settings: Settings) -> tuple[int, ...]:
+    """A topic you rated hard gets the extra early review too."""
+    return EXTRA_REVIEW_OFFSETS if topic.details.get("hard") else settings.review_offsets
+
+
+def _place_reviews(day: date, capacity: int, reviews: list[Review], out: list[TaskDraft],
+                   share: float = MAX_REVIEW_SHARE) -> int:
+    """Due reviews first, the longest overdue (most likely forgotten) first, within a share of the day (20%; 35% in
+    a catch-up week). Ones that don't fit wait for the next day."""
+    budget = int(capacity * share)
     used = 0
     for review in sorted((r for r in reviews if r.due <= day), key=lambda r: r.due):
         if used + REVIEW_MINUTES > budget:
@@ -182,11 +199,20 @@ def _place_reviews(day: date, capacity: int, reviews: list[Review], out: list[Ta
 
 # ---------- Learning sessions ----------
 
-def _pick_subject(queues, day, finished, in_plan, allocated, weights, tried) -> str | None:
+def _started(unit: Unit) -> bool:
+    return unit.topic.done_minutes > 0 or unit.sessions > 0 or unit.topic.source == "checkpoint"
+
+
+def _pick_subject(queues, day, finished, in_plan, allocated, settings: Settings, tried) -> str | None:
+    weights = settings.weights
+
     def ready(unit: Unit) -> bool:   # prerequisites outside the plan (cut / not selected) don't block
         return all(p in finished or p not in in_plan for p in unit.topic.prerequisites)
 
     candidates = [s for s, q in queues.items() if q and s not in tried and ready(q[0])]
+    if settings.catching_up(day):   # catch-up week: finish what you started; must-haves only if nothing is
+        started = [s for s in candidates if _started(queues[s][0])]
+        candidates = started or [s for s in candidates if queues[s][0].topic.priority == "must"]
     weekend = day.weekday() >= 5
     if not weekend and any(s not in LONG_SUBJECTS for s in candidates):
         candidates = [s for s in candidates if s not in LONG_SUBJECTS]
@@ -227,8 +253,8 @@ def _next_session(unit: Unit, room: int, settings: Settings):
     if size < _min(unit):
         return None
     if topic.subject == "dsa":
-        problems = max(1, round(size / settings.minutes_per_problem))
-        start = round(unit.practice_done / settings.minutes_per_problem)
+        problems = max(1, round(size / settings.per_problem()))
+        start = round(unit.practice_done / settings.per_problem())
         unit.practice_done += size
         details["problems"] = (topic.details.get("suggested") or [])[start:start + problems]
         noun = "problem" if problems == 1 else "problems"

@@ -15,7 +15,7 @@ import json
 import logging
 import time
 import uuid
-from datetime import date
+from datetime import date, timedelta
 
 from app.coach.context import build_context, page_focus
 from app.coach.schemas import CoachAction, CoachDraft
@@ -120,10 +120,12 @@ def delete_thread(db: Database, user_id: str, thread_id: str) -> None:
 def valid_actions(actions: list[CoachAction], context: dict) -> list[CoachAction]:
     plan = context.get("plan") or {}
     tasks = {t["id"]: t for t in plan.get("tasks", [])}
+    topics = {t["id"]: t for t in plan.get("topics", [])}
     today = date.fromisoformat(context["today"])
     target = date.fromisoformat(plan["target_date"]) if plan.get("target_date") else None
     kept: list[CoachAction] = []
     for action in actions:
+        topic = topics.get(action.topic_id or "")
         ok = {
             "open_page": action.page is not None,
             "start_interview": action.track is not None,
@@ -131,10 +133,53 @@ def valid_actions(actions: list[CoachAction], context: dict) -> list[CoachAction
             "move_task": (action.task_id in tasks and tasks[action.task_id]["status"] == "todo"
                           and action.date is not None and target is not None and today <= action.date <= target),
             "replan": bool(plan),
+            "set_hours": bool(plan) and action.minutes is not None and action.minutes != 0
+                         and MIN_HOURS_CHANGE <= action.minutes <= MAX_HOURS_CHANGE,
+            "set_target_date": (bool(plan) and action.date is not None and action.date != target
+                                and today + timedelta(days=7) <= action.date <= today + timedelta(days=730)),
+            "drop_topic": topic is not None,
+            "set_topic_priority": topic is not None and action.priority is not None
+                                  and action.priority != topic["priority"],
+            "catch_up_week": bool(plan) and not plan.get("catch_up_week_on"),
         }[action.type]
         if ok:
-            kept.append(action.model_copy(update={"label": action.label.strip()[:40] or "Open"}))
+            kept.append(action.model_copy(update={"label": action.label.strip()[:40] or "Open",
+                                                  "preview": preview(action, plan, topic)}))
     return kept[:MAX_ACTIONS]
+
+
+MIN_HOURS_CHANGE, MAX_HOURS_CHANGE = -120, 180
+PRIORITY_TEXT = {"must": "a must-do (planned first, cut last)", "should": "a should-do",
+                 "nice": "nice to have (planned only if there's time)"}
+
+
+def _hours(value: float) -> str:
+    return f"{value:g} h" if value >= 1 else f"{round(value * 60)} min"
+
+
+def preview(action: CoachAction, plan: dict, topic: dict | None) -> str | None:
+    """What a plan-changing button will do, written by the app (not the model), shown before it's applied."""
+    keep = " Ticked work stays; the coming days are re-planned."
+    if action.type == "set_hours" and action.minutes is not None:
+        hours = plan.get("hours") or {}
+        weekday = min(8.0, max(0.5, hours.get("weekday", 0) + action.minutes / 60))
+        weekend = min(10.0, max(0.5, hours.get("weekend", 0) + action.minutes / 60))
+        verb = "Adds" if action.minutes > 0 else "Takes"
+        return (f"{verb} {abs(action.minutes)} min {'to' if action.minutes > 0 else 'from'} every study day: "
+                f"weekdays {_hours(hours.get('weekday', 0))} -> {_hours(weekday)}, weekends "
+                f"{_hours(hours.get('weekend', 0))} -> {_hours(weekend)}.{keep}")
+    if action.type == "set_target_date" and action.date:
+        return (f"Moves your target date from {plan.get('target_date')} to {action.date.isoformat()}. "
+                f"Topics are spread over the new dates.{keep}")
+    if action.type == "drop_topic" and topic:
+        return (f"Removes \"{topic['title']}\" from your plan ({topic['minutes_left']} min left). Work you already "
+                f"did on it stays counted.{keep}")
+    if action.type == "set_topic_priority" and topic and action.priority:
+        return f"Makes \"{topic['title']}\" {PRIORITY_TEXT[action.priority]}.{keep}"
+    if action.type == "catch_up_week":
+        return ("For the next 7 days no new topics start: overdue reviews (the most forgotten first) and topics "
+                "you've already started fill your study time. You can turn it off any time.")
+    return None
 
 
 def clear(db: Database, user_id: str) -> None:

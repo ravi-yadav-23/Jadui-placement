@@ -151,7 +151,7 @@ def test_finished_mock_interview_ticks_the_planner_task(client, db):
     task = db.insert("plan_tasks", "user-a", {
         "plan_id": plan["id"], "date": MONDAY.isoformat(), "position": 9, "kind": "checkpoint", "subject": "os",
         "topic_id": "os.checkpoint", "title": "Checkpoint", "minutes": 30, "status": "todo",
-        "details": {"interview": {"track": "fundamentals", "topics": ["os"]}}})
+        "details": {"interview": {"track": "fundamentals", "topics": ["os"]}, "pinned": True}})
     service.complete_mock_task(db, "user-a", "behavioral", [])
     assert db.get("plan_tasks", "user-a", task["id"])["status"] == "todo"     # different kind of interview
     service.complete_mock_task(db, "user-a", "fundamentals", ["os", "dbms"])

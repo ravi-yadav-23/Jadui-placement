@@ -524,6 +524,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/plans/current/changes/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Changes Seen
+         * @description Hide the "your plan changed" card until the next change.
+         */
+        post: operations["changes_seen_api_v2_plans_current_changes_seen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/plans/current/catch-up-mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Catch Up Mode
+         * @description Turn the catch-up week on (no new topics for 7 days; reviews and unfinished work first) or off.
+         */
+        post: operations["catch_up_mode_api_v2_plans_current_catch_up_mode_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/plans/current/topics/{topic_id}/drop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Drop Topic
+         * @description Remove a topic from the plan for good; the coming days re-plan.
+         */
+        post: operations["drop_topic_api_v2_plans_current_topics__topic_id__drop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/plans/current/topics/{topic_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set Topic Priority
+         * @description Make a topic a must / should / nice; the coming days re-plan.
+         */
+        patch: operations["set_topic_priority_api_v2_plans_current_topics__topic_id__patch"];
+        trace?: never;
+    };
     "/api/v2/plans/current/checkins": {
         parameters: {
             query?: never;
@@ -556,6 +636,26 @@ export interface paths {
         head?: never;
         /** Update Task */
         patch: operations["update_task_api_v2_tasks__task_id__patch"];
+        trace?: never;
+    };
+    "/api/v2/tasks/{task_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Task Feedback
+         * @description After ticking: how long it really took and how it felt. The plan learns your pace from it.
+         */
+        post: operations["task_feedback_api_v2_tasks__task_id__feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v2/tasks/{task_id}/drop": {
@@ -1039,6 +1139,19 @@ export interface components {
             /** Last Moved */
             last_moved?: string | null;
         };
+        /** CatchUpMode */
+        CatchUpMode: {
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
+        /** CatchUpModeRequest */
+        CatchUpModeRequest: {
+            /** On */
+            on: boolean;
+        };
         /** Check */
         Check: {
             /** Id */
@@ -1074,7 +1187,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "open_page" | "start_interview" | "mark_task_done" | "move_task" | "replan";
+            type: "open_page" | "start_interview" | "mark_task_done" | "move_task" | "replan" | "set_hours" | "set_target_date" | "drop_topic" | "set_topic_priority" | "catch_up_week";
             /**
              * Label
              * @description Button text, at most 6 words
@@ -1092,9 +1205,29 @@ export interface components {
             task_id?: string | null;
             /**
              * Date
-             * @description move_task only: the new date
+             * @description move_task / set_target_date: the new date
              */
             date?: string | null;
+            /**
+             * Minutes
+             * @description set_hours only: minutes added to (negative: taken from) every study day, -120..180
+             */
+            minutes?: number | null;
+            /**
+             * Topic Id
+             * @description drop_topic / set_topic_priority: an id from plan.topics
+             */
+            topic_id?: string | null;
+            /**
+             * Priority
+             * @description set_topic_priority only
+             */
+            priority?: ("must" | "should" | "nice") | null;
+            /**
+             * Preview
+             * @description Leave empty: the app fills in what the change will do
+             */
+            preview?: string | null;
             /**
              * Track
              * @description start_interview only
@@ -1690,6 +1823,7 @@ export interface components {
             done_percent: number;
             /** Phases */
             phases: components["schemas"]["JourneyPhase"][];
+            forecast?: components["schemas"]["PlanForecast"] | null;
         };
         /** JourneyPhase */
         JourneyPhase: {
@@ -1833,6 +1967,19 @@ export interface components {
             /** Add Minutes Per Day */
             add_minutes_per_day?: number | null;
         };
+        /**
+         * PlanChanges
+         * @description What the last re-plans changed and why: shown once, until dismissed.
+         */
+        PlanChanges: {
+            /**
+             * On
+             * Format: date
+             */
+            on: string;
+            /** Notes */
+            notes: string[];
+        };
         /** PlanDetail */
         PlanDetail: {
             /**
@@ -1890,6 +2037,13 @@ export interface components {
              * @default false
              */
             fit_choice_due: boolean;
+            changes?: components["schemas"]["PlanChanges"] | null;
+            forecast?: components["schemas"]["PlanForecast"] | null;
+            /** Pace */
+            pace?: components["schemas"]["SubjectPace"][];
+            catch_up_mode?: components["schemas"]["CatchUpMode"] | null;
+            /** Catch Up Offer */
+            catch_up_offer?: ("behind" | "missed" | "new_week") | null;
         };
         /**
          * PlanEnd
@@ -1906,6 +2060,33 @@ export interface components {
             mock_interviews: number;
             /** Best Score */
             best_score?: number | null;
+        };
+        /**
+         * PlanForecast
+         * @description When you'll finish the learning part at your real pace, against when the plan needs you to.
+         */
+        PlanForecast: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ahead" | "on_track" | "behind";
+            /** Finish Date */
+            finish_date?: string | null;
+            /**
+             * Learning End
+             * Format: date
+             */
+            learning_end: string;
+            /** Days Off */
+            days_off?: number | null;
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "recent" | "planned";
+            /** Minutes Per Day */
+            minutes_per_day: number;
         };
         /** PlanPreview */
         PlanPreview: {
@@ -1954,6 +2135,11 @@ export interface components {
              * @default 0
              */
             streak_days: number;
+            /**
+             * Streak Skips Left
+             * @default 2
+             */
+            streak_skips_left: number;
             /** On Track */
             on_track?: boolean | null;
             /** Next Milestone */
@@ -2510,6 +2696,19 @@ export interface components {
              */
             done_minutes: number;
         };
+        /**
+         * SubjectPace
+         * @description How long a subject's tasks take you compared with the estimate (1.3 = 30% longer). Learned from the
+         *     "took about ..." taps after ticking a task.
+         */
+        SubjectPace: {
+            /** Subject */
+            subject: string;
+            /** Label */
+            label: string;
+            /** Factor */
+            factor: number;
+        };
         /** SubjectProgress */
         SubjectProgress: {
             /** Subject */
@@ -2570,6 +2769,16 @@ export interface components {
              * @default false
              */
             searched: boolean;
+        };
+        /**
+         * TaskFeedback
+         * @description The one-tap rating after ticking a task: how long it really took and how it felt.
+         */
+        TaskFeedback: {
+            /** Actual Minutes */
+            actual_minutes?: number | null;
+            /** Felt */
+            felt?: ("easy" | "ok" | "hard") | null;
         };
         /** TaskMove */
         TaskMove: {
@@ -2639,6 +2848,26 @@ export interface components {
             done_minutes: number;
             /** Status */
             status: string;
+            /**
+             * Hard
+             * @default false
+             */
+            hard: boolean;
+            /**
+             * Dropped
+             * @default false
+             */
+            dropped: boolean;
+            /** Closed By Score */
+            closed_by_score?: number | null;
+        };
+        /** TopicPriorityUpdate */
+        TopicPriorityUpdate: {
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "must" | "should" | "nice";
         };
         /** TurnEvaluation */
         TurnEvaluation: {
@@ -3820,6 +4049,125 @@ export interface operations {
             };
         };
     };
+    changes_seen_api_v2_plans_current_changes_seen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+        };
+    };
+    catch_up_mode_api_v2_plans_current_catch_up_mode_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatchUpModeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drop_topic_api_v2_plans_current_topics__topic_id__drop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_topic_priority_api_v2_plans_current_topics__topic_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopicPriorityUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     checkin_api_v2_plans_current_checkins_post: {
         parameters: {
             query?: never;
@@ -3865,6 +4213,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["TaskUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    task_feedback_api_v2_tasks__task_id__feedback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskFeedback"];
             };
         };
         responses: {

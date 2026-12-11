@@ -141,7 +141,7 @@ def test_profile_suggestions_from_other_pillars(client, db):
 def test_summary_and_ownership(client):
     assert client.get("/api/v2/planner/summary", headers=auth()).json() == {
         "has_plan": False, "target_date": None, "today": [], "week_planned_minutes": 0, "week_done_minutes": 0,
-        "streak_days": 0, "on_track": None, "next_milestone": None}
+        "streak_days": 0, "streak_skips_left": 2, "on_track": None, "next_milestone": None}
     create(client)
     first = tasks(client)[0]
     client.patch(f"/api/v2/tasks/{first['id']}", json={"status": "done"}, headers=auth())

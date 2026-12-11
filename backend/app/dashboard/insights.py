@@ -112,6 +112,16 @@ def insights(*, today: date, tasks: list[dict], journey_: Journey | None, plan_r
             tone="info", title="Your plan reached its target date",
             text="See what you got done, then add a few weeks or start a new plan.",
             ask="My study plan just ended. What should I focus on next?", href="/dashboard/planner")))
+    elif journey_ and (fc := journey_.forecast) and fc.basis == "recent" and fc.status == "behind":
+        late = "" if fc.days_off is None else (f"{round(fc.days_off / 7)} weeks" if fc.days_off >= 14
+                                                 else f"{fc.days_off} days")
+        found.append((2, Insight(
+            tone="warning",
+            title=f"At your recent pace you'd finish {late} late" if late else "Your study has stalled lately",
+            text=f"The plan needs the topics done by {fc.learning_end:%d %b}. A catch-up week, a little more time a "
+                 "day or a later date fixes it.",
+            ask="My plan says I'm behind. Should I add time, move my date or drop something?",
+            href="/dashboard/planner")))
     elif journey_ and journey_.time_percent - journey_.done_percent >= 15 and journey_.time_percent >= 10:
         found.append((2, Insight(
             tone="warning", title=f"{journey_.time_percent}% of your time has passed, {journey_.done_percent}% "

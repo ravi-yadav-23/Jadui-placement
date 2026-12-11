@@ -10,6 +10,7 @@ from app.planner import service, summary
 from app.planner.builder import BuiltPlan
 from app.planner.schemas import (
     BusyUpdate,
+    CatchUpModeRequest,
     CheckinRequest,
     PlanAdjust,
     PlanDetail,
@@ -17,9 +18,11 @@ from app.planner.schemas import (
     PlannerProfile,
     PlanPreview,
     ProfileResponse,
+    TaskFeedback,
     TaskMove,
     TaskOut,
     TaskUpdate,
+    TopicPriorityUpdate,
 )
 
 router = APIRouter(tags=["planner-v2"])
@@ -130,6 +133,36 @@ def catch_up_seen(user: CurrentUser = Depends(get_current_user), db: Database = 
     return service.current_view(db, user.id)
 
 
+@router.post("/plans/current/changes/seen", response_model=PlanDetail)
+def changes_seen(user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
+    """Hide the "your plan changed" card until the next change."""
+    service.acknowledge_changes(db, user.id)
+    return service.current_view(db, user.id)
+
+
+@router.post("/plans/current/catch-up-mode", response_model=PlanDetail)
+def catch_up_mode(body: CatchUpModeRequest, user: CurrentUser = Depends(get_current_user),
+                  db: Database = Depends(get_db)):
+    """Turn the catch-up week on (no new topics for 7 days; reviews and unfinished work first) or off."""
+    service.set_catch_up_mode(db, user.id, body.on)
+    return service.current_view(db, user.id)
+
+
+@router.post("/plans/current/topics/{topic_id}/drop", response_model=PlanDetail)
+def drop_topic(topic_id: str, user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
+    """Remove a topic from the plan for good; the coming days re-plan."""
+    service.drop_topic(db, user.id, topic_id)
+    return service.current_view(db, user.id)
+
+
+@router.patch("/plans/current/topics/{topic_id}", response_model=PlanDetail)
+def set_topic_priority(topic_id: str, body: TopicPriorityUpdate, user: CurrentUser = Depends(get_current_user),
+                       db: Database = Depends(get_db)):
+    """Make a topic a must / should / nice; the coming days re-plan."""
+    service.set_topic_priority(db, user.id, topic_id, body.priority)
+    return service.current_view(db, user.id)
+
+
 @router.post("/plans/current/checkins", response_model=PlanDetail)
 def checkin(request: CheckinRequest, user: CurrentUser = Depends(get_current_user), db: Database = Depends(get_db)):
     service.checkin(db, user.id, request)
@@ -140,6 +173,13 @@ def checkin(request: CheckinRequest, user: CurrentUser = Depends(get_current_use
 def update_task(task_id: str, change: TaskUpdate, user: CurrentUser = Depends(get_current_user),
                 db: Database = Depends(get_db)):
     return service.update_task(db, user.id, task_id, change)
+
+
+@router.post("/tasks/{task_id}/feedback", response_model=TaskOut)
+def task_feedback(task_id: str, body: TaskFeedback, user: CurrentUser = Depends(get_current_user),
+                  db: Database = Depends(get_db)):
+    """After ticking: how long it really took and how it felt. The plan learns your pace from it."""
+    return service.task_feedback(db, user.id, task_id, body)
 
 
 @router.post("/tasks/{task_id}/drop", response_model=PlanDetail)

@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.planner.schemas import CatchUp, PlannerOverview
+from app.planner.schemas import CatchUp, PlanForecast, PlannerOverview
 
 
 class ReadinessPart(BaseModel):
@@ -71,6 +71,7 @@ class Journey(BaseModel):
     time_percent: int          # share of the days between start and target that have passed
     done_percent: int          # share of the plan's study minutes done
     phases: list[JourneyPhase]
+    forecast: PlanForecast | None = None   # when you'll finish learning at your real pace
 
 
 class SubjectProgress(BaseModel):

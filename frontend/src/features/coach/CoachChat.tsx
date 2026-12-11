@@ -7,11 +7,11 @@ import { useRouter } from 'next/navigation'
 import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { ArrowUp, CalendarCheck, Check, Copy, FileText, Mic, MicOff, RotateCcw, Sparkles, Square, Trash2, Volume2, VolumeX } from 'lucide-react'
 
-import { Button, Spinner, buttonClass } from '@/components/ui'
+import { Button, Dialog, Spinner, buttonClass } from '@/components/ui'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useCreateInterview } from '@/features/interview/hooks'
 import { useSpeechInput } from '@/features/interview/useSpeechInput'
-import { useMoveTask, useReplan, useUpdateTask } from '@/features/planner/hooks'
+import { useAdjustPlan, useCatchUpMode, useDropTopic, useMoveTask, useReplan, useTopicPriority, useUpdateTask } from '@/features/planner/hooks'
 import type { CoachAction, CoachMessage, DashboardOverview } from '@/lib/api/types'
 import { endDemo } from '@/lib/demo'
 import { cn } from '@/lib/utils'
@@ -356,7 +356,9 @@ function Message({ message }: { message: CoachMessage }) {
   )
 }
 
-/** Runs a proposed action through the normal API, only when clicked. */
+const PLAN_EDITS = new Set(['set_hours', 'set_target_date', 'drop_topic', 'set_topic_priority', 'catch_up_week'])
+
+/** Runs a proposed action through the normal API, only when clicked. Plan changes show a preview first. */
 function ActionButton({ action }: { action: CoachAction }) {
   const router = useRouter()
   const { setOpen } = useCoach()
@@ -364,13 +366,19 @@ function ActionButton({ action }: { action: CoachAction }) {
   const move = useMoveTask()
   const replan = useReplan()
   const interview = useCreateInterview()
+  const adjust = useAdjustPlan()
+  const dropTopic = useDropTopic()
+  const priority = useTopicPriority()
+  const catchUp = useCatchUpMode()
   const [done, setDone] = useState(false)
   const [error, setError] = useState('')
-  const busy = update.isPending || move.isPending || replan.isPending || interview.isPending
+  const [confirming, setConfirming] = useState(false)
+  const busy = update.isPending || move.isPending || replan.isPending || interview.isPending || adjust.isPending
+    || dropTopic.isPending || priority.isPending || catchUp.isPending
 
   const run = () => {
-    const ok = () => setDone(true)
-    const fail = (e: Error) => setError(e.message)
+    const ok = () => { setDone(true); setConfirming(false) }
+    const fail = (e: Error) => { setError(e.message); setConfirming(false) }
     switch (action.type) {
       case 'open_page':
         setOpen(false)
@@ -378,19 +386,35 @@ function ActionButton({ action }: { action: CoachAction }) {
       case 'mark_task_done': return update.mutate({ id: action.task_id!, status: 'done' }, { onSuccess: ok, onError: fail })
       case 'move_task': return move.mutate({ id: action.task_id!, date: action.date! }, { onSuccess: ok, onError: fail })
       case 'replan': return replan.mutate(undefined, { onSuccess: ok, onError: fail })
+      case 'set_hours': return adjust.mutate({ add_minutes_per_day: action.minutes! }, { onSuccess: ok, onError: fail })
+      case 'set_target_date': return adjust.mutate({ target_date: action.date! }, { onSuccess: ok, onError: fail })
+      case 'drop_topic': return dropTopic.mutate(action.topic_id!, { onSuccess: ok, onError: fail })
+      case 'set_topic_priority':
+        return priority.mutate({ topicId: action.topic_id!, priority: action.priority! }, { onSuccess: ok, onError: fail })
+      case 'catch_up_week': return catchUp.mutate(true, { onSuccess: ok, onError: fail })
       case 'start_interview':
         return interview.mutate({ track: action.track ?? 'fundamentals', mode: 'practice', question_count: 5, difficulty: 'any',
           topics: action.topics?.length ? action.topics : ['os', 'dbms', 'cn', 'oop'] },
         { onSuccess: (data) => { setOpen(false); router.push(`/dashboard/interview/${data.id}`) }, onError: fail })
     }
   }
+  const edit = PLAN_EDITS.has(action.type)
   return (
     <span className="inline-flex flex-col">
-      <Button variant="secondary" size="sm" onClick={run} loading={busy} disabled={done} data-testid="coach-action"
-        className={cn(done && 'text-success')}>
+      <Button variant="secondary" size="sm" onClick={() => (edit ? setConfirming(true) : run())} loading={busy && !confirming}
+        disabled={done} data-testid="coach-action" className={cn(done && 'text-success')}>
         {done && <Check className="h-3.5 w-3.5" />} {action.label}
       </Button>
       {error && <span className="mt-1 text-xs text-danger">{error}</span>}
+      {confirming && (
+        <Dialog open onClose={() => setConfirming(false)} title="Change your plan?" description={action.label}
+          footer={<>
+            <Button variant="secondary" onClick={() => setConfirming(false)}>Cancel</Button>
+            <Button loading={busy} onClick={run} data-testid="coach-action-apply">Apply</Button>
+          </>}>
+          <p className="text-sm text-fg-muted" data-testid="coach-action-preview">{action.preview ?? 'Your plan will be updated and the coming days re-planned.'}</p>
+        </Dialog>
+      )}
     </span>
   )
 }

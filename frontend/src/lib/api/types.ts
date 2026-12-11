@@ -49,6 +49,10 @@ export type CheckinRequest = Schemas['CheckinRequest']
 export type PlannerOverview = Schemas['PlannerOverview']
 export type PlanEnd = Schemas['PlanEnd']
 export type PlanAdjust = Schemas['PlanAdjust']
+export type PlanForecast = Schemas['PlanForecast']
+export type PlanChanges = Schemas['PlanChanges']
+export type SubjectPace = Schemas['SubjectPace']
+export type TaskFeedback = Schemas['TaskFeedback']
 
 // Dashboard + coach (v2)
 export type DashboardOverview = Schemas['DashboardOverview']

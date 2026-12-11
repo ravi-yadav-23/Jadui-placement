@@ -13,6 +13,9 @@ from app.core.db import Database
 from app.dashboard.service import overview as dashboard_overview
 from app.planner import service as planner
 
+PRIORITY_ORDER = {"must": 0, "should": 1, "nice": 2}
+MAX_TOPICS = 40
+
 
 def build_context(db: Database, user_id: str) -> dict:
     today = planner.today()
@@ -32,13 +35,23 @@ def build_context(db: Database, user_id: str) -> dict:
                 "weekday_hours", "weekend_hours", "language")
         context["profile"] = {k: a.get(k) for k in keep if a.get(k) is not None}
 
-    plan = db.find_one("plans", user_id, status="active")
-    if plan:
-        upcoming = planner.plan_tasks(db, user_id, plan["id"], today, today + timedelta(days=7))
+    active = planner.load_active(db, user_id)
+    if active:
+        plan, tasks = active.plan, active.tasks
+        topics = planner._topics(active.topics)
+        upcoming = planner._window(tasks, today, today + timedelta(days=7))
+        view = planner.live_view(plan, topics, tasks, today)
+        forecast = view["forecast"]
+        snapshot = plan["profile_snapshot"]
         context["plan"] = {
             "target_date": str(plan["target_date"]),
             "on_track": plan["feasibility"].get("on_track", True),
             "not_included": plan["feasibility"].get("cut", [])[:5],
+            "hours": {"weekday": snapshot["weekday_hours"], "weekend": snapshot["weekend_hours"]},
+            "forecast": {"status": forecast["status"], "finish_learning": str(forecast["finish_date"] or "unknown"),
+                         "needed_by": str(forecast["learning_end"]), "minutes_per_day": forecast["minutes_per_day"],
+                         "based_on": forecast["basis"]} if forecast else None,
+            "catch_up_week_on": bool(view["catch_up_mode"]),
             "phase_now": next((p["name"] for p in plan["roadmap"]["phases"]
                                if str(p["start"]) <= today.isoformat() <= str(p["end"])), None),
             "next_milestones": [{"week": str(w["week_start"]), "finishes": w["finishes"][:3]}
@@ -47,6 +60,10 @@ def build_context(db: Database, user_id: str) -> dict:
                                 and w["finishes"]][:3],
             "tasks": [{"id": t["id"], "date": str(t["date"])[:10], "title": t["title"], "minutes": t["minutes"],
                        "status": t["status"]} for t in upcoming][:25],
+            "topics": [{"id": t.topic_id, "title": t.title, "subject": t.subject, "priority": t.priority,
+                        "status": t.status, "minutes_left": max(t.planned_minutes - t.done_minutes, 0)}
+                       for t in sorted(topics, key=lambda t: (PRIORITY_ORDER[t.priority], t.subject, t.position))
+                       if t.status in ("planned", "in_progress", "cut") and not t.details.get("dropped")][:MAX_TOPICS],
         }
 
     review = next((a for a in db.list("resume_analyses", user_id, columns="mode,status,overall_score,result,created_at",

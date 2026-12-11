@@ -6,7 +6,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { api, ApiError } from '@/lib/api/client'
 import { readSnapshot, removeSnapshot, writeSnapshot } from '@/lib/snapshot'
 import { isoDate } from '@/lib/utils'
-import type { CheckinRequest, PlanAdjust, PlanDetail, PlannerProfile, PlanPreview, PlanTask, ProfileResponse } from '@/lib/api/types'
+import type { CheckinRequest, PlanAdjust, PlanDetail, PlannerProfile, PlanPreview, PlanTask, ProfileResponse, TaskFeedback } from '@/lib/api/types'
 
 export const plannerKeys = {
   profile: ['planner-profile'] as const,
@@ -201,4 +201,47 @@ export function useSetBreaks() {
       api<PlanDetail>('/plans/current/busy', { method: 'PUT', body: JSON.stringify({ busy }) }),
     onSuccess: (plan) => { client.setQueryData(plannerKeys.plan, plan); invalidate(); client.invalidateQueries({ queryKey: plannerKeys.profile }) },
   })
+}
+
+/** The one-tap rating after ticking a task: how long it really took and how it felt. The plan learns your pace. */
+export function useTaskFeedback() {
+  const invalidate = useInvalidatePlanner()
+  return useMutation({
+    mutationFn: ({ id, ...body }: TaskFeedback & { id: string }) =>
+      api<PlanTask>(`/tasks/${id}/feedback`, { method: 'POST', body: JSON.stringify(body) }),
+    onSuccess: invalidate,
+  })
+}
+
+/** Plan changes that replace the plan in the cache straight away (the response is the new plan). */
+function usePlanChange<T>(request: (arg: T) => Promise<PlanDetail>) {
+  const client = useQueryClient()
+  const invalidate = useInvalidatePlanner()
+  return useMutation({
+    mutationFn: request,
+    onSuccess: (plan) => { client.setQueryData(plannerKeys.plan, plan); seedWeek(client, plan); invalidate() },
+  })
+}
+
+/** Catch-up week on (no new topics for 7 days; reviews and started topics first) or off / "not now". */
+export function useCatchUpMode() {
+  return usePlanChange((on: boolean) =>
+    api<PlanDetail>('/plans/current/catch-up-mode', { method: 'POST', body: JSON.stringify({ on }) }))
+}
+
+/** Hide the "your plan changed" card until the next change. */
+export function useChangesSeen() {
+  return usePlanChange(() => api<PlanDetail>('/plans/current/changes/seen', { method: 'POST' }))
+}
+
+/** Remove a topic from the plan for good (coach button). */
+export function useDropTopic() {
+  return usePlanChange((topicId: string) =>
+    api<PlanDetail>(`/plans/current/topics/${encodeURIComponent(topicId)}/drop`, { method: 'POST' }))
+}
+
+/** Must / should / nice for one topic (coach button). */
+export function useTopicPriority() {
+  return usePlanChange(({ topicId, priority }: { topicId: string; priority: 'must' | 'should' | 'nice' }) =>
+    api<PlanDetail>(`/plans/current/topics/${encodeURIComponent(topicId)}`, { method: 'PATCH', body: JSON.stringify({ priority }) }))
 }

@@ -1538,6 +1538,186 @@
         ]
       }
     },
+    "/api/v2/plans/current/changes/seen": {
+      "post": {
+        "tags": [
+          "planner-v2"
+        ],
+        "summary": "Changes Seen",
+        "description": "Hide the \"your plan changed\" card until the next change.",
+        "operationId": "changes_seen_api_v2_plans_current_changes_seen_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDetail"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v2/plans/current/catch-up-mode": {
+      "post": {
+        "tags": [
+          "planner-v2"
+        ],
+        "summary": "Catch Up Mode",
+        "description": "Turn the catch-up week on (no new topics for 7 days; reviews and unfinished work first) or off.",
+        "operationId": "catch_up_mode_api_v2_plans_current_catch_up_mode_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatchUpModeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v2/plans/current/topics/{topic_id}/drop": {
+      "post": {
+        "tags": [
+          "planner-v2"
+        ],
+        "summary": "Drop Topic",
+        "description": "Remove a topic from the plan for good; the coming days re-plan.",
+        "operationId": "drop_topic_api_v2_plans_current_topics__topic_id__drop_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "topic_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Topic Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/plans/current/topics/{topic_id}": {
+      "patch": {
+        "tags": [
+          "planner-v2"
+        ],
+        "summary": "Set Topic Priority",
+        "description": "Make a topic a must / should / nice; the coming days re-plan.",
+        "operationId": "set_topic_priority_api_v2_plans_current_topics__topic_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "topic_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Topic Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopicPriorityUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/plans/current/checkins": {
       "post": {
         "tags": [
@@ -1613,6 +1793,64 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/TaskUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/tasks/{task_id}/feedback": {
+      "post": {
+        "tags": [
+          "planner-v2"
+        ],
+        "summary": "Task Feedback",
+        "description": "After ticking: how long it really took and how it felt. The plan learns your pace from it.",
+        "operationId": "task_feedback_api_v2_tasks__task_id__feedback_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskFeedback"
               }
             }
           }
@@ -2809,6 +3047,33 @@
         "title": "CatchUp",
         "description": "Missed work not yet acknowledged, and where the re-plan put it."
       },
+      "CatchUpMode": {
+        "properties": {
+          "until": {
+            "type": "string",
+            "format": "date",
+            "title": "Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "until"
+        ],
+        "title": "CatchUpMode"
+      },
+      "CatchUpModeRequest": {
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "on"
+        ],
+        "title": "CatchUpModeRequest"
+      },
       "Check": {
         "properties": {
           "id": {
@@ -2896,7 +3161,12 @@
               "start_interview",
               "mark_task_done",
               "move_task",
-              "replan"
+              "replan",
+              "set_hours",
+              "set_target_date",
+              "drop_topic",
+              "set_topic_priority",
+              "catch_up_week"
             ],
             "title": "Type"
           },
@@ -2950,7 +3220,60 @@
               }
             ],
             "title": "Date",
-            "description": "move_task only: the new date"
+            "description": "move_task / set_target_date: the new date"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes",
+            "description": "set_hours only: minutes added to (negative: taken from) every study day, -120..180"
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id",
+            "description": "drop_topic / set_topic_priority: an id from plan.topics"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "must",
+                  "should",
+                  "nice"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority",
+            "description": "set_topic_priority only"
+          },
+          "preview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview",
+            "description": "Leave empty: the app fills in what the change will do"
           },
           "track": {
             "anyOf": [
@@ -4761,6 +5084,16 @@
             },
             "type": "array",
             "title": "Phases"
+          },
+          "forecast": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanForecast"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -5188,7 +5521,7 @@
               {
                 "type": "integer",
                 "maximum": 180.0,
-                "minimum": 5.0
+                "minimum": -180.0
               },
               {
                 "type": "null"
@@ -5200,6 +5533,29 @@
         "type": "object",
         "title": "PlanAdjust",
         "description": "One-click changes to the active plan (the rest of your answers stay as they are)."
+      },
+      "PlanChanges": {
+        "properties": {
+          "on": {
+            "type": "string",
+            "format": "date",
+            "title": "On"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "on",
+          "notes"
+        ],
+        "title": "PlanChanges",
+        "description": "What the last re-plans changed and why: shown once, until dismissed."
       },
       "PlanDetail": {
         "properties": {
@@ -5349,6 +5705,59 @@
             "type": "boolean",
             "title": "Fit Choice Due",
             "default": false
+          },
+          "changes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanChanges"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "forecast": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanForecast"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pace": {
+            "items": {
+              "$ref": "#/components/schemas/SubjectPace"
+            },
+            "type": "array",
+            "title": "Pace"
+          },
+          "catch_up_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatchUpMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "catch_up_offer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "behind",
+                  "missed",
+                  "new_week"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catch Up Offer"
           }
         },
         "type": "object",
@@ -5408,6 +5817,68 @@
         ],
         "title": "PlanEnd",
         "description": "What the plan added up to, shown once its target date has passed."
+      },
+      "PlanForecast": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ahead",
+              "on_track",
+              "behind"
+            ],
+            "title": "Status"
+          },
+          "finish_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finish Date"
+          },
+          "learning_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Learning End"
+          },
+          "days_off": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Off"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "recent",
+              "planned"
+            ],
+            "title": "Basis"
+          },
+          "minutes_per_day": {
+            "type": "integer",
+            "title": "Minutes Per Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "learning_end",
+          "basis",
+          "minutes_per_day"
+        ],
+        "title": "PlanForecast",
+        "description": "When you'll finish the learning part at your real pace, against when the plan needs you to."
       },
       "PlanPreview": {
         "properties": {
@@ -5494,6 +5965,11 @@
             "type": "integer",
             "title": "Streak Days",
             "default": 0
+          },
+          "streak_skips_left": {
+            "type": "integer",
+            "title": "Streak Skips Left",
+            "default": 2
           },
           "on_track": {
             "anyOf": [
@@ -7080,6 +7556,30 @@
         ],
         "title": "SubjectAllocation"
       },
+      "SubjectPace": {
+        "properties": {
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "factor": {
+            "type": "number",
+            "title": "Factor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject",
+          "label",
+          "factor"
+        ],
+        "title": "SubjectPace",
+        "description": "How long a subject's tasks take you compared with the estimate (1.3 = 30% longer). Learned from the\n\"took about ...\" taps after ticking a task."
+      },
       "SubjectProgress": {
         "properties": {
           "subject": {
@@ -7244,6 +7744,42 @@
         "title": "TailoringOut",
         "description": "The \"Tailored for you\" card: every change the AI made to the syllabus, with its reason."
       },
+      "TaskFeedback": {
+        "properties": {
+          "actual_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 600.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Minutes"
+          },
+          "felt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "easy",
+                  "ok",
+                  "hard"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Felt"
+          }
+        },
+        "type": "object",
+        "title": "TaskFeedback",
+        "description": "The one-tap rating after ticking a task: how long it really took and how it felt."
+      },
       "TaskMove": {
         "properties": {
           "date": {
@@ -7387,6 +7923,27 @@
           "status": {
             "type": "string",
             "title": "Status"
+          },
+          "hard": {
+            "type": "boolean",
+            "title": "Hard",
+            "default": false
+          },
+          "dropped": {
+            "type": "boolean",
+            "title": "Dropped",
+            "default": false
+          },
+          "closed_by_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed By Score"
           }
         },
         "type": "object",
@@ -7401,6 +7958,24 @@
           "status"
         ],
         "title": "TopicOut"
+      },
+      "TopicPriorityUpdate": {
+        "properties": {
+          "priority": {
+            "type": "string",
+            "enum": [
+              "must",
+              "should",
+              "nice"
+            ],
+            "title": "Priority"
+          }
+        },
+        "type": "object",
+        "required": [
+          "priority"
+        ],
+        "title": "TopicPriorityUpdate"
       },
       "TurnEvaluation": {
         "properties": {

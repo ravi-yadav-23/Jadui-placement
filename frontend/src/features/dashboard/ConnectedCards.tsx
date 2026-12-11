@@ -12,6 +12,7 @@ import { Badge, Card, CardHeader, Progress } from '@/components/ui'
 import { useCoach } from '@/features/coach/CoachPanel'
 import type { HeatDay, Insight, Journey, SubjectProgress } from '@/lib/api/types'
 import { cn, formatDay, formatMinutes, isoDate, scoreTone } from '@/lib/utils'
+import { forecastDetail, forecastLabel } from '@/features/planner/components/LiveCards'
 
 const INSIGHT_ICON = { success: CheckCircle2, warning: AlertTriangle, info: Lightbulb } as const
 const INSIGHT_TONE = { success: 'text-success', warning: 'text-warning', info: 'text-primary' } as const
@@ -98,9 +99,19 @@ export function JourneyCard({ journey }: { journey: Journey }) {
           <Progress value={journey.done_percent} tone={ahead ? 'success' : 'warning'} className="mt-1.5" label="Plan done" />
         </div>
       </div>
-      <p className="mt-3 text-xs text-fg-subtle">
-        {ahead ? 'You are ahead of the clock. Keep the pace.' : 'Plan done is behind time passed: the coach can help you cut or move work.'}
-      </p>
+      {journey.forecast ? (
+        <p className={cn('mt-3 text-sm', journey.forecast.status === 'behind' ? 'text-warning' : 'text-fg-muted')} data-testid="journey-forecast"
+          title={forecastDetail(journey.forecast)}>
+          <span className="font-medium">{forecastLabel(journey.forecast)}.</span>{' '}
+          <span className="text-xs text-fg-subtle">
+            {journey.forecast.basis === 'recent' ? `From your last two weeks, about ${journey.forecast.minutes_per_day} min a day.` : 'From your planned hours; your real pace counts after a week.'}
+          </span>
+        </p>
+      ) : (
+        <p className="mt-3 text-xs text-fg-subtle">
+          {ahead ? 'You are ahead of the clock. Keep the pace.' : 'Plan done is behind time passed: the coach can help you cut or move work.'}
+        </p>
+      )}
     </Card>
   )
 }

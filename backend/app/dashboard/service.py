@@ -28,9 +28,10 @@ from app.dashboard.schemas import (
     SetupStep,
 )
 from app.interview.summary import overview as interview_overview
+from app.planner import live
 from app.planner import service as planner
 from app.planner.builder import allocation
-from app.planner.schemas import PlannerOverview
+from app.planner.schemas import PlanForecast, PlannerOverview
 from app.planner.summary import overview_of as planner_overview_of
 from app.resume.summary import overview as resume_overview
 
@@ -84,6 +85,10 @@ def overview(db: Database, user_id: str) -> DashboardOverview:
     if plan is not None:
         alloc = allocation(planner._topics(active.topics), plan["settings"]["weights"])
         journey = connected.journey(plan, alloc, today)
+        if today <= planner._d(plan["target_date"]):
+            topics = planner._topics(active.topics)
+            forecast = live.forecast(plan, topics, tasks, live.pace(tasks), today)
+            journey.forecast = PlanForecast.model_validate(forecast) if forecast else None
         subjects = connected.subjects(alloc, connected.topic_scores(interview_rows))
         known = {g.lower() for g in (plan.get("profile_snapshot") or {}).get("include_gaps", [])}
         new_gaps = list(dict.fromkeys(g["skill"] for g in open_gaps if g["created_at"] > plan["created_at"]

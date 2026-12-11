@@ -10,6 +10,7 @@ import { useCheckin, usePlanTasks } from '../hooks'
 import { PHASE_HINT, subjectLabel } from '../labels'
 import { TaskRow } from './TaskRow'
 import { DayOffButton } from './CatchUpCard'
+import { PaceCard } from './LiveCards'
 
 function addDays(iso: string, days: number) {
   const d = new Date(`${iso}T00:00:00`)
@@ -284,6 +285,7 @@ export function ProgressView({ plan }: { plan: PlanDetail }) {
           ))}
         </ul>
       </Card>
+      <PaceCard plan={plan} />
       <Card>
         <CardHeader title="Topics" />
         <ul className="divide-y divide-border">
@@ -293,8 +295,10 @@ export function ProgressView({ plan }: { plan: PlanDetail }) {
               <li key={t.topic_id} className="flex items-center gap-3 px-5 py-2.5 text-sm">
                 <span className="w-24 shrink-0 text-xs text-fg-subtle">{subjectLabel(t.subject)}</span>
                 <span className={cn('min-w-0 flex-1', t.status === 'cut' && 'text-fg-subtle line-through')}>{t.title}</span>
-                {t.source !== 'curriculum' && t.source !== 'checkpoint' && <Badge tone="warning">From your gaps</Badge>}
-                <Badge tone={tone}>{label}</Badge>
+                {t.source !== 'curriculum' && t.source !== 'checkpoint' && <Badge tone="warning">{t.source === 'interview_gap' ? 'From a mock interview' : 'From your gaps'}</Badge>}
+                {t.hard && t.status !== 'cut' && <Badge title="You rated it hard: it gets an extra early review">Hard: extra review</Badge>}
+                {t.closed_by_score != null && <Badge tone="success">Closed by a {t.closed_by_score} mock score</Badge>}
+                <Badge tone={tone}>{t.dropped ? 'Removed' : label}</Badge>
               </li>
             )
           })}

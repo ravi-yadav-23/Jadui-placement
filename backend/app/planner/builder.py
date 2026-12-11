@@ -108,9 +108,12 @@ def top_ups(topics: list[PlanTopic], weights: dict[str, float], capacity: int,
 
 def schedule_topics(profile: PlannerProfile, topics: list[PlanTopic], weights: dict[str, float], start: date,
                     target: date, factor: float, per_problem: float,
-                    reserved: dict[date, int] | None = None) -> BuiltPlan:
+                    reserved: dict[date, int] | None = None, pace: dict[str, float] | None = None,
+                    no_new_until: date | None = None) -> BuiltPlan:
     """(Re)schedule from `start`. Topics cut earlier are reconsidered: more time can bring them back."""
-    topics = [t.model_copy(update={"status": "planned"}) if t.status == "cut" else t.model_copy() for t in topics]
+    dropped = [t.model_copy() for t in topics if t.details.get("dropped")]   # you removed these: never brought back
+    topics = [t.model_copy(update={"status": "planned"}) if t.status == "cut" else t.model_copy()
+              for t in topics if not t.details.get("dropped")]
     calendar = build_calendar(profile, start, target, factor)
     final_days = final_window_days(len(calendar))
     learning = calendar[:-final_days] if final_days else calendar
@@ -123,7 +126,8 @@ def schedule_topics(profile: PlannerProfile, topics: list[PlanTopic], weights: d
 
     settings = Settings(weights=weights, language=LANGUAGES[profile.language], minutes_per_problem=per_problem,
                         level=profile.level, reserved=reserved or {}, session=session_length(profile),
-                        review_offsets=offsets, guided="dont_know_what" in profile.blockers)
+                        review_offsets=offsets, guided="dont_know_what" in profile.blockers,
+                        pace=pace or {}, no_new_until=no_new_until)
     schedule = build_schedule(topics, calendar, final_days, settings)
     must_left = [t for t in topics if t.topic_id in schedule.unscheduled and t.priority == "must"]
     feasible.on_track = not must_left
@@ -132,6 +136,7 @@ def schedule_topics(profile: PlannerProfile, topics: list[PlanTopic], weights: d
                     sum(topic_demand(t, len(offsets)) for t in must_left))
     if shortfall > 0:
         feasible.extra_minutes_per_day, feasible.later_target = fit_options(shortfall, learning, target, factor)
+    topics += dropped
     return BuiltPlan(start, target, topics, schedule, allocation(topics, weights), feasible, weights,
                      sum(m for _, m in calendar))
 

@@ -249,6 +249,8 @@ def _fake_coach(prompt: str) -> dict:
     actions = [{"type": "open_page", "label": "Open planner", "page": "planner"}]
     if tasks and "finished" in message:
         actions.insert(0, {"type": "mark_task_done", "label": "Mark it done", "task_id": tasks[0]["id"]})
+    if "more time" in message:
+        actions.insert(0, {"type": "set_hours", "label": "Add 30 min a day", "minutes": 30})
     actions.append({"type": "mark_task_done", "label": "Invented task", "task_id": "not-a-real-id"})
     first = f"Next up: {tasks[0]['title']}." if tasks else "You have no tasks yet; create a study plan first."
     return {"reply": first, "actions": actions}

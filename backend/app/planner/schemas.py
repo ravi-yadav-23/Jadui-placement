@@ -258,6 +258,9 @@ class TopicOut(BaseModel):
     planned_minutes: int
     done_minutes: int
     status: str
+    hard: bool = False                  # you rated it hard: it gets an extra early review
+    dropped: bool = False               # you removed it from the plan
+    closed_by_score: int | None = None  # a strong mock-interview score finished it
 
 
 class CatchUp(BaseModel):
@@ -283,6 +286,34 @@ class PlanEnd(BaseModel):
     best_score: int | None = None
 
 
+class PlanForecast(BaseModel):
+    """When you'll finish the learning part at your real pace, against when the plan needs you to."""
+    status: Literal["ahead", "on_track", "behind"]
+    finish_date: date | None = None     # None: almost no study lately, so no honest date
+    learning_end: date                  # the last day before the final revision window
+    days_off: int | None = None         # finish_date - learning_end (negative = early)
+    basis: Literal["recent", "planned"]  # your last two weeks, or (for a new plan) your planned hours
+    minutes_per_day: int
+
+
+class PlanChanges(BaseModel):
+    """What the last re-plans changed and why: shown once, until dismissed."""
+    on: date
+    notes: list[str]
+
+
+class SubjectPace(BaseModel):
+    """How long a subject's tasks take you compared with the estimate (1.3 = 30% longer). Learned from the
+    "took about ..." taps after ticking a task."""
+    subject: str
+    label: str
+    factor: float
+
+
+class CatchUpMode(BaseModel):
+    until: date
+
+
 class PlanDetail(PlanPreview):
     id: str
     status: Literal["active", "archived"]
@@ -300,6 +331,11 @@ class PlanDetail(PlanPreview):
     busy: list[BusyRange] = Field(default_factory=list)        # breaks (exams, travel) from today on
     ended: PlanEnd | None = None                               # set once the target date has passed
     fit_choice_due: bool = False                               # things don't fit and you haven't chosen what to do
+    changes: PlanChanges | None = None
+    forecast: PlanForecast | None = None
+    pace: list[SubjectPace] = Field(default_factory=list)
+    catch_up_mode: CatchUpMode | None = None                   # a week of reviews and unfinished work, no new topics
+    catch_up_offer: Literal["behind", "missed", "new_week"] | None = None   # why a catch-up week is suggested now
 
 
 class BusyUpdate(BaseModel):
@@ -324,6 +360,20 @@ class TaskUpdate(BaseModel):
     status: Literal["todo", "done", "skipped"]
 
 
+class TaskFeedback(BaseModel):
+    """The one-tap rating after ticking a task: how long it really took and how it felt."""
+    actual_minutes: int | None = Field(None, ge=1, le=600)
+    felt: Literal["easy", "ok", "hard"] | None = None
+
+
+class CatchUpModeRequest(BaseModel):
+    on: bool
+
+
+class TopicPriorityUpdate(BaseModel):
+    priority: Literal["must", "should", "nice"]
+
+
 class TaskMove(BaseModel):
     date: date
 
@@ -333,7 +383,7 @@ class PlanAdjust(BaseModel):
     target_date: date | None = None
     weekday_hours: float | None = Field(None, ge=0, le=8)
     weekend_hours: float | None = Field(None, ge=0, le=10)
-    add_minutes_per_day: int | None = Field(None, ge=5, le=180)   # on top of both weekday and weekend hours
+    add_minutes_per_day: int | None = Field(None, ge=-180, le=180)   # added to (or taken from) every study day
 
 
 class CheckinRequest(BaseModel):
@@ -349,7 +399,8 @@ class PlannerOverview(BaseModel):
     today: list[TaskOut] = Field(default_factory=list)
     week_planned_minutes: int = 0
     week_done_minutes: int = 0
-    streak_days: int = 0
+    streak_days: int = 0                      # study days in a row; rest days and breaks don't break it
+    streak_skips_left: int = 2                # missed days this week the streak still forgives
     on_track: bool | None = None
     next_milestone: str | None = None
 

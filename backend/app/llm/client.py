@@ -58,7 +58,7 @@ PROMPT_VERSIONS: dict[str, str] = {
     "interview_judge": "v1",  # one answer; used when a batch misses a turn
     "interview_judge_batch": "v1",  # all answers of a finished interview, a few turns per call
     "planner_tailor": "v1",
-    "coach": "v2",   # v2: knows the open page, connects plan / interviews / resume
+    "coach": "v3",   # v3: + plan-editing tools (hours, target date, topic priority/drop, catch-up week)
 }
 
 
